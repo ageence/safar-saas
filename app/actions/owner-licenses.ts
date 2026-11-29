@@ -279,8 +279,9 @@ export async function resetAgencyAdminPasswordAction(
     }
 
     const adminUser = await prisma.user.findFirst({
-      where: { agencyId, role: "AGENCY_ADMIN" },
-    });
+  where: { agencyId, role: "AGENCY_ADMIN" },
+});
+
     if (!adminUser) return { success: false, error: "Administrateur introuvable." };
 
     const hashedPassword = await bcrypt.hash(newPassword.trim(), 10);
