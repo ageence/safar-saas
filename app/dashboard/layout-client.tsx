@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { LayoutDashboard, Users, PlaneTakeoff, FileText, Wallet, Settings, LogOut, Compass, Menu, Sparkles, Moon, Receipt, CreditCard, PhoneCall, BusFront } from "lucide-react";
+import { LayoutDashboard, Users, PlaneTakeoff, FileText, Wallet, Settings, LogOut, Compass, Menu, Sparkles, Moon, Receipt, CreditCard, PhoneCall, BusFront, Handshake } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { NotificationBell } from "@/components/notification-bell";
@@ -32,6 +32,7 @@ export default function LayoutClient({ children, session }: { children: React.Re
     { name: t("voyages"), href: "/dashboard/offres", icon: PlaneTakeoff, color: "text-orange-500", bg: "bg-orange-50 dark:bg-orange-500/10" },
     { name: isAr ? "العمرة والحج" : "Omra & Hajj", href: "/dashboard/omra", icon: Moon, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10" },
     { name: isAr ? "مخطط الحافلة وواتساب" : "Plan Bus & WhatsApp", href: "/dashboard/outils", icon: BusFront, color: "text-lime-600", bg: "bg-lime-50 dark:bg-lime-500/10" },
+    { name: isAr ? "سوق الوكالات B2B" : "B2B Marketplace", href: "/dashboard/marketplace", icon: Handshake, color: "text-amber-600", bg: "bg-amber-50 dark:bg-amber-500/10" },
     { name: t("visas"), href: "/dashboard/visas", icon: FileText, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-500/10" },
     { name: t("safarAI"), href: "/dashboard/ai", icon: Sparkles, color: "text-indigo-600 dark:text-indigo-400", bg: "bg-indigo-50 dark:bg-indigo-500/10" },
     { name: t("finances"), href: "/dashboard/finances", icon: Wallet, color: "text-rose-500", bg: "bg-rose-50 dark:bg-rose-500/10" },

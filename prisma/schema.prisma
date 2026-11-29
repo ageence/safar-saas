@@ -35,6 +35,8 @@ model Agency {
   debts        Debt[]
   clientNotes     ClientNote[]
   clientReminders ClientReminder[]
+  b2bListings   B2bListing[]
+  b2bOrders     B2bOrder[]
 }
 
 model User {
@@ -48,6 +50,7 @@ model User {
 
   agencyId  String?  
   agency    Agency?  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
 }
 
 model Client {
@@ -400,4 +403,46 @@ model ClientReminder {
   agency    Agency    @relation(fields: [agencyId], references: [id], onDelete: Cascade)
 
   createdAt DateTime  @default(now())
+}
+// ==========================================
+// 🤝 MODULE 6 : B2B MARKETPLACE INTER-AGENCES
+// ==========================================
+
+model B2bListing {
+  id             String     @id @default(cuid())
+  title          String
+  category       String     @default("OMRA") // OMRA, VOYAGE, QUOTA
+  destination    String
+  departureDate  DateTime?
+  netPrice       Float      // Tarif net agence vendeuse (DA)
+  suggestedPrice Float?     // Prix public conseillé (DA)
+  commission     Float      @default(0) // Commission / marge conseillée (DA)
+  totalSeats     Int
+  availableSeats Int
+  status         String     @default("DISPONIBLE") // DISPONIBLE, EPUISE, FERME
+
+  sellerAgencyId String
+  sellerAgency   Agency     @relation(fields: [sellerAgencyId], references: [id], onDelete: Cascade)
+  orders         B2bOrder[]
+
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+}
+
+model B2bOrder {
+  id           String     @id @default(cuid())
+  seatsCount   Int
+  unitPrice    Float
+  totalAmount  Float
+  commission   Float      @default(0)
+  status       String     @default("CONFIRME") // EN_ATTENTE, CONFIRME, ANNULE
+  notes        String?
+
+  listingId    String
+  listing      B2bListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  buyerAgencyId String
+  buyerAgency   Agency     @relation(fields: [buyerAgencyId], references: [id], onDelete: Cascade)
+
+  createdAt    DateTime   @default(now())
 }
