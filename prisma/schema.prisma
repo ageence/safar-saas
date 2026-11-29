@@ -48,26 +48,27 @@ model User {
 }
 
 model Client {
-  id        String   @id @default(cuid())
-  firstName String
-  lastName  String
-  phone     String
-  email     String?
-  source    String
-  status    String   @default("PROSPECT")
-  notes     String?
-  passport  String?
+  id             String    @id @default(cuid())
+  firstName      String
+  lastName       String
+  phone          String
+  email          String?
+  source         String
+  status         String    @default("PROSPECT")
+  notes          String?
+  passport       String?
+  birthDate      DateTime?
+  passportExpiry DateTime?
+  nationality    String?
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  agencyId  String
-  agency    Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
-  
-  bookings  Booking[]
-  visas     VisaApplication[]
-  
-  // 👇 AJOUT POUR LE MODULE OMRA
-  omraBookings OmraBooking[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  agencyId       String
+  agency         Agency    @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  bookings       Booking[]
+  visas          VisaApplication[]
+  omraBookings   OmraBooking[]
 }
 
 model Offer {
