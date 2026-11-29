@@ -203,7 +203,7 @@ model Notification {
 // ==========================================
 
 // ==========================================
-// 🕋 MODULE OMRA & HAJJ (COMPLET)
+// 🕋 MODULE OMRA & HAJJ (COMPLET + MULTI-GUIDES)
 // ==========================================
 
 model OmraProgram {
@@ -214,17 +214,30 @@ model OmraProgram {
   price         Float    @default(0)
   guideName     String?
   guidePhone    String?
-  status        String   @default("OUVERT") // OUVERT, COMPLET, CLOTURE
+  status        String   @default("OUVERT")
 
   agencyId      String
   agency        Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
 
+  guides        OmraGuide[]
   buses         Bus[]
   rooms         Room[]
   bookings      OmraBooking[]
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+}
+
+model OmraGuide {
+  id          String   @id @default(cuid())
+  name        String
+  phone       String?
+  isPrincipal Boolean  @default(false)
+
+  programId   String
+  program     OmraProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
 }
 
 model Bus {
@@ -240,8 +253,8 @@ model Bus {
 model Room {
   id          String   @id @default(cuid())
   hotelName   String
-  city        String   // MAKKAH ou MADINAH
-  type        String   // SINGLE, DOUBLE, TRIPLE, QUADRUPLE
+  city        String
+  type        String
   capacity    Int
   roomNumber  String?
 
@@ -271,7 +284,7 @@ model OmraBooking {
 
   totalPrice    Float    @default(0)
   paidAmount    Float    @default(0)
-  visaStatus    String   @default("EN_ATTENTE") // EN_ATTENTE, DEPOSE, OBTENU, REFUSE
+  visaStatus    String   @default("EN_ATTENTE")
   passportReady Boolean  @default(false)
 
   status        String   @default("INSCRIT")

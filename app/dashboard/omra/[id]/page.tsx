@@ -14,6 +14,8 @@ export default async function OmraDashboardPage({
   const program = await prisma.omraProgram.findUnique({
     where: { id: resolvedParams.id },
     include: {
+      agency: true,
+      guides: { orderBy: [{ isPrincipal: "desc" }, { createdAt: "asc" }] },
       rooms: { include: { bookings: { include: { client: true } } } },
       buses: { include: { bookings: { include: { client: true } } } },
       bookings: {
@@ -39,14 +41,23 @@ export default async function OmraDashboardPage({
 
   return (
     <OmraDetailClient
+      agency={{
+        name: program.agency.name,
+        phone: program.agency.phone,
+        address: program.agency.address,
+      }}
       program={{
         id: program.id,
         title: program.title,
         price: program.price,
-        guideName: program.guideName,
-        guidePhone: program.guidePhone,
         departureDate: program.departureDate.toISOString(),
         returnDate: program.returnDate.toISOString(),
+        guides: program.guides.map((g) => ({
+          id: g.id,
+          name: g.name,
+          phone: g.phone,
+          isPrincipal: g.isPrincipal,
+        })),
         rooms: program.rooms.map((r) => ({
           id: r.id,
           hotelName: r.hotelName,
@@ -85,7 +96,13 @@ export default async function OmraDashboardPage({
               }
             : null,
           room: bk.room
-            ? { id: bk.room.id, type: bk.room.type, hotelName: bk.room.hotelName, roomNumber: bk.room.roomNumber }
+            ? {
+                id: bk.room.id,
+                type: bk.room.type,
+                hotelName: bk.room.hotelName,
+                roomNumber: bk.room.roomNumber,
+                city: bk.room.city,
+              }
             : null,
           bus: bk.bus ? { id: bk.bus.id, name: bk.bus.name } : null,
         })),

@@ -24,12 +24,76 @@ export async function createOmraProgram(
         guideName: data.guideName || null,
         guidePhone: data.guidePhone || null,
         agencyId,
+        guides: data.guideName
+          ? {
+              create: {
+                name: data.guideName,
+                phone: data.guidePhone || null,
+                isPrincipal: true,
+              },
+            }
+          : undefined,
       },
     });
     revalidatePath("/dashboard/omra");
     return { success: true, programId: program.id };
   } catch (error) {
     return { success: false, error: "Erreur création programme" };
+  }
+}
+
+export async function addGuideToProgram(
+  programId: string,
+  data: { name: string; phone?: string; isPrincipal: boolean }
+) {
+  try {
+    if (data.isPrincipal) {
+      await prisma.omraGuide.updateMany({
+        where: { programId },
+        data: { isPrincipal: false },
+      });
+    }
+    await prisma.omraGuide.create({
+      data: {
+        name: data.name,
+        phone: data.phone || null,
+        isPrincipal: Boolean(data.isPrincipal),
+        programId,
+      },
+    });
+    revalidatePath(`/dashboard/omra/${programId}`);
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: "Erreur ajout guide" };
+  }
+}
+
+export async function setPrincipalGuide(programId: string, guideId: string, isPrincipal: boolean) {
+  try {
+    if (isPrincipal) {
+      await prisma.omraGuide.updateMany({
+        where: { programId },
+        data: { isPrincipal: false },
+      });
+    }
+    await prisma.omraGuide.update({
+      where: { id: guideId },
+      data: { isPrincipal },
+    });
+    revalidatePath(`/dashboard/omra/${programId}`);
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: "Erreur mise à jour chef" };
+  }
+}
+
+export async function deleteGuideFromProgram(programId: string, guideId: string) {
+  try {
+    await prisma.omraGuide.delete({ where: { id: guideId } });
+    revalidatePath(`/dashboard/omra/${programId}`);
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: "Erreur suppression guide" };
   }
 }
 
