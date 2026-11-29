@@ -283,6 +283,7 @@ model OmraBooking {
   bus           Bus?     @relation(fields: [busId], references: [id], onDelete: SetNull)
   roomId        String?
   room          Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  seatNumber    Int?
 
   mahramId      String?
   mahram        OmraBooking?  @relation("MahramRelation", fields: [mahramId], references: [id])
