@@ -32,6 +32,7 @@ model Agency {
   omraPrograms OmraProgram[]
   quotes       Quote[]
   invoices     Invoice[]
+  debts        Debt[]
 }
 
 model User {
@@ -336,4 +337,26 @@ model Invoice {
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+// ==========================================
+// 💳 GESTION DES DETTES & CRÉANCES CLIENTS
+// ==========================================
+
+model Debt {
+  id          String    @id @default(cuid())
+  direction   String    @default("CLIENT_OWES") // CLIENT_OWES (le client doit à l'agence) | AGENCY_OWES (l'agence doit / fournisseur)
+  partyName   String    // Nom du client ou fournisseur
+  partyPhone  String?
+  clientId    String?
+  label       String    // Motif / Voyage / Visa / Omra / Fournisseur
+  totalAmount Float
+  paidAmount  Float     @default(0)
+  dueDate     DateTime?
+  status      String    @default("EN_COURS") // EN_COURS, PARTIEL, SOLDE
+
+  agencyId    String
+  agency      Agency    @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
