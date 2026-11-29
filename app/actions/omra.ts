@@ -1,21 +1,35 @@
 "use server";
+
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 
-export async function createOmraProgram(agencyId: string, data: any) {
+export async function createOmraProgram(
+  agencyId: string,
+  data: {
+    title: string;
+    departureDate: string;
+    returnDate: string;
+    price: number;
+    guideName?: string;
+    guidePhone?: string;
+  }
+) {
   try {
     const program = await prisma.omraProgram.create({
       data: {
         title: data.title,
         departureDate: new Date(data.departureDate),
         returnDate: new Date(data.returnDate),
-        agencyId: agencyId,
+        price: Number(data.price) || 0,
+        guideName: data.guideName || null,
+        guidePhone: data.guidePhone || null,
+        agencyId,
       },
     });
     revalidatePath("/dashboard/omra");
     return { success: true, programId: program.id };
   } catch (error) {
-    return { success: false, error: "Erreur serveur" };
+    return { success: false, error: "Erreur création programme" };
   }
 }
 
@@ -64,6 +78,10 @@ export async function addPilgrimToProgram(
     busId?: string;
     mahramId?: string;
     relationType?: string;
+    totalPrice: number;
+    paidAmount: number;
+    visaStatus: string;
+    passportReady: boolean;
   }
 ) {
   try {
@@ -75,6 +93,10 @@ export async function addPilgrimToProgram(
         busId: data.busId || null,
         mahramId: data.mahramId || null,
         relationType: data.mahramId ? data.relationType || "Famille" : null,
+        totalPrice: Number(data.totalPrice) || 0,
+        paidAmount: Number(data.paidAmount) || 0,
+        visaStatus: data.visaStatus || "EN_ATTENTE",
+        passportReady: Boolean(data.passportReady),
         status: "INSCRIT",
       },
     });
@@ -82,5 +104,36 @@ export async function addPilgrimToProgram(
     return { success: true };
   } catch (error) {
     return { success: false, error: "Erreur inscription pèlerin" };
+  }
+}
+
+export async function updatePilgrimPaymentAndStatus(
+  programId: string,
+  bookingId: string,
+  data: { paidAmount: number; visaStatus: string; passportReady: boolean }
+) {
+  try {
+    await prisma.omraBooking.update({
+      where: { id: bookingId },
+      data: {
+        paidAmount: Number(data.paidAmount) || 0,
+        visaStatus: data.visaStatus,
+        passportReady: data.passportReady,
+      },
+    });
+    revalidatePath(`/dashboard/omra/${programId}`);
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: "Erreur mise à jour pèlerin" };
+  }
+}
+
+export async function deletePilgrimFromProgram(programId: string, bookingId: string) {
+  try {
+    await prisma.omraBooking.delete({ where: { id: bookingId } });
+    revalidatePath(`/dashboard/omra/${programId}`);
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: "Erreur suppression" };
   }
 }

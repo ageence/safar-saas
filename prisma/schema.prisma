@@ -202,29 +202,36 @@ model Notification {
 // 🕋 MODULE OMRA & HAJJ (NOUVEAU)
 // ==========================================
 
+// ==========================================
+// 🕋 MODULE OMRA & HAJJ (COMPLET)
+// ==========================================
+
 model OmraProgram {
   id            String   @id @default(cuid())
-  title         String   // Ex: "Omra Ramadan 2027 - 15 Jours"
+  title         String
   departureDate DateTime
   returnDate    DateTime
-  status        String   @default("OUVERT") // OUVERT, COMPLET, CLÔTURÉ
-  
+  price         Float    @default(0)
+  guideName     String?
+  guidePhone    String?
+  status        String   @default("OUVERT") // OUVERT, COMPLET, CLOTURE
+
   agencyId      String
   agency        Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
-  
+
   buses         Bus[]
   rooms         Room[]
   bookings      OmraBooking[]
-  
+
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
 
 model Bus {
   id          String   @id @default(cuid())
-  name        String   // Ex: "Bus 1 - VIP Makkah"
+  name        String
   capacity    Int      @default(49)
-  
+
   programId   String
   program     OmraProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
   bookings    OmraBooking[]
@@ -234,10 +241,10 @@ model Room {
   id          String   @id @default(cuid())
   hotelName   String
   city        String   // MAKKAH ou MADINAH
-  type        String   // DOUBLE, TRIPLE, QUADRUPLE
+  type        String   // SINGLE, DOUBLE, TRIPLE, QUADRUPLE
   capacity    Int
-  roomNumber  String?  // Assigné plus tard par l'agence
-  
+  roomNumber  String?
+
   programId   String
   program     OmraProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
   bookings    OmraBooking[]
@@ -245,26 +252,29 @@ model Room {
 
 model OmraBooking {
   id            String   @id @default(cuid())
-  
+
   clientId      String
   client        Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  
+
   programId     String
   program       OmraProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
-  
-  // 🟢 AFFECTATIONS (Bus & Chambre)
+
   busId         String?
   bus           Bus?     @relation(fields: [busId], references: [id], onDelete: SetNull)
   roomId        String?
   room          Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
-  
-  // 🟢 GESTION DU MAHRAM (Relation avec un autre pèlerin)
+
   mahramId      String?
   mahram        OmraBooking?  @relation("MahramRelation", fields: [mahramId], references: [id])
   dependents    OmraBooking[] @relation("MahramRelation")
-  relationType  String?       // Ex: "Épouse", "Mère", "Fille"
+  relationType  String?
 
-  status        String   @default("INSCRIT") // INSCRIT, VISA_EN_COURS, CONFIRMÉ, ANNULÉ
+  totalPrice    Float    @default(0)
+  paidAmount    Float    @default(0)
+  visaStatus    String   @default("EN_ATTENTE") // EN_ATTENTE, DEPOSE, OBTENU, REFUSE
+  passportReady Boolean  @default(false)
+
+  status        String   @default("INSCRIT")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }

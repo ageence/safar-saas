@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Moon,
@@ -11,16 +12,26 @@ import {
   UserPlus,
   Link as LinkIcon,
   X,
+  Printer,
+  Wallet,
+  ArrowLeft,
+  UserCheck,
+  Trash2,
+  CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 import {
   addRoomToProgram,
   addBusToProgram,
   addPilgrimToProgram,
+  updatePilgrimPaymentAndStatus,
+  deletePilgrimFromProgram,
 } from "@/app/actions/omra";
 
 export function OmraDetailClient({ program, clients }: { program: any; clients: any[] }) {
   const router = useRouter();
   const [modal, setModal] = useState<"pilgrim" | "room" | "bus" | null>(null);
+  const [editingBooking, setEditingBooking] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
 
   // Form Pèlerin
@@ -29,6 +40,10 @@ export function OmraDetailClient({ program, clients }: { program: any; clients: 
   const [busId, setBusId] = useState("");
   const [mahramId, setMahramId] = useState("");
   const [relationType, setRelationType] = useState("Épouse");
+  const [totalPrice, setTotalPrice] = useState(program.price || 0);
+  const [paidAmount, setPaidAmount] = useState(0);
+  const [visaStatus, setVisaStatus] = useState("EN_ATTENTE");
+  const [passportReady, setPassportReady] = useState(false);
 
   // Form Chambre
   const [hotelName, setHotelName] = useState("");
@@ -40,12 +55,14 @@ export function OmraDetailClient({ program, clients }: { program: any; clients: 
   const [busName, setBusName] = useState("");
   const [busCapacity, setBusCapacity] = useState(49);
 
-  // Vrais calculs
+  // Statistiques réelles
   const totalPilgrims = program.bookings.length;
   const totalBeds = program.rooms.reduce((acc: number, r: any) => acc + r.capacity, 0);
   const reservedBeds = program.bookings.filter((b: any) => b.room).length;
   const totalBusSeats = program.buses.reduce((acc: number, b: any) => acc + b.capacity, 0);
   const reservedBusSeats = program.bookings.filter((b: any) => b.bus).length;
+  const totalCollected = program.bookings.reduce((acc: number, b: any) => acc + (b.paidAmount || 0), 0);
+  const totalExpected = program.bookings.reduce((acc: number, b: any) => acc + (b.totalPrice || 0), 0);
 
   const handleAddPilgrim = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,6 +74,10 @@ export function OmraDetailClient({ program, clients }: { program: any; clients: 
       busId: busId || undefined,
       mahramId: mahramId || undefined,
       relationType,
+      totalPrice,
+      paidAmount,
+      visaStatus,
+      passportReady,
     });
     setLoading(false);
     if (res.success) {
@@ -65,8 +86,31 @@ export function OmraDetailClient({ program, clients }: { program: any; clients: 
       setRoomId("");
       setBusId("");
       setMahramId("");
+      setPaidAmount(0);
       router.refresh();
     }
+  };
+
+  const handleUpdateBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingBooking) return;
+    setLoading(true);
+    const res = await updatePilgrimPaymentAndStatus(program.id, editingBooking.id, {
+      paidAmount: editingBooking.paidAmount,
+      visaStatus: editingBooking.visaStatus,
+      passportReady: editingBooking.passportReady,
+    });
+    setLoading(false);
+    if (res.success) {
+      setEditingBooking(null);
+      router.refresh();
+    }
+  };
+
+  const handleDeleteBooking = async (bookingId: string) => {
+    if (!confirm("Supprimer ce pèlerin du programme ?")) return;
+    await deletePilgrimFromProgram(program.id, bookingId);
+    router.refresh();
   };
 
   const handleAddRoom = async (e: React.FormEvent) => {
@@ -104,13 +148,20 @@ export function OmraDetailClient({ program, clients }: { program: any; clients: 
 
   return (
     <div className="max-w-7xl mx-auto font-sans text-slate-800 space-y-8 pb-20">
+      {/* NAVIGATION RETOUR */}
+      <div className="print:hidden">
+        <Link
+          href="/dashboard/omra"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 font-bold text-slate-600 hover:bg-slate-50"
+        >
+          <ArrowLeft className="w-4 h-4" /> Tous les programmes Omra
+        </Link>
+      </div>
+
       {/* HEADER LUXE OMRA */}
       <div className="bg-slate-900 rounded-[2.5rem] p-8 md:p-10 shadow-2xl relative overflow-hidden flex flex-col md:flex-row justify-between items-center gap-6 border border-slate-800">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/20 rounded-full blur-[80px]" />
-        <div className="absolute bottom-0 left-0 w-64 h-64 bg-amber-500/10 rounded-full blur-[80px]" />
-
         <div className="relative z-10 flex items-center gap-6">
-          <div className="w-20 h-20 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-3xl flex items-center justify-center shadow-lg shadow-emerald-500/30 p-1">
+          <div className="w-20 h-20 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-3xl flex items-center justify-center shadow-lg p-1">
             <div className="w-full h-full border-2 border-emerald-300/50 rounded-2xl flex items-center justify-center">
               <Moon className="w-8 h-8 text-white fill-white/20" />
             </div>
@@ -122,68 +173,102 @@ export function OmraDetailClient({ program, clients }: { program: any; clients: 
             <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
               {program.title}
             </h1>
-            <p className="text-slate-400 mt-2 font-medium">
-              Départ :{" "}
-              <span className="text-amber-400">
-                {new Date(program.departureDate).toLocaleDateString("fr-FR")}
+            <p className="text-slate-400 mt-2 font-medium flex flex-wrap items-center gap-3">
+              <span>
+                Départ :{" "}
+                <strong className="text-amber-400">
+                  {new Date(program.departureDate).toLocaleDateString("fr-FR")}
+                </strong>
               </span>
-              <span className="mx-2">•</span>
-              Retour :{" "}
-              <span className="text-amber-400">
-                {new Date(program.returnDate).toLocaleDateString("fr-FR")}
+              <span>•</span>
+              <span>
+                Retour :{" "}
+                <strong className="text-amber-400">
+                  {new Date(program.returnDate).toLocaleDateString("fr-FR")}
+                </strong>
               </span>
+              {program.guideName && (
+                <>
+                  <span>•</span>
+                  <span className="inline-flex items-center gap-1 text-emerald-300">
+                    <UserCheck className="w-4 h-4" /> Mourafiq : {program.guideName}{" "}
+                    {program.guidePhone ? `(${program.guidePhone})` : ""}
+                  </span>
+                </>
+              )}
             </p>
           </div>
         </div>
 
-        <div className="relative z-10 flex gap-3">
+        <div className="relative z-10 flex gap-3 print:hidden">
+          <button
+            onClick={() => window.print()}
+            className="px-5 py-3 bg-slate-800 text-white font-black rounded-xl hover:bg-slate-700 transition-all flex items-center gap-2 border border-slate-700"
+          >
+            <Printer className="w-5 h-5" /> Imprimer Liste
+          </button>
           <button
             onClick={() => setModal("pilgrim")}
-            className="px-6 py-3 bg-white text-slate-900 font-black rounded-xl hover:bg-slate-100 transition-all flex items-center gap-2 shadow-lg"
+            className="px-6 py-3 bg-emerald-500 text-slate-950 font-black rounded-xl hover:bg-emerald-400 transition-all flex items-center gap-2 shadow-lg"
           >
             <UserPlus className="w-5 h-5" /> Ajouter Pèlerin
           </button>
         </div>
       </div>
 
-      {/* STATISTIQUES EN TEMPS RÉEL */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center gap-5">
-          <div className="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center">
-            <Users className="w-7 h-7" />
+      {/* STATISTIQUES */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center">
+            <Users className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-slate-400 text-sm font-bold uppercase tracking-wider">Pèlerins</p>
-            <p className="text-3xl font-black text-slate-800">{totalPilgrims}</p>
+            <p className="text-slate-400 text-xs font-bold uppercase">Pèlerins</p>
+            <p className="text-2xl font-black text-slate-800">{totalPilgrims}</p>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center gap-5">
-          <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center">
-            <BedDouble className="w-7 h-7" />
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center">
+            <BedDouble className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-slate-400 text-sm font-bold uppercase tracking-wider">Lits Réservés</p>
-            <p className="text-3xl font-black text-slate-800">
+            <p className="text-slate-400 text-xs font-bold uppercase">Lits Réservés</p>
+            <p className="text-2xl font-black text-slate-800">
               <span className="text-emerald-600">{reservedBeds}</span> / {totalBeds}
             </p>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center gap-5">
-          <div className="w-14 h-14 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center">
-            <BusFront className="w-7 h-7" />
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center">
+            <BusFront className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-slate-400 text-sm font-bold uppercase tracking-wider">Sièges Bus</p>
-            <p className="text-3xl font-black text-slate-800">
+            <p className="text-slate-400 text-xs font-bold uppercase">Sièges Bus</p>
+            <p className="text-2xl font-black text-slate-800">
               <span className="text-amber-600">{reservedBusSeats}</span> / {totalBusSeats}
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 bg-cyan-50 text-cyan-600 rounded-2xl flex items-center justify-center">
+            <Wallet className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-slate-400 text-xs font-bold uppercase">Encaissé</p>
+            <p className="text-xl font-black text-slate-800">
+              {new Intl.NumberFormat("fr-DZ").format(totalCollected)} DA
+            </p>
+            <p className="text-[11px] font-bold text-rose-500">
+              Reste : {new Intl.NumberFormat("fr-DZ").format(Math.max(0, totalExpected - totalCollected))} DA
             </p>
           </div>
         </div>
       </div>
 
-      {/* ZONE DE GESTION */}
+      {/* CONTENU PRINCIPAL */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* LISTE DES PÈLERINS */}
         <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
@@ -198,41 +283,94 @@ export function OmraDetailClient({ program, clients }: { program: any; clients: 
             </div>
           ) : (
             <div className="space-y-4">
-              {program.bookings.map((booking: any) => (
-                <div
-                  key={booking.id}
-                  className="p-4 border border-slate-200 rounded-2xl flex flex-wrap justify-between items-center gap-3 hover:border-indigo-300 transition-colors"
-                >
-                  <div>
-                    <h4 className="font-black text-slate-800">
-                      {booking.client.firstName} {booking.client.lastName}
-                    </h4>
-                    <p className="text-xs text-slate-400 font-bold">{booking.client.phone}</p>
-                    {booking.mahram && (
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-md mt-1 w-max">
-                        <LinkIcon className="w-3 h-3" /> Mahram: {booking.mahram.firstName}{" "}
-                        {booking.mahram.lastName} ({booking.relationType})
+              {program.bookings.map((booking: any) => {
+                const reste = Math.max(0, (booking.totalPrice || 0) - (booking.paidAmount || 0));
+                return (
+                  <div
+                    key={booking.id}
+                    className="p-4 border border-slate-200 rounded-2xl flex flex-col gap-3 hover:border-indigo-300 transition-colors"
+                  >
+                    <div className="flex flex-wrap justify-between items-start gap-3">
+                      <div>
+                        <h4 className="font-black text-slate-900 text-base">
+                          {booking.client.firstName} {booking.client.lastName}
+                        </h4>
+                        <p className="text-xs text-slate-500 font-bold">
+                          {booking.client.phone} • Passeport : {booking.client.passport || "Non renseigné"}
+                        </p>
+                        {booking.mahram && (
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md mt-1.5 w-max">
+                            <LinkIcon className="w-3 h-3" /> Mahram : {booking.mahram.firstName}{" "}
+                            {booking.mahram.lastName} ({booking.relationType})
+                          </div>
+                        )}
                       </div>
-                    )}
+
+                      <div className="flex items-center gap-2 print:hidden">
+                        <button
+                          onClick={() => setEditingBooking(booking)}
+                          className="px-3 py-1.5 bg-indigo-50 text-indigo-700 text-xs font-black rounded-lg hover:bg-indigo-100"
+                        >
+                          Paiement / Visa
+                        </button>
+                        <button
+                          onClick={() => handleDeleteBooking(booking.id)}
+                          className="p-1.5 bg-rose-50 text-rose-600 rounded-lg hover:bg-rose-100"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs font-bold">
+                      <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg flex items-center gap-1">
+                        <BedDouble className="w-3.5 h-3.5" />{" "}
+                        {booking.room ? `${booking.room.hotelName} (${booking.room.type})` : "Sans chambre"}
+                      </span>
+                      <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg flex items-center gap-1">
+                        <BusFront className="w-3.5 h-3.5" /> {booking.bus ? booking.bus.name : "Sans bus"}
+                      </span>
+                      <span
+                        className={`px-2.5 py-1 rounded-lg ${
+                          booking.visaStatus === "OBTENU"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-purple-50 text-purple-700"
+                        }`}
+                      >
+                        Visa : {booking.visaStatus}
+                      </span>
+                      <span
+                        className={`px-2.5 py-1 rounded-lg flex items-center gap-1 ${
+                          booking.passportReady
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-rose-50 text-rose-700"
+                        }`}
+                      >
+                        {booking.passportReady ? (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        ) : (
+                          <AlertCircle className="w-3.5 h-3.5" />
+                        )}
+                        {booking.passportReady ? "Passeport OK" : "Passeport manquant"}
+                      </span>
+                      <span className="ml-auto font-black text-slate-800">
+                        Payé : {new Intl.NumberFormat("fr-DZ").format(booking.paidAmount)} DA{" "}
+                        {reste > 0 && (
+                          <span className="text-rose-600">
+                            (Reste {new Intl.NumberFormat("fr-DZ").format(reste)} DA)
+                          </span>
+                        )}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <span className="px-3 py-1 bg-slate-100 text-slate-600 font-bold text-xs rounded-lg flex items-center gap-1">
-                      <BedDouble className="w-3 h-3" />{" "}
-                      {booking.room ? `${booking.room.hotelName} (${booking.room.type})` : "Sans chambre"}
-                    </span>
-                    <span className="px-3 py-1 bg-slate-100 text-slate-600 font-bold text-xs rounded-lg flex items-center gap-1">
-                      <BusFront className="w-3 h-3" />{" "}
-                      {booking.bus ? booking.bus.name : "Sans bus"}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* COLONNE DROITE : CHAMBRES & BUS */}
-        <div className="space-y-8">
+        {/* CHAMBRES & BUS */}
+        <div className="space-y-8 print:hidden">
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
@@ -307,7 +445,7 @@ export function OmraDetailClient({ program, clients }: { program: any; clients: 
       {/* MODAL AJOUT PÈLERIN */}
       {modal === "pilgrim" && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-7 w-full max-w-lg shadow-2xl space-y-5">
+          <div className="bg-white rounded-3xl p-7 w-full max-w-lg shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-slate-900">Inscrire un Pèlerin</h3>
               <button onClick={() => setModal(null)} className="p-2 bg-slate-100 rounded-full">
@@ -367,9 +505,7 @@ export function OmraDetailClient({ program, clients }: { program: any; clients: 
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-black uppercase text-slate-500">
-                    Mahram (Optionnel)
-                  </label>
+                  <label className="text-xs font-black uppercase text-slate-500">Mahram</label>
                   <select
                     value={mahramId}
                     onChange={(e) => setMahramId(e.target.value)}
@@ -399,12 +535,120 @@ export function OmraDetailClient({ program, clients }: { program: any; clients: 
                 </div>
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500">Prix Total (DA)</label>
+                  <input
+                    type="number"
+                    value={totalPrice}
+                    onChange={(e) => setTotalPrice(Number(e.target.value))}
+                    className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500">Versement (DA)</label>
+                  <input
+                    type="number"
+                    value={paidAmount}
+                    onChange={(e) => setPaidAmount(Number(e.target.value))}
+                    className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 items-center">
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500">Statut Visa</label>
+                  <select
+                    value={visaStatus}
+                    onChange={(e) => setVisaStatus(e.target.value)}
+                    className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+                  >
+                    <option value="EN_ATTENTE">En attente</option>
+                    <option value="DEPOSE">Déposé</option>
+                    <option value="OBTENU">Obtenu</option>
+                    <option value="REFUSE">Refusé</option>
+                  </select>
+                </div>
+                <label className="flex items-center gap-2 font-bold text-sm mt-5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={passportReady}
+                    onChange={(e) => setPassportReady(e.target.checked)}
+                    className="w-5 h-5"
+                  />
+                  Passeport reçu
+                </label>
+              </div>
+
               <button
                 type="submit"
                 disabled={loading}
                 className="w-full py-3.5 bg-slate-900 hover:bg-emerald-600 text-white font-black rounded-xl transition-colors"
               >
                 {loading ? "Enregistrement..." : "Confirmer l'inscription"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL MODIFICATION PAIEMENT / VISA */}
+      {editingBooking && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-7 w-full max-w-md shadow-2xl space-y-5">
+            <div className="flex justify-between items-center">
+              <h3 className="text-xl font-black text-slate-900">
+                {editingBooking.client.firstName} {editingBooking.client.lastName}
+              </h3>
+              <button onClick={() => setEditingBooking(null)} className="p-2 bg-slate-100 rounded-full">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleUpdateBooking} className="space-y-4">
+              <div>
+                <label className="text-xs font-black uppercase text-slate-500">
+                  Total Payé (sur {editingBooking.totalPrice} DA)
+                </label>
+                <input
+                  type="number"
+                  value={editingBooking.paidAmount}
+                  onChange={(e) =>
+                    setEditingBooking({ ...editingBooking, paidAmount: Number(e.target.value) })
+                  }
+                  className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-black uppercase text-slate-500">Statut Visa</label>
+                <select
+                  value={editingBooking.visaStatus}
+                  onChange={(e) => setEditingBooking({ ...editingBooking, visaStatus: e.target.value })}
+                  className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+                >
+                  <option value="EN_ATTENTE">En attente</option>
+                  <option value="DEPOSE">Déposé</option>
+                  <option value="OBTENU">Obtenu</option>
+                  <option value="REFUSE">Refusé</option>
+                </select>
+              </div>
+              <label className="flex items-center gap-2 font-bold text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editingBooking.passportReady}
+                  onChange={(e) =>
+                    setEditingBooking({ ...editingBooking, passportReady: e.target.checked })
+                  }
+                  className="w-5 h-5"
+                />
+                Passeport reçu
+              </label>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl"
+              >
+                {loading ? "Mise à jour..." : "Enregistrer"}
               </button>
             </form>
           </div>

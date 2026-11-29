@@ -42,6 +42,9 @@ export default async function OmraDashboardPage({
       program={{
         id: program.id,
         title: program.title,
+        price: program.price,
+        guideName: program.guideName,
+        guidePhone: program.guidePhone,
         departureDate: program.departureDate.toISOString(),
         returnDate: program.returnDate.toISOString(),
         rooms: program.rooms.map((r) => ({
@@ -63,11 +66,16 @@ export default async function OmraDashboardPage({
           id: bk.id,
           status: bk.status,
           relationType: bk.relationType,
+          totalPrice: bk.totalPrice,
+          paidAmount: bk.paidAmount,
+          visaStatus: bk.visaStatus,
+          passportReady: bk.passportReady,
           client: {
             id: bk.client.id,
             firstName: bk.client.firstName,
             lastName: bk.client.lastName,
             phone: bk.client.phone,
+            passport: bk.client.passport,
           },
           mahram: bk.mahram
             ? {
@@ -76,7 +84,9 @@ export default async function OmraDashboardPage({
                 lastName: bk.mahram.client.lastName,
               }
             : null,
-          room: bk.room ? { id: bk.room.id, type: bk.room.type, hotelName: bk.room.hotelName } : null,
+          room: bk.room
+            ? { id: bk.room.id, type: bk.room.type, hotelName: bk.room.hotelName, roomNumber: bk.room.roomNumber }
+            : null,
           bus: bk.bus ? { id: bk.bus.id, name: bk.bus.name } : null,
         })),
       }}
