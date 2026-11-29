@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 
 const VISION_MODELS = [
   "meta-llama/llama-4-scout-17b-16e-instruct",
+  "meta-llama/llama-4-maverick-17b-128e-instruct",
   "qwen/qwen3.8-27b",
 ];
 
@@ -46,7 +47,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           success: false,
-          error: "Image trop volumineuse (max 4.5 Mo). Compresse ou recadre la photo du passeport.",
+          error: "Image trop volumineuse (max 4.5 Mo). Compresse la photo.",
         },
         { status: 400 }
       );
@@ -57,17 +58,8 @@ export async function POST(req: Request) {
     const mimeType = file.type && file.type.startsWith("image/") ? file.type : "image/jpeg";
     const dataUrl = `data:${mimeType};base64,${base64Data}`;
 
-    const prompt = `Analyse cette image de passeport (page d'identité et bande MRZ si visible).
-Extrais les informations exactes et retourne UNIQUEMENT un JSON valide avec exactement ces clés :
-{
-  "firstName": "Prénom en majuscules",
-  "lastName": "Nom de famille en majuscules",
-  "passportNumber": "Numéro de passeport sans espaces",
-  "birthDate": "YYYY-MM-DD ou chaîne vide",
-  "expiryDate": "YYYY-MM-DD ou chaîne vide",
-  "nationality": "Nationalité ou code pays (ex: Algérienne / DZA)"
-}
-Si un champ est illisible ou absent, mets "". Ne retourne aucun texte hors du JSON.`;
+    const prompt = `Extrais les données de ce passeport en JSON strict uniquement :
+{"firstName":"","lastName":"","passportNumber":"","birthDate":"YYYY-MM-DD","expiryDate":"YYYY-MM-DD","nationality":""}`;
 
     let lastGroqError = "Erreur inconnue de l'API Groq.";
 
@@ -81,6 +73,7 @@ Si un champ est illisible ou absent, mets "". Ne retourne aucun texte hors du JS
         body: JSON.stringify({
           model,
           temperature: 0.1,
+          max_tokens: 450,
           response_format: { type: "json_object" },
           messages: [
             {
@@ -116,15 +109,12 @@ Si un champ est illisible ou absent, mets "". Ne retourne aucun texte hors du JS
             nationality: parsed.nationality || "",
           },
         });
-      } catch (parseErr) {
+      } catch {
         lastGroqError = `Lecture JSON impossible avec ${model}.`;
       }
     }
 
-    return NextResponse.json(
-      { success: false, error: lastGroqError },
-      { status: 502 }
-    );
+    return NextResponse.json({ success: false, error: lastGroqError }, { status: 502 });
   } catch (error: any) {
     console.error("Scan Passport Route Error:", error);
     return NextResponse.json(
