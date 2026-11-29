@@ -10,50 +10,61 @@ export default async function OutilsPage() {
   const agencyId = session?.user?.agencyId;
   if (!agencyId) redirect("/login");
 
-  const [agency, programs, clients] = await Promise.all([
-    prisma.agency.findUnique({ where: { id: agencyId } }),
-    prisma.omraProgram.findMany({
-      where: { agencyId },
-      orderBy: { departureDate: "desc" },
-      include: {
-        buses: { orderBy: { name: "asc" } },
-        bookings: {
-          include: { client: true, bus: true },
-          orderBy: { createdAt: "desc" },
-        },
-      },
-    }),
-    prisma.client.findMany({
-      where: { agencyId },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, firstName: true, lastName: true, phone: true },
-    }),
-  ]);
+  let agencyName = "Agence de Voyage";
+  let serializedPrograms: any[] = [];
+  let clients: any[] = [];
 
-  const serializedPrograms = programs.map((p) => ({
-    id: p.id,
-    title: p.title,
-    departureDate: p.departureDate.toISOString(),
-    buses: p.buses.map((b) => ({
-      id: b.id,
-      name: b.name,
-      capacity: b.capacity,
-    })),
-    bookings: p.bookings.map((bk) => ({
-      id: bk.id,
-      busId: bk.busId,
-      seatNumber: bk.seatNumber,
-      totalPrice: bk.totalPrice,
-      paidAmount: bk.paidAmount,
-      visaStatus: bk.visaStatus,
-      clientName: `${bk.client.firstName} ${bk.client.lastName}`.trim(),
-      clientPhone: bk.client.phone,
-    })),
-  }));
+  try {
+    const [agency, programs, rawClients] = await Promise.all([
+      prisma.agency.findUnique({ where: { id: agencyId } }),
+      prisma.omraProgram.findMany({
+        where: { agencyId },
+        orderBy: { departureDate: "desc" },
+        include: {
+          buses: { orderBy: { name: "asc" } },
+          bookings: {
+            include: { client: true, bus: true },
+            orderBy: { createdAt: "desc" },
+          },
+        },
+      }),
+      prisma.client.findMany({
+        where: { agencyId },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, firstName: true, lastName: true, phone: true },
+      }),
+    ]);
+
+    agencyName = agency?.name || "Agence de Voyage";
+    clients = rawClients;
+
+    serializedPrograms = programs.map((p) => ({
+      id: p.id,
+      title: p.title,
+      departureDate: p.departureDate.toISOString(),
+      buses: (p.buses || []).map((b) => ({
+        id: b.id,
+        name: b.name,
+        capacity: b.capacity || 49,
+      })),
+      bookings: (p.bookings || []).map((bk: any) => ({
+        id: bk.id,
+        busId: bk.busId,
+        seatNumber: bk.seatNumber ?? null,
+        totalPrice: bk.totalPrice || 0,
+        paidAmount: bk.paidAmount || 0,
+        visaStatus: bk.visaStatus || "EN_ATTENTE",
+        clientName: `${bk.client?.firstName || ""} ${bk.client?.lastName || ""}`.trim() || "Pèlerin",
+        clientPhone: bk.client?.phone || "",
+      })),
+    }));
+  } catch (err) {
+    console.error("OutilsPage error:", err);
+  }
 
   return (
     <InteractiveToolsClient
-      agencyName={agency?.name || "Agence de Voyage"}
+      agencyName={agencyName}
       programs={serializedPrograms}
       clients={clients}
     />
