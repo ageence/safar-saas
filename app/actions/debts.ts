@@ -78,7 +78,6 @@ export async function createDebtAction(data: {
         data: {
           amount: paidAmount,
           method: "ESPECES",
-          notes: `Avance initiale dette : ${data.partyName.trim()} (${data.label.trim()})`,
           agencyId,
         },
       });
@@ -118,7 +117,6 @@ export async function addDebtPaymentAction(debtId: string, amount: number) {
       data: {
         amount: addVal,
         method: "ESPECES",
-        notes: `Versement dette : ${debt.partyName} (${debt.label})`,
         agencyId,
       },
     });
@@ -186,7 +184,6 @@ export async function payLinkedItemAction(
       data: {
         amount: addVal,
         method: "ESPECES",
-        notes: `Règlement partiel (${source})`,
         agencyId,
       },
     });
