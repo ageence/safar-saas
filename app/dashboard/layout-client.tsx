@@ -39,11 +39,10 @@ export default function LayoutClient({ children, session }: { children: React.Re
   return (
     <>
       <div className="bg-promax-paradise dark:bg-[#020617] dark:bg-none transition-colors duration-500 absolute inset-0 -z-10"></div>
-      
-      <div dir={isAr ? "rtl" : "ltr"} className="flex h-screen w-full overflow-hidden text-slate-800 dark:text-slate-100 selection:bg-cyan-100 dark:selection:bg-cyan-900/50 relative">
+      <div dir={isAr ? "rtl" : "ltr"} className="flex h-screen print:h-auto w-full overflow-hidden print:overflow-visible text-slate-800 dark:text-slate-100 selection:bg-cyan-100 dark:selection:bg-cyan-900/50 relative">
         
         {/* SIDEBAR PC - Fini le gris, place au Bleu Nuit Profond ! */}
-        <aside className="hidden md:flex flex-col w-[300px] h-full py-6 px-6">
+        <aside className="hidden md:flex print:hidden flex-col w-[300px] h-full py-6 px-6">
           <div className="glass-promax dark:bg-[#040b16]/95 dark:border-[#0a1628] flex-1 flex flex-col relative z-20 transition-colors duration-500 shadow-2xl">
             {/* Dégradé propre sans gris */}
             <div className="absolute top-0 left-0 w-full h-40 bg-gradient-to-br from-cyan-100/50 dark:from-cyan-900/10 to-transparent rounded-t-[1.75rem] pointer-events-none"></div>
@@ -93,9 +92,8 @@ export default function LayoutClient({ children, session }: { children: React.Re
         </aside>
 
         {/* CONTENU PRINCIPAL */}
-        <main className="flex-1 flex flex-col h-full overflow-hidden relative">
-          <header className="md:hidden flex h-20 items-center justify-between px-6 glass-promax dark:bg-[#040b16]/90 dark:border-[#0a1628] m-4 relative z-50">
-            <span className="font-extrabold text-xl text-slate-800 dark:text-white flex items-center gap-2"><Compass className="h-6 w-6 text-cyan-500" /> SAFAR.PRO</span>
+        <main className="flex-1 flex flex-col h-full print:h-auto overflow-hidden print:overflow-visible relative">
+  <header className="md:hidden print:hidden flex h-20 items-center justify-between px-6 glass-promax dark:bg-[#040b16]/90 dark:border-[#0a1628] m-4 relative z-50">
             <Sheet>
               <SheetTrigger className="p-2.5 bg-white dark:bg-[#0a1628] border border-transparent dark:border-[#172542] text-slate-800 dark:text-white rounded-xl shadow-sm"><Menu className="h-6 w-6" /></SheetTrigger>
               <SheetContent side={isAr ? "right" : "left"} className="w-[85vw] bg-white/95 dark:bg-[#040b16] backdrop-blur-3xl border-none p-0 text-slate-800 dark:text-white m-2 h-[calc(100vh-16px)] rounded-3xl shadow-2xl">
@@ -115,7 +113,7 @@ export default function LayoutClient({ children, session }: { children: React.Re
             </Sheet>
           </header>
           
-          <div className="flex-1 overflow-y-auto p-4 md:p-6 xl:p-8 w-full">
+          <div className="flex-1 overflow-y-auto print:overflow-visible p-4 md:p-6 xl:p-8 print:p-0 w-full">
             <div className="max-w-[1600px] mx-auto w-full h-full">{children}</div>
           </div>
         </main>

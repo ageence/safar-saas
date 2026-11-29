@@ -84,7 +84,7 @@ export function NotificationBell() {
   const unreadCount = notifications.length;
 
   return (
-    <div className="fixed bottom-6 right-6 sm:bottom-10 sm:right-10 z-[999999]">
+ <div className="print:hidden fixed bottom-6 right-6 sm:bottom-10 sm:right-10 z-[999999]">
       
       {isOpen && (
         <div className="absolute bottom-24 right-0 w-[320px] sm:w-[400px] bg-slate-50 rounded-2xl shadow-[0_30px_100px_rgba(0,0,0,0.5)] border-4 border-slate-900 flex flex-col overflow-hidden animate-in slide-in-from-bottom-5 duration-300">

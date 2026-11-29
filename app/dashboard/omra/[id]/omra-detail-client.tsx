@@ -918,7 +918,7 @@ export function OmraDetailClient({
       {/* ======================================================== */}
       {/* 2. MANIFESTE OFFICIEL A4 (VISIBLE UNIQUEMENT À L'IMPRESSION) */}
       {/* ======================================================== */}
-      <div className="hidden print:block bg-white text-black p-4 font-sans text-xs">
+      <div className="hidden print:block bg-white text-black p-10 font-sans text-xs min-h-screen">
         {/* EN-TÊTE OFFICIEL */}
         <div className="flex justify-between items-start border-b-2 border-black pb-4 mb-4">
           <div>
