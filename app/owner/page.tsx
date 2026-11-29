@@ -3,7 +3,7 @@ export const instant = false;
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { isOwnerAuthenticated } from "@/lib/owner-auth";
-import { parseAgencyAddressMeta } from "@/app/actions/owner-licenses";
+import { parseAgencyAddressMeta } from "@/lib/agency-license-meta";
 import { OwnerClient } from "./owner-client";
 
 export default async function OwnerPage() {

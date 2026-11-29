@@ -8,55 +8,11 @@ import {
   clearOwnerSession,
   isOwnerAuthenticated,
 } from "@/lib/owner-auth";
-
-export interface AgencyLicenseMeta {
-  licenseKey: string;
-  planName: string;
-  status: "ACTIVE" | "SUSPENDED";
-  startDate: string;
-  endDate: string;
-  location?: string;
-}
-
-export function parseAgencyAddressMeta(
-  rawAddress: string | null | undefined,
-  fallbackId: string,
-  fallbackCreatedAt: Date
-): AgencyLicenseMeta {
-  const defaultEnd = new Date(fallbackCreatedAt.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
-  const fallback: AgencyLicenseMeta = {
-    licenseKey: `SAFAR-${fallbackId.slice(-4).toUpperCase()}-PRO`,
-    planName: "30 JOURS",
-    status: "ACTIVE",
-    startDate: fallbackCreatedAt.toISOString(),
-    endDate: defaultEnd,
-    location: rawAddress || "",
-  };
-
-  if (!rawAddress) return fallback;
-
-  try {
-    if (rawAddress.startsWith("{")) {
-      const parsed = JSON.parse(rawAddress);
-      return {
-        licenseKey: parsed.licenseKey || fallback.licenseKey,
-        planName: parsed.planName || fallback.planName,
-        status: parsed.status === "SUSPENDED" ? "SUSPENDED" : "ACTIVE",
-        startDate: parsed.startDate || fallback.startDate,
-        endDate: parsed.endDate || fallback.endDate,
-        location: parsed.location || "",
-      };
-    }
-  } catch {
-    // Plain text address fallback
-  }
-
-  return fallback;
-}
-
-function serializeAgencyMeta(meta: AgencyLicenseMeta): string {
-  return JSON.stringify(meta);
-}
+import {
+  type AgencyLicenseMeta,
+  parseAgencyAddressMeta,
+  serializeAgencyMeta,
+} from "@/lib/agency-license-meta";
 
 function generateLicenseKey() {
   const chunk = () => Math.random().toString(36).substring(2, 6).toUpperCase();
@@ -64,10 +20,17 @@ function generateLicenseKey() {
 }
 
 export async function ownerLoginAction(username: string, password: string) {
-  const expectedUser = (process.env.OWNER_PANEL_USER || "owner").trim().toLowerCase();
-  const expectedPass = (process.env.OWNER_PANEL_PASSWORD || "SafarMaster2026!").trim();
+  const expectedUser = (process.env.OWNER_PANEL_USER || "owner")
+    .trim()
+    .toLowerCase();
+  const expectedPass = (
+    process.env.OWNER_PANEL_PASSWORD || "SafarMaster2026!"
+  ).trim();
 
-  if (username.trim().toLowerCase() === expectedUser && password.trim() === expectedPass) {
+  if (
+    username.trim().toLowerCase() === expectedUser &&
+    password.trim() === expectedPass
+  ) {
     await createOwnerSession();
     return { success: true };
   }
@@ -224,7 +187,8 @@ export async function renewOrUpdateSubscriptionAction(data: {
       endDate: nextEnd.toISOString(),
     };
 
-    const actionType = data.mode === "SET_CUSTOM_DATES" ? "MODIFICATION_DUREE" : "RENOUVELLEMENT";
+    const actionType =
+      data.mode === "SET_CUSTOM_DATES" ? "MODIFICATION_DUREE" : "RENOUVELLEMENT";
 
     await prisma.$transaction([
       prisma.agency.update({
@@ -279,7 +243,10 @@ export async function toggleAgencySubscriptionStatusAction(
         data: {
           agencyId: agency.id,
           title: nextStatus === "SUSPENDED" ? "SUSPENSION" : "REACTIVATION",
-          message: nextStatus === "SUSPENDED" ? "Abonnement suspendu" : "Abonnement réactivé",
+          message:
+            nextStatus === "SUSPENDED"
+              ? "Abonnement suspendu"
+              : "Abonnement réactivé",
           type: "LICENSE_LOG",
           isRead: true,
         },
