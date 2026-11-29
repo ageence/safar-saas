@@ -99,6 +99,17 @@ export async function createLicensedAgencyAction(data: {
       startDate: start.toISOString(),
       endDate: end.toISOString(),
       location: "",
+      logs: [
+        {
+          id: `log-${Date.now()}`,
+          action: "CREATION",
+          durationDays,
+          startDate: start.toISOString(),
+          endDate: end.toISOString(),
+          note: `Création licence ${licenseKey} (${data.planName || durationDays + "j"})`,
+          createdAt: new Date().toISOString(),
+        },
+      ],
     };
 
     const agency = await prisma.agency.create({
@@ -117,16 +128,6 @@ export async function createLicensedAgencyAction(data: {
         password: hashedPassword,
         role: "AGENCY_ADMIN",
         agencyId: agency.id,
-      },
-    });
-
-    await prisma.notification.create({
-      data: {
-        agencyId: agency.id,
-        title: "CREATION",
-        message: `Licence ${licenseKey} (${durationDays}j) du ${start.toLocaleDateString("fr-FR")} au ${end.toLocaleDateString("fr-FR")}`,
-        type: "LICENSE_LOG",
-        isRead: true,
       },
     });
 
@@ -180,31 +181,32 @@ export async function renewOrUpdateSubscriptionAction(data: {
       nextEnd.setDate(nextEnd.getDate() + days);
     }
 
+    const actionType =
+      data.mode === "SET_CUSTOM_DATES" ? "MODIFICATION_DUREE" : "RENOUVELLEMENT";
+
     const nextMeta: AgencyLicenseMeta = {
       ...currentMeta,
       status: "ACTIVE",
       startDate: nextStart.toISOString(),
       endDate: nextEnd.toISOString(),
+      logs: [
+        {
+          id: `log-${Date.now()}`,
+          action: actionType,
+          durationDays: days,
+          startDate: nextStart.toISOString(),
+          endDate: nextEnd.toISOString(),
+          note: data.note?.trim() || `+${days} jours`,
+          createdAt: new Date().toISOString(),
+        },
+        ...currentMeta.logs.slice(0, 24),
+      ],
     };
 
-    const actionType =
-      data.mode === "SET_CUSTOM_DATES" ? "MODIFICATION_DUREE" : "RENOUVELLEMENT";
-
-    await prisma.$transaction([
-      prisma.agency.update({
-        where: { id: agency.id },
-        data: { address: serializeAgencyMeta(nextMeta) },
-      }),
-      prisma.notification.create({
-        data: {
-          agencyId: agency.id,
-          title: actionType,
-          message: `${data.note?.trim() || `+${days} jours`} — Valide jusqu'au ${nextEnd.toLocaleDateString("fr-FR")}`,
-          type: "LICENSE_LOG",
-          isRead: true,
-        },
-      }),
-    ]);
+    await prisma.agency.update({
+      where: { id: agency.id },
+      data: { address: serializeAgencyMeta(nextMeta) },
+    });
 
     revalidatePath("/owner");
     return { success: true };
@@ -232,26 +234,27 @@ export async function toggleAgencySubscriptionStatusAction(
     const nextMeta: AgencyLicenseMeta = {
       ...currentMeta,
       status: nextStatus,
-    };
-
-    await prisma.$transaction([
-      prisma.agency.update({
-        where: { id: agency.id },
-        data: { address: serializeAgencyMeta(nextMeta) },
-      }),
-      prisma.notification.create({
-        data: {
-          agencyId: agency.id,
-          title: nextStatus === "SUSPENDED" ? "SUSPENSION" : "REACTIVATION",
-          message:
+      logs: [
+        {
+          id: `log-${Date.now()}`,
+          action: nextStatus === "SUSPENDED" ? "SUSPENSION" : "REACTIVATION",
+          durationDays: 0,
+          startDate: currentMeta.startDate,
+          endDate: currentMeta.endDate,
+          note:
             nextStatus === "SUSPENDED"
               ? "Abonnement suspendu"
               : "Abonnement réactivé",
-          type: "LICENSE_LOG",
-          isRead: true,
+          createdAt: new Date().toISOString(),
         },
-      }),
-    ]);
+        ...currentMeta.logs.slice(0, 24),
+      ],
+    };
+
+    await prisma.agency.update({
+      where: { id: agency.id },
+      data: { address: serializeAgencyMeta(nextMeta) },
+    });
 
     revalidatePath("/owner");
     return { success: true };
@@ -279,9 +282,8 @@ export async function resetAgencyAdminPasswordAction(
     }
 
     const adminUser = await prisma.user.findFirst({
-  where: { agencyId, role: "AGENCY_ADMIN" },
-});
-
+      where: { agencyId, role: "AGENCY_ADMIN" },
+    });
     if (!adminUser) return { success: false, error: "Administrateur introuvable." };
 
     const hashedPassword = await bcrypt.hash(newPassword.trim(), 10);

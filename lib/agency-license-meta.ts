@@ -1,3 +1,13 @@
+export interface LicenseLogEntry {
+  id: string;
+  action: string;
+  durationDays: number;
+  startDate: string;
+  endDate: string;
+  note: string;
+  createdAt: string;
+}
+
 export interface AgencyLicenseMeta {
   licenseKey: string;
   planName: string;
@@ -5,6 +15,7 @@ export interface AgencyLicenseMeta {
   startDate: string;
   endDate: string;
   location?: string;
+  logs: LicenseLogEntry[];
 }
 
 export function parseAgencyAddressMeta(
@@ -23,6 +34,7 @@ export function parseAgencyAddressMeta(
     startDate: fallbackCreatedAt.toISOString(),
     endDate: defaultEnd,
     location: rawAddress || "",
+    logs: [],
   };
 
   if (!rawAddress) return fallback;
@@ -37,6 +49,7 @@ export function parseAgencyAddressMeta(
         startDate: parsed.startDate || fallback.startDate,
         endDate: parsed.endDate || fallback.endDate,
         location: parsed.location || "",
+        logs: Array.isArray(parsed.logs) ? parsed.logs : [],
       };
     }
   } catch {

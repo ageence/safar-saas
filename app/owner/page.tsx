@@ -35,29 +35,8 @@ export default async function OwnerPage() {
       orderBy: { createdAt: "desc" },
     });
 
-    const agencyIds = agencies.map((a) => a.id);
-    const logs =
-      agencyIds.length > 0
-        ? await prisma.notification.findMany({
-            where: { agencyId: { in: agencyIds }, type: "LICENSE_LOG" },
-            orderBy: { createdAt: "desc" },
-            take: 100,
-          })
-        : [];
-
     agenciesData = agencies.map((a) => {
       const meta = parseAgencyAddressMeta(a.address, a.id, a.createdAt);
-      const agencyLogs = logs
-        .filter((l) => l.agencyId === a.id)
-        .map((l) => ({
-          id: l.id,
-          action: l.title,
-          durationDays: 0,
-          startDate: meta.startDate,
-          endDate: meta.endDate,
-          note: l.message,
-          createdAt: l.createdAt.toISOString(),
-        }));
 
       return {
         id: a.id,
@@ -79,13 +58,12 @@ export default async function OwnerPage() {
           bookings: a._count.bookings,
           omraPrograms: a._count.omraPrograms,
         },
-        logs: agencyLogs,
+        logs: meta.logs,
       };
     });
   } catch (err: any) {
     console.error("OwnerPage DB error:", err);
-    dbError =
-      "Erreur de lecture base de données. Vérifiez votre connexion DATABASE_URL.";
+    dbError = `Erreur Prisma : ${err?.message || "Erreur inconnue"}`;
   }
 
   return <OwnerClient agencies={agenciesData} dbError={dbError} />;

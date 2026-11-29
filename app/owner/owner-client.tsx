@@ -67,7 +67,6 @@ export function OwnerClient({
     "ALL" | "ACTIVE" | "EXPIRING" | "EXPIRED" | "SUSPENDED"
   >("ALL");
 
-  // Modales
   const [createOpen, setCreateOpen] = useState(false);
   const [renewTarget, setRenewTarget] = useState<any | null>(null);
   const [pwdTarget, setPwdTarget] = useState<any | null>(null);
@@ -75,7 +74,6 @@ export function OwnerClient({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Formulaire création nouvelle agence cliente
   const todayStr = toInputDate(new Date());
   const defaultEnd = toInputDate(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
 
@@ -88,14 +86,12 @@ export function OwnerClient({
   const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState(defaultEnd);
 
-  // Formulaire renouvellement / modification dates
   const [renewMode, setRenewMode] = useState<"RENEW_DAYS" | "SET_CUSTOM_DATES">("RENEW_DAYS");
   const [addDays, setAddDays] = useState(30);
   const [customStart, setCustomStart] = useState(todayStr);
   const [customEnd, setCustomEnd] = useState(defaultEnd);
   const [renewNote, setRenewNote] = useState("");
 
-  // Formulaire réinitialisation mot de passe admin
   const [newAdminPassword, setNewAdminPassword] = useState("");
 
   const applyPresetDuration = (days: number, label: string) => {
@@ -253,7 +249,6 @@ export function OwnerClient({
           </div>
         )}
 
-        {/* EN-TÊTE PANNEAU PROPRIÉTAIRE */}
         <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] p-6 md:p-10 shadow-2xl flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
           <div>
             <p className="text-amber-400 text-xs font-black uppercase tracking-widest mb-1">
@@ -283,7 +278,6 @@ export function OwnerClient({
           </div>
         </div>
 
-        {/* STATISTIQUES GLOBALES */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
             <p className="text-xs font-black uppercase text-slate-400">Total Agences</p>
@@ -306,7 +300,6 @@ export function OwnerClient({
           </div>
         </div>
 
-        {/* BARRE DE RECHERCHE & FILTRES */}
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 md:p-5 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
@@ -344,7 +337,6 @@ export function OwnerClient({
           </div>
         </div>
 
-        {/* LISTE DES AGENCES CLIENTES */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {filteredAgencies.length === 0 ? (
             <div className="col-span-full bg-slate-900 border border-slate-800 rounded-3xl p-12 text-center text-slate-400 font-bold">
@@ -358,7 +350,6 @@ export function OwnerClient({
                   key={a.id}
                   className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-5 shadow-lg"
                 >
-                  {/* HEADER CARTE */}
                   <div className="flex justify-between items-start gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -406,7 +397,6 @@ export function OwnerClient({
                     </button>
                   </div>
 
-                  {/* INFOS COMPTE & DATES */}
                   <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/90 text-xs space-y-1.5">
                     <div className="flex justify-between">
                       <span className="text-slate-400 font-bold">Identifiant Admin :</span>
@@ -439,7 +429,6 @@ export function OwnerClient({
                     </div>
                   </div>
 
-                  {/* ACTIONS DE GESTION */}
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -510,9 +499,6 @@ export function OwnerClient({
           )}
         </div>
 
-        {/* ============================================================ */}
-        {/* MODAL 1 : CRÉER UN NOUVEAU CLIENT SAAS (ESPACE VIDE ISOLÉ)   */}
-        {/* ============================================================ */}
         {createOpen && (
           <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-slate-900 border border-slate-800 rounded-[2rem] p-7 w-full max-w-xl max-h-[92vh] overflow-y-auto space-y-5 shadow-2xl">
@@ -594,7 +580,6 @@ export function OwnerClient({
                   </div>
                 </div>
 
-                {/* DURÉES RAPIDES + DATES PERSONNALISÉES */}
                 <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-black uppercase text-amber-400 flex items-center gap-1.5">
@@ -668,9 +653,6 @@ export function OwnerClient({
           </div>
         )}
 
-        {/* ============================================================ */}
-        {/* MODAL 2 : RENOUVELER OU MODIFIER LA DURÉE (SANS PERTE DONNÉES) */}
-        {/* ============================================================ */}
         {renewTarget && (
           <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-slate-900 border border-slate-800 rounded-[2rem] p-7 w-full max-w-lg space-y-5 shadow-2xl">
@@ -799,9 +781,6 @@ export function OwnerClient({
           </div>
         )}
 
-        {/* ============================================================ */}
-        {/* MODAL 3 : RÉINITIALISER LE MOT DE PASSE ADMIN D'UNE AGENCE   */}
-        {/* ============================================================ */}
         {pwdTarget && (
           <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-slate-900 border border-slate-800 rounded-[2rem] p-7 w-full max-w-md space-y-5 shadow-2xl">
@@ -843,9 +822,6 @@ export function OwnerClient({
           </div>
         )}
 
-        {/* ============================================================ */}
-        {/* MODAL 4 : HISTORIQUE DES ABONNEMENTS & RENOUVELLEMENTS       */}
-        {/* ============================================================ */}
         {historyTarget && (
           <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-slate-900 border border-slate-800 rounded-[2rem] p-7 w-full max-w-lg max-h-[85vh] overflow-y-auto space-y-4 shadow-2xl">
