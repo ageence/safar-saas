@@ -1,57 +1,123 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Compass, Lock, Mail, Loader2, AlertCircle } from "lucide-react";
-import { useLanguage, type Lang } from "@/components/language-provider";
+import { useLanguage } from "@/components/language-provider";
 
-function getSubscriptionErrorMessage(
-  type: "SUSPENDED" | "EXPIRED" | "DISABLED",
-  lang: Lang
-) {
-  const messages = {
-    SUSPENDED: {
-      fr: "Votre abonnement a été suspendu. Veuillez contacter le responsable au 0676346622.",
-      ar: "تم إيقاف اشتراكك مؤقتاً. يرجى الاتصال بالمسؤول على الرقم 0676346622.",
-      en: "Your subscription has been suspended. Please contact the administrator at 0676346622.",
+type LangCode = "fr" | "ar" | "en";
+type LoginErrorCode = "SUSPENDED" | "EXPIRED" | "DISABLED" | "INVALID";
+
+const LOGIN_COPY: Record<
+  LangCode,
+  {
+    title: string;
+    identifier: string;
+    password: string;
+    submit: string;
+    loading: string;
+    errors: Record<LoginErrorCode, string>;
+  }
+> = {
+  fr: {
+    title: "Connexion à votre espace agence",
+    identifier: "Identifiant ou Email",
+    password: "Mot de passe",
+    submit: "Se connecter",
+    loading: "Connexion...",
+    errors: {
+      SUSPENDED:
+        "Votre abonnement a été suspendu. Veuillez contacter le responsable au 0676346622.",
+      EXPIRED:
+        "Votre abonnement a expiré. Veuillez contacter le responsable au 0676346622 pour renouveler.",
+      DISABLED: "Ce compte a été désactivé par l'administrateur.",
+      INVALID: "Identifiant ou mot de passe incorrect.",
     },
-    EXPIRED: {
-      fr: "Votre abonnement a expiré. Veuillez contacter le responsable au 0676346622 pour renouveler.",
-      ar: "انتهت صلاحية اشتراكك. يرجى الاتصال بالمسؤول على الرقم 0676346622 للتجديد.",
-      en: "Your subscription has expired. Please contact the administrator at 0676346622 to renew.",
+  },
+  ar: {
+    title: "تسجيل الدخول إلى مساحة الوكالة",
+    identifier: "اسم المستخدم أو البريد الإلكتروني",
+    password: "كلمة المرور",
+    submit: "تسجيل الدخول",
+    loading: "جاري الدخول...",
+    errors: {
+      SUSPENDED:
+        "تم إيقاف اشتراكك مؤقتاً. يرجى الاتصال بالمسؤول على الرقم 0676346622.",
+      EXPIRED:
+        "انتهت صلاحية اشتراكك. يرجى الاتصال بالمسؤول على الرقم 0676346622 للتجديد.",
+      DISABLED: "تم تعطيل هذا الحساب من طرف المدير.",
+      INVALID: "اسم المستخدم أو كلمة المرور غير صحيحة.",
     },
-    DISABLED: {
-      fr: "Ce compte a été désactivé par l'administrateur.",
-      ar: "تم تعطيل هذا الحساب من طرف المدير.",
-      en: "This account has been disabled by the administrator.",
+  },
+  en: {
+    title: "Sign in to your agency workspace",
+    identifier: "Username or Email",
+    password: "Password",
+    submit: "Sign in",
+    loading: "Signing in...",
+    errors: {
+      SUSPENDED:
+        "Your subscription has been suspended. Please contact the administrator at 0676346622.",
+      EXPIRED:
+        "Your subscription has expired. Please contact the administrator at 0676346622 to renew.",
+      DISABLED: "This account has been disabled by the administrator.",
+      INVALID: "Invalid username or password.",
     },
-  };
-  return messages[type][lang] || messages[type].fr;
-}
+  },
+};
 
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { t, lang, setLang, dir } = useLanguage();
+  const langCtx = useLanguage() as { lang?: string; setLang?: (l: any) => void };
 
-  const urlError = searchParams.get("error");
+  const [lang, setLocalLang] = useState<LangCode>("fr");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(
+
+  const urlError = searchParams.get("error");
+  const [errorCode, setErrorCode] = useState<LoginErrorCode | null>(
     urlError === "SUSPENDED"
-      ? getSubscriptionErrorMessage("SUSPENDED", lang)
+      ? "SUSPENDED"
       : urlError === "EXPIRED"
-      ? getSubscriptionErrorMessage("EXPIRED", lang)
+      ? "EXPIRED"
       : urlError === "DISABLED"
-      ? getSubscriptionErrorMessage("DISABLED", lang)
+      ? "DISABLED"
       : null
   );
 
+  useEffect(() => {
+    const saved =
+      (typeof window !== "undefined" && localStorage.getItem("safar_lang")) ||
+      langCtx?.lang;
+    if (saved === "fr" || saved === "ar" || saved === "en") {
+      setLocalLang(saved);
+      document.documentElement.lang = saved;
+      document.documentElement.dir = saved === "ar" ? "rtl" : "ltr";
+    }
+  }, [langCtx?.lang]);
+
+  const handleSelectLang = (code: LangCode) => {
+    setLocalLang(code);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("safar_lang", code);
+      document.documentElement.lang = code;
+      document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
+    }
+    if (typeof langCtx?.setLang === "function") {
+      langCtx.setLang(code);
+    }
+  };
+
+  const copy = LOGIN_COPY[lang];
+  const dir = lang === "ar" ? "rtl" : "ltr";
+  const errorMsg = errorCode ? copy.errors[errorCode] : null;
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg(null);
+    setErrorCode(null);
     setLoading(true);
 
     try {
@@ -64,20 +130,20 @@ function LoginFormContent() {
       setLoading(false);
 
       if (res?.url?.includes("error=SUSPENDED")) {
-        setErrorMsg(getSubscriptionErrorMessage("SUSPENDED", lang));
+        setErrorCode("SUSPENDED");
         return;
       }
       if (res?.url?.includes("error=EXPIRED")) {
-        setErrorMsg(getSubscriptionErrorMessage("EXPIRED", lang));
+        setErrorCode("EXPIRED");
         return;
       }
       if (res?.url?.includes("error=DISABLED")) {
-        setErrorMsg(getSubscriptionErrorMessage("DISABLED", lang));
+        setErrorCode("DISABLED");
         return;
       }
 
       if (!res || res.error) {
-        setErrorMsg(t("loginErrorInvalid"));
+        setErrorCode("INVALID");
         return;
       }
 
@@ -85,7 +151,7 @@ function LoginFormContent() {
       router.refresh();
     } catch {
       setLoading(false);
-      setErrorMsg(t("loginErrorInvalid"));
+      setErrorCode("INVALID");
     }
   };
 
@@ -97,11 +163,11 @@ function LoginFormContent() {
       <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-[2.5rem] p-8 md:p-10 shadow-2xl space-y-6">
         <div className="flex justify-end">
           <div className="flex bg-slate-950 border border-slate-800 p-1 rounded-xl text-xs font-black">
-            {(["fr", "ar", "en"] as Lang[]).map((code) => (
+            {(["fr", "ar", "en"] as LangCode[]).map((code) => (
               <button
                 key={code}
                 type="button"
-                onClick={() => setLang(code)}
+                onClick={() => handleSelectLang(code)}
                 className={`px-2.5 py-1 rounded-lg uppercase ${
                   lang === code
                     ? "bg-cyan-500 text-slate-950"
@@ -121,7 +187,7 @@ function LoginFormContent() {
           <h1 className="text-3xl font-black text-white tracking-tight">
             SAFAR<span className="text-cyan-400 font-light">.PRO</span>
           </h1>
-          <p className="text-slate-400 text-sm font-medium">{t("loginTitle")}</p>
+          <p className="text-slate-400 text-sm font-medium">{copy.title}</p>
         </div>
 
         {errorMsg && (
@@ -134,7 +200,7 @@ function LoginFormContent() {
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
             <label className="text-xs font-black uppercase text-slate-400">
-              {t("loginIdentifier")}
+              {copy.identifier}
             </label>
             <div className="relative mt-1.5">
               <Mail className="w-4 h-4 text-slate-500 absolute start-3.5 top-3.5" />
@@ -151,7 +217,7 @@ function LoginFormContent() {
 
           <div>
             <label className="text-xs font-black uppercase text-slate-400">
-              {t("loginPassword")}
+              {copy.password}
             </label>
             <div className="relative mt-1.5">
               <Lock className="w-4 h-4 text-slate-500 absolute start-3.5 top-3.5" />
@@ -172,7 +238,7 @@ function LoginFormContent() {
             className="w-full py-3.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-            {loading ? t("loading") : t("loginSubmit")}
+            {loading ? copy.loading : copy.submit}
           </button>
         </form>
       </div>
