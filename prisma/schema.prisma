@@ -33,6 +33,8 @@ model Agency {
   quotes       Quote[]
   invoices     Invoice[]
   debts        Debt[]
+  clientNotes     ClientNote[]
+  clientReminders ClientReminder[]
 }
 
 model User {
@@ -70,7 +72,10 @@ model Client {
   bookings       Booking[]
   visas          VisaApplication[]
   omraBookings   OmraBooking[]
+  notesList       ClientNote[]
+  reminders       ClientReminder[]
 }
+
 
 model Offer {
   id             String   @id @default(cuid())
@@ -359,4 +364,39 @@ model Debt {
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+}
+// ==========================================
+// 📞 MODULE 4 : CRM AVANCÉ (APPELS, NOTES & RAPPELS)
+// ==========================================
+
+model ClientNote {
+  id        String   @id @default(cuid())
+  type      String   @default("APPEL") // APPEL, NOTE, WHATSAPP, VISITE
+  summary   String
+  outcome   String?  // Ex: Intéressé, À rappeler, Dossier complet...
+
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  agencyId  String
+  agency    Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
+
+model ClientReminder {
+  id        String    @id @default(cuid())
+  title     String
+  dueAt     DateTime
+  priority  String    @default("NORMALE") // BASSE, NORMALE, HAUTE
+  isDone    Boolean   @default(false)
+  doneAt    DateTime?
+
+  clientId  String
+  client    Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  agencyId  String
+  agency    Agency    @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime  @default(now())
 }
