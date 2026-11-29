@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { LayoutDashboard, Users, PlaneTakeoff, FileText, Wallet, Settings, LogOut, Compass, Menu, Sparkles, Moon } from "lucide-react";
+import { LayoutDashboard, Users, PlaneTakeoff, FileText, Wallet, Settings, LogOut, Compass, Menu, Sparkles, Moon, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { NotificationBell } from "@/components/notification-bell";
@@ -33,13 +33,14 @@ export default function LayoutClient({ children, session }: { children: React.Re
     { name: t("visas"), href: "/dashboard/visas", icon: FileText, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-500/10" },
     { name: t("safarAI"), href: "/dashboard/ai", icon: Sparkles, color: "text-indigo-600 dark:text-indigo-400", bg: "bg-indigo-50 dark:bg-indigo-500/10" },
     { name: t("finances"), href: "/dashboard/finances", icon: Wallet, color: "text-rose-500", bg: "bg-rose-50 dark:bg-rose-500/10" },
-    { name: isAr ? "الفوترة والصندوق" : "Factures & Caisse", href: "/dashboard/facturation", icon: Receipt, color: "text-teal-500", bg: "bg-teal-50 dark:bg-teal-500/10" },    
+    { name: isAr ? "الفوترة والصندوق" : "Factures & Caisse", href: "/dashboard/facturation", icon: Receipt, color: "text-teal-500", bg: "bg-teal-50 dark:bg-teal-500/10" },
     { name: t("settings"), href: "/dashboard/parametres", icon: Settings, color: "text-slate-500 dark:text-slate-400", bg: "bg-slate-100 dark:bg-[#0a1628]" },
   ];
 
   return (
     <>
       <div className="bg-promax-paradise dark:bg-[#020617] dark:bg-none transition-colors duration-500 absolute inset-0 -z-10"></div>
+      
       <div dir={isAr ? "rtl" : "ltr"} className="flex h-screen print:h-auto w-full overflow-hidden print:overflow-visible text-slate-800 dark:text-slate-100 selection:bg-cyan-100 dark:selection:bg-cyan-900/50 relative">
         
         {/* SIDEBAR PC - Fini le gris, place au Bleu Nuit Profond ! */}
@@ -94,7 +95,8 @@ export default function LayoutClient({ children, session }: { children: React.Re
 
         {/* CONTENU PRINCIPAL */}
         <main className="flex-1 flex flex-col h-full print:h-auto overflow-hidden print:overflow-visible relative">
-  <header className="md:hidden print:hidden flex h-20 items-center justify-between px-6 glass-promax dark:bg-[#040b16]/90 dark:border-[#0a1628] m-4 relative z-50">
+          <header className="md:hidden print:hidden flex h-20 items-center justify-between px-6 glass-promax dark:bg-[#040b16]/90 dark:border-[#0a1628] m-4 relative z-50">
+            <span className="font-extrabold text-xl text-slate-800 dark:text-white flex items-center gap-2"><Compass className="h-6 w-6 text-cyan-500" /> SAFAR.PRO</span>
             <Sheet>
               <SheetTrigger className="p-2.5 bg-white dark:bg-[#0a1628] border border-transparent dark:border-[#172542] text-slate-800 dark:text-white rounded-xl shadow-sm"><Menu className="h-6 w-6" /></SheetTrigger>
               <SheetContent side={isAr ? "right" : "left"} className="w-[85vw] bg-white/95 dark:bg-[#040b16] backdrop-blur-3xl border-none p-0 text-slate-800 dark:text-white m-2 h-[calc(100vh-16px)] rounded-3xl shadow-2xl">
