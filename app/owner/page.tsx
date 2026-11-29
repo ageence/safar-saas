@@ -18,11 +18,6 @@ export default async function OwnerPage() {
   try {
     const agencies = await prisma.agency.findMany({
       include: {
-        users: {
-          where: { role: "AGENCY_ADMIN" },
-          take: 1,
-          select: { id: true, name: true, email: true, createdAt: true },
-        },
         _count: {
           select: {
             users: true,
@@ -35,8 +30,21 @@ export default async function OwnerPage() {
       orderBy: { createdAt: "desc" },
     });
 
+    const agencyIds = agencies.map((a) => a.id);
+    const agencyUsers =
+      agencyIds.length > 0
+        ? await prisma.user.findMany({
+            where: { agencyId: { in: agencyIds } },
+            select: { id: true, name: true, email: true, role: true, agencyId: true },
+          })
+        : [];
+
     agenciesData = agencies.map((a) => {
       const meta = parseAgencyAddressMeta(a.address, a.id, a.createdAt);
+      const matchedAdmin =
+        agencyUsers.find(
+          (u) => u.agencyId === a.id && String(u.role) === "AGENCY_ADMIN"
+        ) || agencyUsers.find((u) => u.agencyId === a.id);
 
       return {
         id: a.id,
@@ -48,8 +56,8 @@ export default async function OwnerPage() {
         subscriptionStatus: meta.status,
         subscriptionStart: meta.startDate,
         subscriptionEnd: meta.endDate,
-        adminName: a.users[0]?.name || "Admin",
-        adminEmail: a.users[0]?.email || "",
+        adminName: matchedAdmin?.name || "Admin",
+        adminEmail: matchedAdmin?.email || "",
         adminActive: true,
         lastLoginAt: null,
         counts: {
