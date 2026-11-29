@@ -10,64 +10,84 @@ export default async function DettesPage() {
   const agencyId = session?.user?.agencyId;
   if (!agencyId) redirect("/login");
 
-  const [clients, debts, omraBookings, invoices] = await Promise.all([
-    prisma.client.findMany({
+  let clients: { id: string; firstName: string; lastName: string; phone: string }[] = [];
+  let serializedDebts: any[] = [];
+  let partialOmraClients: any[] = [];
+  let partialInvoices: any[] = [];
+
+  try {
+    clients = await prisma.client.findMany({
       where: { agencyId },
       orderBy: { createdAt: "desc" },
       select: { id: true, firstName: true, lastName: true, phone: true },
-    }),
-    prisma.debt.findMany({
+    });
+  } catch (e) {
+    console.error("DettesPage clients error:", e);
+  }
+
+  try {
+    const debts = await prisma.debt.findMany({
       where: { agencyId },
       orderBy: { createdAt: "desc" },
-    }),
-    prisma.omraBooking.findMany({
+    });
+
+    serializedDebts = debts.map((d) => ({
+      ...d,
+      remaining: Math.max(0, (d.totalAmount || 0) - (d.paidAmount || 0)),
+      dueDate: d.dueDate ? d.dueDate.toISOString() : null,
+      createdAt: d.createdAt ? d.createdAt.toISOString() : new Date().toISOString(),
+    }));
+  } catch (e) {
+    console.error("DettesPage debt table error:", e);
+  }
+
+  try {
+    const omraBookings = await prisma.omraBooking.findMany({
       where: { program: { agencyId } },
       include: { client: true, program: true },
       orderBy: { createdAt: "desc" },
-    }),
-    prisma.invoice.findMany({
+    });
+
+    partialOmraClients = omraBookings
+      .filter((b) => (b.totalPrice || 0) > (b.paidAmount || 0))
+      .map((b) => ({
+        id: `omra-${b.id}`,
+        sourceType: "OMRA",
+        partyName: `${b.client?.firstName || ""} ${b.client?.lastName || ""}`.trim() || "Client",
+        partyPhone: b.client?.phone || "",
+        label: `Omra — ${b.program?.title || "Programme"}`,
+        totalAmount: b.totalPrice || 0,
+        paidAmount: b.paidAmount || 0,
+        remaining: Math.max(0, (b.totalPrice || 0) - (b.paidAmount || 0)),
+        createdAt: b.createdAt ? b.createdAt.toISOString() : new Date().toISOString(),
+      }));
+  } catch (e) {
+    console.error("DettesPage omra error:", e);
+  }
+
+  try {
+    const invoices = await prisma.invoice.findMany({
       where: { agencyId },
       orderBy: { createdAt: "desc" },
-    }),
-  ]);
+    });
 
-  // Clients Omra ayant un reste à payer (paiement partiel ou non soldé)
-  const partialOmraClients = omraBookings
-    .filter((b) => (b.totalPrice || 0) > (b.paidAmount || 0))
-    .map((b) => ({
-      id: `omra-${b.id}`,
-      sourceType: "OMRA",
-      partyName: `${b.client.firstName} ${b.client.lastName}`,
-      partyPhone: b.client.phone,
-      label: `Omra — ${b.program.title}`,
-      totalAmount: b.totalPrice || 0,
-      paidAmount: b.paidAmount || 0,
-      remaining: Math.max(0, (b.totalPrice || 0) - (b.paidAmount || 0)),
-      createdAt: b.createdAt.toISOString(),
-    }));
-
-  // Factures ayant un reste à payer
-  const partialInvoices = invoices
-    .filter((inv) => (inv.totalAmount || 0) > (inv.paidAmount || 0))
-    .map((inv) => ({
-      id: inv.id,
-      rawInvoiceId: inv.id,
-      sourceType: "INVOICE",
-      partyName: inv.clientName,
-      partyPhone: inv.clientPhone || "",
-      label: `${inv.number} — ${inv.subject}`,
-      totalAmount: inv.totalAmount || 0,
-      paidAmount: inv.paidAmount || 0,
-      remaining: Math.max(0, (inv.totalAmount || 0) - (inv.paidAmount || 0)),
-      createdAt: inv.createdAt.toISOString(),
-    }));
-
-  const serializedDebts = debts.map((d) => ({
-    ...d,
-    remaining: Math.max(0, d.totalAmount - d.paidAmount),
-    dueDate: d.dueDate ? d.dueDate.toISOString() : null,
-    createdAt: d.createdAt.toISOString(),
-  }));
+    partialInvoices = invoices
+      .filter((inv) => (inv.totalAmount || 0) > (inv.paidAmount || 0))
+      .map((inv) => ({
+        id: inv.id,
+        rawInvoiceId: inv.id,
+        sourceType: "INVOICE",
+        partyName: inv.clientName,
+        partyPhone: inv.clientPhone || "",
+        label: `${inv.number} — ${inv.subject}`,
+        totalAmount: inv.totalAmount || 0,
+        paidAmount: inv.paidAmount || 0,
+        remaining: Math.max(0, (inv.totalAmount || 0) - (inv.paidAmount || 0)),
+        createdAt: inv.createdAt ? inv.createdAt.toISOString() : new Date().toISOString(),
+      }));
+  } catch (e) {
+    console.error("DettesPage invoice error:", e);
+  }
 
   return (
     <DebtsClient
