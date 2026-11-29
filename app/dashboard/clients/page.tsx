@@ -2,7 +2,7 @@ export const instant = false;
 
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
-import ClientsClient from "./clients-client"; // On importe l'interface
+import { ClientsWithScanner } from "@/components/clients-with-scanner";
 
 export default async function ClientsPage() {
   const session = await auth();
@@ -12,15 +12,14 @@ export default async function ClientsPage() {
   // Exactement ta requête d'origine !
   const rawBookings = await prisma.booking.findMany({
     where: { agencyId: agencyId },
-    include: { 
-      client: true, 
-      offer: true 
+    include: {
+      client: true,
+      offer: true,
     },
     orderBy: { createdAt: "desc" },
   });
 
   const bookings = rawBookings as any[];
 
-  // On envoie les données à ton composant client qui fera la traduction
-  return <ClientsClient bookings={bookings} />;
+  return <ClientsWithScanner bookings={bookings} />;
 }
