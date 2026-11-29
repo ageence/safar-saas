@@ -1,4 +1,4 @@
-export const dynamic = "force-dynamic";
+export const instant = false;
 
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
@@ -20,7 +20,13 @@ export default async function OwnerPage() {
         users: {
           where: { role: { in: ["AGENCY_ADMIN", "ADMIN"] } },
           take: 1,
-          select: { id: true, name: true, email: true, isActive: true, lastLoginAt: true },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            isActive: true,
+            lastLoginAt: true,
+          },
         },
         subscriptionLogs: {
           orderBy: { createdAt: "desc" },
@@ -46,12 +52,18 @@ export default async function OwnerPage() {
       licenseKey: a.licenseKey || "NON-GENEREE",
       subscriptionPlan: a.subscriptionPlan || "STANDARD",
       subscriptionStatus: a.subscriptionStatus || "ACTIVE",
-      subscriptionStart: a.subscriptionStart ? a.subscriptionStart.toISOString() : null,
-      subscriptionEnd: a.subscriptionEnd ? a.subscriptionEnd.toISOString() : null,
+      subscriptionStart: a.subscriptionStart
+        ? a.subscriptionStart.toISOString()
+        : null,
+      subscriptionEnd: a.subscriptionEnd
+        ? a.subscriptionEnd.toISOString()
+        : null,
       adminName: a.users[0]?.name || "Admin",
       adminEmail: a.users[0]?.email || "",
       adminActive: a.users[0]?.isActive ?? true,
-      lastLoginAt: a.users[0]?.lastLoginAt ? a.users[0].lastLoginAt.toISOString() : null,
+      lastLoginAt: a.users[0]?.lastLoginAt
+        ? a.users[0].lastLoginAt.toISOString()
+        : null,
       counts: {
         users: a._count.users,
         clients: a._count.clients,
