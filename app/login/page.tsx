@@ -1,106 +1,189 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { Plane, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Compass, Lock, Mail, Loader2, AlertCircle } from "lucide-react";
+import { useLanguage, type Lang } from "@/components/language-provider";
 
-export default function LoginPage() {
+function getSubscriptionErrorMessage(
+  type: "SUSPENDED" | "EXPIRED" | "DISABLED",
+  lang: Lang
+) {
+  const messages = {
+    SUSPENDED: {
+      fr: "Votre abonnement a été suspendu. Veuillez contacter le responsable au 0676346622.",
+      ar: "تم إيقاف اشتراكك مؤقتاً. يرجى الاتصال بالمسؤول على الرقم 0676346622.",
+      en: "Your subscription has been suspended. Please contact the administrator at 0676346622.",
+    },
+    EXPIRED: {
+      fr: "Votre abonnement a expiré. Veuillez contacter le responsable au 0676346622 pour renouveler.",
+      ar: "انتهت صلاحية اشتراكك. يرجى الاتصال بالمسؤول على الرقم 0676346622 للتجديد.",
+      en: "Your subscription has expired. Please contact the administrator at 0676346622 to renew.",
+    },
+    DISABLED: {
+      fr: "Ce compte a été désactivé par l'administrateur.",
+      ar: "تم تعطيل هذا الحساب من طرف المدير.",
+      en: "This account has been disabled by the administrator.",
+    },
+  };
+  return messages[type][lang] || messages[type].fr;
+}
+
+function LoginFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { t, lang, setLang, dir } = useLanguage();
+
+  const urlError = searchParams.get("error");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(
+    urlError === "SUSPENDED"
+      ? getSubscriptionErrorMessage("SUSPENDED", lang)
+      : urlError === "EXPIRED"
+      ? getSubscriptionErrorMessage("EXPIRED", lang)
+      : urlError === "DISABLED"
+      ? getSubscriptionErrorMessage("DISABLED", lang)
+      : null
+  );
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-    setError("");
+    setErrorMsg(null);
+    setLoading(true);
 
     try {
       const res = await signIn("credentials", {
-        email,
+        email: email.trim(),
         password,
         redirect: false,
       });
 
-      if (res?.error) {
-        setError("Identifiants incorrects. Veuillez réessayer.");
-        setIsLoading(false);
-      } else {
-        router.push("/dashboard");
+      setLoading(false);
+
+      if (res?.url?.includes("error=SUSPENDED")) {
+        setErrorMsg(getSubscriptionErrorMessage("SUSPENDED", lang));
+        return;
       }
-    } catch (err) {
-      setError("Une erreur est survenue.");
-      setIsLoading(false);
+      if (res?.url?.includes("error=EXPIRED")) {
+        setErrorMsg(getSubscriptionErrorMessage("EXPIRED", lang));
+        return;
+      }
+      if (res?.url?.includes("error=DISABLED")) {
+        setErrorMsg(getSubscriptionErrorMessage("DISABLED", lang));
+        return;
+      }
+
+      if (!res || res.error) {
+        setErrorMsg(t("loginErrorInvalid"));
+        return;
+      }
+
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      setLoading(false);
+      setErrorMsg(t("loginErrorInvalid"));
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md border-border/50 shadow-2xl">
-        <CardHeader className="space-y-3 items-center text-center">
-          <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-            <Plane className="w-6 h-6 text-primary" />
+    <div
+      dir={dir}
+      className="min-h-screen bg-slate-950 flex items-center justify-center p-4"
+    >
+      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-[2.5rem] p-8 md:p-10 shadow-2xl space-y-6">
+        <div className="flex justify-end">
+          <div className="flex bg-slate-950 border border-slate-800 p-1 rounded-xl text-xs font-black">
+            {(["fr", "ar", "en"] as Lang[]).map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setLang(code)}
+                className={`px-2.5 py-1 rounded-lg uppercase ${
+                  lang === code
+                    ? "bg-cyan-500 text-slate-950"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                {code}
+              </button>
+            ))}
           </div>
-          <CardTitle className="text-2xl font-bold">Bienvenue sur Safar SaaS</CardTitle>
-          <CardDescription>Connectez-vous à votre espace agence</CardDescription>
-        </CardHeader>
-        
-        <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4">
-            {error && (
-              <div className="p-3 text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-md text-center">
-                {error}
-              </div>
-            )}
-            
-            <div className="space-y-2">
-              <Label htmlFor="email">Adresse Email</Label>
-              <Input 
-                id="email" 
-                type="email" 
-                placeholder="contact@mon-agence.dz" 
+        </div>
+
+        <div className="text-center space-y-2">
+          <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center mx-auto">
+            <Compass className="w-8 h-8 text-cyan-400" />
+          </div>
+          <h1 className="text-3xl font-black text-white tracking-tight">
+            SAFAR<span className="text-cyan-400 font-light">.PRO</span>
+          </h1>
+          <p className="text-slate-400 text-sm font-medium">{t("loginTitle")}</p>
+        </div>
+
+        {errorMsg && (
+          <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="text-xs font-black uppercase text-slate-400">
+              {t("loginIdentifier")}
+            </label>
+            <div className="relative mt-1.5">
+              <Mail className="w-4 h-4 text-slate-500 absolute start-3.5 top-3.5" />
+              <input
+                required
+                type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                required
-                className="bg-muted/50"
+                placeholder="admin@safar.dz"
+                className="w-full ps-10 pe-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm focus:border-cyan-500 outline-none"
               />
             </div>
-            
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Mot de passe</Label>
-              </div>
-              <Input 
-                id="password" 
-                type="password" 
+          </div>
+
+          <div>
+            <label className="text-xs font-black uppercase text-slate-400">
+              {t("loginPassword")}
+            </label>
+            <div className="relative mt-1.5">
+              <Lock className="w-4 h-4 text-slate-500 absolute start-3.5 top-3.5" />
+              <input
+                required
+                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                required
-                className="bg-muted/50"
+                placeholder="••••••••"
+                className="w-full ps-10 pe-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm focus:border-cyan-500 outline-none"
               />
             </div>
-          </CardContent>
-          
-          <CardFooter>
-            <Button type="submit" className="w-full font-semibold" disabled={isLoading}>
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Connexion en cours...
-                </>
-              ) : (
-                "Se connecter"
-              )}
-            </Button>
-          </CardFooter>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg"
+          >
+            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+            {loading ? t("loading") : t("loginSubmit")}
+          </button>
         </form>
-      </Card>
+      </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+      <LoginFormContent />
+    </Suspense>
   );
 }

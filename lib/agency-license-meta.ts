@@ -18,6 +18,17 @@ export interface AgencyLicenseMeta {
   logs: LicenseLogEntry[];
 }
 
+export interface LicenseEvaluation {
+  isConfigured: boolean;
+  isSuspended: boolean;
+  isExpired: boolean;
+  isBlocked: boolean;
+  daysLeft: number | null;
+  showWarning: boolean;
+  endDate: string | null;
+  licenseKey: string;
+}
+
 export function parseAgencyAddressMeta(
   rawAddress: string | null | undefined,
   fallbackId: string,
@@ -61,4 +72,57 @@ export function parseAgencyAddressMeta(
 
 export function serializeAgencyMeta(meta: AgencyLicenseMeta): string {
   return JSON.stringify(meta);
+}
+
+export function evaluateAgencyLicense(agency: {
+  id: string;
+  address?: string | null;
+  createdAt: Date;
+} | null | undefined): LicenseEvaluation {
+  if (!agency) {
+    return {
+      isConfigured: false,
+      isSuspended: false,
+      isExpired: false,
+      isBlocked: false,
+      daysLeft: null,
+      showWarning: false,
+      endDate: null,
+      licenseKey: "",
+    };
+  }
+
+  // Si l'agence n'a pas encore été configurée/suspendue dans /owner, on ne bloque pas par erreur
+  const isConfigured = Boolean(agency.address && agency.address.trim().startsWith("{"));
+  if (!isConfigured) {
+    return {
+      isConfigured: false,
+      isSuspended: false,
+      isExpired: false,
+      isBlocked: false,
+      daysLeft: null,
+      showWarning: false,
+      endDate: null,
+      licenseKey: "",
+    };
+  }
+
+  const meta = parseAgencyAddressMeta(agency.address, agency.id, agency.createdAt);
+  const isSuspended = meta.status === "SUSPENDED";
+  const endMs = new Date(meta.endDate).getTime();
+  const daysLeft = Math.ceil((endMs - Date.now()) / (1000 * 60 * 60 * 24));
+  const isExpired = !Number.isNaN(endMs) && daysLeft <= 0;
+  const isBlocked = isSuspended || isExpired;
+  const showWarning = !isBlocked && daysLeft <= 7;
+
+  return {
+    isConfigured: true,
+    isSuspended,
+    isExpired,
+    isBlocked,
+    daysLeft,
+    showWarning,
+    endDate: meta.endDate,
+    licenseKey: meta.licenseKey,
+  };
 }
