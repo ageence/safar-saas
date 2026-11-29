@@ -15,25 +15,22 @@ import {
 import {
   createDebtAction,
   addDebtPaymentAction,
-  recordInvoicePartialPaymentAction,
+  payLinkedItemAction,
 } from "@/app/actions/debts";
 
 export function DebtsClient({
   clients,
   debts,
-  partialOmraClients,
-  partialInvoices,
+  partialItems,
 }: {
   clients: { id: string; firstName: string; lastName: string; phone: string }[];
   debts: any[];
-  partialOmraClients: any[];
-  partialInvoices: any[];
+  partialItems: any[];
 }) {
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // Formulaire Dette / Client Endetté
   const [direction, setDirection] = useState<"CLIENT_OWES" | "AGENCY_OWES">("CLIENT_OWES");
   const [selectedClientId, setSelectedClientId] = useState("");
   const [createNewClient, setCreateNewClient] = useState(true);
@@ -42,17 +39,12 @@ export function DebtsClient({
   const [label, setLabel] = useState("");
   const [totalAmount, setTotalAmount] = useState(0);
   const [paidAmount, setPaidAmount] = useState(0);
-  const [dueDate, setDueDate] = useState("");
 
-  // Calculs globaux
   const clientDebtsRemaining = debts
     .filter((d) => d.direction === "CLIENT_OWES")
     .reduce((s, d) => s + d.remaining, 0);
 
-  const partialRemaining =
-    partialOmraClients.reduce((s, p) => s + p.remaining, 0) +
-    partialInvoices.reduce((s, p) => s + p.remaining, 0);
-
+  const partialRemaining = partialItems.reduce((s, p) => s + p.remaining, 0);
   const totalClientReceivables = clientDebtsRemaining + partialRemaining;
 
   const agencyDebtsRemaining = debts
@@ -85,7 +77,6 @@ export function DebtsClient({
       label,
       totalAmount,
       paidAmount,
-      dueDate: dueDate || undefined,
     });
 
     setSubmitting(false);
@@ -97,7 +88,6 @@ export function DebtsClient({
       setLabel("");
       setTotalAmount(0);
       setPaidAmount(0);
-      setDueDate("");
       router.refresh();
     }
   };
@@ -111,28 +101,30 @@ export function DebtsClient({
     router.refresh();
   };
 
-  const handlePayInvoice = async (invoiceId: string, remaining: number) => {
-    const valStr = prompt(`Montant versé sur la facture (Reste : ${remaining} DA) :`, String(remaining));
+  const handlePayLinked = async (item: any) => {
+    const valStr = prompt(
+      `Montant à encaisser pour ${item.partyName} (Reste : ${item.remaining} DA) :`,
+      String(item.remaining)
+    );
     if (!valStr) return;
     const val = Number(valStr);
     if (!val || val <= 0) return;
-    await recordInvoicePartialPaymentAction(invoiceId, val);
+    await payLinkedItemAction(item.source, item.rawId, val);
     router.refresh();
   };
 
   return (
     <div className="max-w-7xl mx-auto space-y-8 pb-20">
-      {/* HEADER */}
       <div className="bg-slate-900 rounded-[2.5rem] p-8 md:p-10 shadow-2xl border border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
           <p className="text-amber-400 text-xs font-black uppercase tracking-widest mb-1">
-            Suivi Dettes & Avances
+            Données Synchronisées • Tout le Logiciel
           </p>
           <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
-            Dettes & Clients à Crédit / Avance
+            Dettes, Avances & Clients à Crédit
           </h1>
           <p className="text-slate-400 text-sm font-medium mt-1">
-            Calcule ce que les clients doivent (dettes directes & paiements partiels) et les dettes de l&apos;agence.
+            Relie automatiquement les paiements partiels (Voyages, Visas, Omra, Factures) aux dettes et à la caisse.
           </p>
         </div>
 
@@ -144,7 +136,6 @@ export function DebtsClient({
         </button>
       </div>
 
-      {/* CARTES RÉCAPITULATIVES */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
           <div className="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-500/10 text-amber-600 flex items-center justify-center">
@@ -179,9 +170,7 @@ export function DebtsClient({
             <Wallet className="w-7 h-7" />
           </div>
           <div>
-            <p className="text-xs font-black uppercase text-slate-400">
-              Déjà Versé sur Dettes
-            </p>
+            <p className="text-xs font-black uppercase text-slate-400">Déjà Versé sur Dettes</p>
             <p className="text-2xl font-black text-emerald-600">
               {new Intl.NumberFormat("fr-DZ").format(totalPaidOnDebts)} DA
             </p>
@@ -192,12 +181,12 @@ export function DebtsClient({
       {/* SECTION 1 : DETTES ENREGISTRÉES */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
         <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-          <CreditCard className="w-5 h-5 text-amber-500" /> Dossiers de Dettes Enregistrés ({debts.length})
+          <CreditCard className="w-5 h-5 text-amber-500" /> Dossiers de Dettes ({debts.length})
         </h2>
 
         {debts.length === 0 ? (
           <p className="text-center py-8 text-slate-400 font-bold">
-            Aucune dette enregistrée. Clique sur &quot;Ajouter une Dette / Client Endetté&quot; pour en créer une.
+            Aucune dette enregistrée pour le moment.
           </p>
         ) : (
           <div className="space-y-3">
@@ -252,29 +241,29 @@ export function DebtsClient({
         )}
       </div>
 
-      {/* SECTION 2 : CLIENTS AYANT PAYÉ SEULEMENT UNE PARTIE (OMRA & FACTURES) */}
+      {/* SECTION 2 : CLIENTS AVEC PAIEMENT PARTIEL (TOUTES SECTIONS) */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
         <h2 className="text-xl font-black text-slate-900 dark:text-white">
-          Clients avec Paiement Partiel / Reste à Payer ({partialOmraClients.length + partialInvoices.length})
+          Clients avec Paiement Partiel / Reste à Payer ({partialItems.length})
         </h2>
 
-        {partialOmraClients.length === 0 && partialInvoices.length === 0 ? (
+        {partialItems.length === 0 ? (
           <p className="text-center py-6 text-slate-400 font-bold">
-            Aucun client avec paiement partiel détecté.
+            Aucun dossier en paiement partiel ou reste à payer.
           </p>
         ) : (
           <div className="space-y-3">
-            {partialOmraClients.map((item) => (
+            {partialItems.map((item) => (
               <div
                 key={item.id}
                 className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-4"
               >
                 <div>
                   <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
-                    Omra • Paiement partiel
+                    {item.sourceLabel} • Reste à payer
                   </span>
                   <h3 className="font-black text-slate-900 dark:text-white text-base mt-1">
-                    {item.partyName} ({item.partyPhone}) — {item.label}
+                    {item.partyName} {item.partyPhone ? `(${item.partyPhone})` : ""} — {item.title}
                   </h3>
                   <p className="text-xs font-bold text-slate-500 mt-0.5">
                     Total : {new Intl.NumberFormat("fr-DZ").format(item.totalAmount)} DA • Payé :{" "}
@@ -287,35 +276,9 @@ export function DebtsClient({
                     </span>
                   </p>
                 </div>
-              </div>
-            ))}
-
-            {partialInvoices.map((inv) => (
-              <div
-                key={inv.id}
-                className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-4"
-              >
-                <div>
-                  <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-cyan-50 text-cyan-700">
-                    Facture • Paiement partiel
-                  </span>
-                  <h3 className="font-black text-slate-900 dark:text-white text-base mt-1">
-                    {inv.partyName} — {inv.label}
-                  </h3>
-                  <p className="text-xs font-bold text-slate-500 mt-0.5">
-                    Total : {new Intl.NumberFormat("fr-DZ").format(inv.totalAmount)} DA • Payé :{" "}
-                    <span className="text-emerald-600">
-                      {new Intl.NumberFormat("fr-DZ").format(inv.paidAmount)} DA
-                    </span>{" "}
-                    • Reste :{" "}
-                    <span className="text-rose-600 font-black">
-                      {new Intl.NumberFormat("fr-DZ").format(inv.remaining)} DA
-                    </span>
-                  </p>
-                </div>
 
                 <button
-                  onClick={() => handlePayInvoice(inv.rawInvoiceId, inv.remaining)}
+                  onClick={() => handlePayLinked(item)}
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black"
                 >
                   + Encaisser
@@ -424,7 +387,9 @@ export function DebtsClient({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-black uppercase text-slate-500">Montant Total (DA) *</label>
+                  <label className="text-xs font-black uppercase text-slate-500">
+                    Montant Total (DA) *
+                  </label>
                   <input
                     required
                     type="number"

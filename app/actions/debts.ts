@@ -4,6 +4,15 @@ import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 
+function revalidateAllFinancePaths() {
+  revalidatePath("/dashboard/dettes");
+  revalidatePath("/dashboard/facturation");
+  revalidatePath("/dashboard/finances");
+  revalidatePath("/dashboard/omra");
+  revalidatePath("/dashboard/clients");
+  revalidatePath("/dashboard");
+}
+
 export async function createDebtAction(data: {
   direction: "CLIENT_OWES" | "AGENCY_OWES";
   partyName: string;
@@ -28,7 +37,6 @@ export async function createDebtAction(data: {
 
     let linkedClientId = data.clientId || null;
 
-    // Si c'est un client et qu'il n'est pas encore dans la table Client, on peut l'ajouter directement
     if (data.direction === "CLIENT_OWES" && !linkedClientId && data.createNewClientIfMissing) {
       const parts = data.partyName.trim().split(/\s+/);
       const lastName = parts[0] || data.partyName.trim();
@@ -65,9 +73,18 @@ export async function createDebtAction(data: {
       },
     });
 
-    revalidatePath("/dashboard/dettes");
-    revalidatePath("/dashboard/clients");
-    revalidatePath("/dashboard/finances");
+    if (paidAmount > 0) {
+      await prisma.payment.create({
+        data: {
+          amount: paidAmount,
+          method: "ESPECES",
+          notes: `Avance initiale dette : ${data.partyName.trim()} (${data.label.trim()})`,
+          agencyId,
+        },
+      });
+    }
+
+    revalidateAllFinancePaths();
     return { success: true };
   } catch (error) {
     console.error("createDebtAction error:", error);
@@ -94,14 +111,19 @@ export async function addDebtPaymentAction(debtId: string, amount: number) {
 
     await prisma.debt.update({
       where: { id: debt.id },
+      data: { paidAmount: newPaid, status: newStatus },
+    });
+
+    await prisma.payment.create({
       data: {
-        paidAmount: newPaid,
-        status: newStatus,
+        amount: addVal,
+        method: "ESPECES",
+        notes: `Versement dette : ${debt.partyName} (${debt.label})`,
+        agencyId,
       },
     });
 
-    revalidatePath("/dashboard/dettes");
-    revalidatePath("/dashboard/finances");
+    revalidateAllFinancePaths();
     return { success: true };
   } catch (error) {
     console.error("addDebtPaymentAction error:", error);
@@ -109,7 +131,11 @@ export async function addDebtPaymentAction(debtId: string, amount: number) {
   }
 }
 
-export async function recordInvoicePartialPaymentAction(invoiceId: string, amount: number) {
+export async function payLinkedItemAction(
+  source: "BOOKING" | "OMRA" | "VISA" | "INVOICE",
+  rawId: string,
+  amount: number
+) {
   try {
     const session = await auth();
     const agencyId = session?.user?.agencyId;
@@ -118,25 +144,57 @@ export async function recordInvoicePartialPaymentAction(invoiceId: string, amoun
     const addVal = Number(amount) || 0;
     if (addVal <= 0) return { success: false, error: "Montant invalide." };
 
-    const inv = await prisma.invoice.findFirst({
-      where: { id: invoiceId, agencyId },
+    if (source === "INVOICE") {
+      const inv = await prisma.invoice.findFirst({ where: { id: rawId, agencyId } });
+      if (!inv) return { success: false, error: "Facture introuvable." };
+      const newPaid = (inv.paidAmount || 0) + addVal;
+      await prisma.invoice.update({
+        where: { id: inv.id },
+        data: {
+          paidAmount: newPaid,
+          status: newPaid >= inv.totalAmount ? "PAYEE" : "PARTIELLE",
+        },
+      });
+    } else if (source === "OMRA") {
+      const ob = await prisma.omraBooking.findFirst({
+        where: { id: rawId, program: { agencyId } },
+      });
+      if (!ob) return { success: false, error: "Inscription Omra introuvable." };
+      await prisma.omraBooking.update({
+        where: { id: ob.id },
+        data: { paidAmount: (ob.paidAmount || 0) + addVal },
+      });
+    } else if (source === "BOOKING") {
+      const bk = await prisma.booking.findFirst({ where: { id: rawId, agencyId } });
+      if (!bk) return { success: false, error: "Réservation introuvable." };
+      const currentPaid = Number((bk as any).paidAmount ?? (bk as any).deposit ?? 0) || 0;
+      await prisma.booking.update({
+        where: { id: bk.id },
+        data: { paidAmount: currentPaid + addVal } as any,
+      });
+    } else if (source === "VISA") {
+      const vs = await prisma.visaApplication.findFirst({ where: { id: rawId, agencyId } });
+      if (!vs) return { success: false, error: "Dossier Visa introuvable." };
+      const currentPaid = Number((vs as any).paidAmount ?? 0) || 0;
+      await prisma.visaApplication.update({
+        where: { id: vs.id },
+        data: { paidAmount: currentPaid + addVal } as any,
+      });
+    }
+
+    await prisma.payment.create({
+      data: {
+        amount: addVal,
+        method: "ESPECES",
+        notes: `Règlement partiel (${source})`,
+        agencyId,
+      },
     });
-    if (!inv) return { success: false, error: "Facture introuvable." };
 
-    const newPaid = inv.paidAmount + addVal;
-    const newStatus = newPaid >= inv.totalAmount ? "PAYEE" : "PARTIELLE";
-
-    await prisma.invoice.update({
-      where: { id: inv.id },
-      data: { paidAmount: newPaid, status: newStatus },
-    });
-
-    revalidatePath("/dashboard/dettes");
-    revalidatePath("/dashboard/facturation");
-    revalidatePath("/dashboard/finances");
+    revalidateAllFinancePaths();
     return { success: true };
   } catch (error) {
-    console.error("recordInvoicePartialPaymentAction error:", error);
-    return { success: false, error: "Erreur mise à jour paiement." };
+    console.error("payLinkedItemAction error:", error);
+    return { success: false, error: "Erreur lors de l'encaissement." };
   }
 }
