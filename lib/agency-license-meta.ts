@@ -15,6 +15,7 @@ export interface AgencyLicenseMeta {
   startDate: string;
   endDate: string;
   location?: string;
+  adminPasswordEnc?: string;
   logs: LicenseLogEntry[];
 }
 
@@ -45,6 +46,7 @@ export function parseAgencyAddressMeta(
     startDate: fallbackCreatedAt.toISOString(),
     endDate: defaultEnd,
     location: rawAddress || "",
+    adminPasswordEnc: "",
     logs: [],
   };
 
@@ -60,6 +62,7 @@ export function parseAgencyAddressMeta(
         startDate: parsed.startDate || fallback.startDate,
         endDate: parsed.endDate || fallback.endDate,
         location: parsed.location || "",
+        adminPasswordEnc: parsed.adminPasswordEnc || "",
         logs: Array.isArray(parsed.logs) ? parsed.logs : [],
       };
     }
@@ -74,11 +77,16 @@ export function serializeAgencyMeta(meta: AgencyLicenseMeta): string {
   return JSON.stringify(meta);
 }
 
-export function evaluateAgencyLicense(agency: {
-  id: string;
-  address?: string | null;
-  createdAt: Date;
-} | null | undefined): LicenseEvaluation {
+export function evaluateAgencyLicense(
+  agency:
+    | {
+        id: string;
+        address?: string | null;
+        createdAt: Date;
+      }
+    | null
+    | undefined
+): LicenseEvaluation {
   if (!agency) {
     return {
       isConfigured: false,
@@ -92,8 +100,9 @@ export function evaluateAgencyLicense(agency: {
     };
   }
 
-  // Si l'agence n'a pas encore été configurée/suspendue dans /owner, on ne bloque pas par erreur
-  const isConfigured = Boolean(agency.address && agency.address.trim().startsWith("{"));
+  const isConfigured = Boolean(
+    agency.address && agency.address.trim().startsWith("{")
+  );
   if (!isConfigured) {
     return {
       isConfigured: false,
@@ -107,7 +116,11 @@ export function evaluateAgencyLicense(agency: {
     };
   }
 
-  const meta = parseAgencyAddressMeta(agency.address, agency.id, agency.createdAt);
+  const meta = parseAgencyAddressMeta(
+    agency.address,
+    agency.id,
+    agency.createdAt
+  );
   const isSuspended = meta.status === "SUSPENDED";
   const endMs = new Date(meta.endDate).getTime();
   const daysLeft = Math.ceil((endMs - Date.now()) / (1000 * 60 * 60 * 24));

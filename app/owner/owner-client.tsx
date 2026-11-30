@@ -21,6 +21,8 @@ import {
   X,
   Copy,
   Check,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import {
   createLicensedAgencyAction,
@@ -37,10 +39,18 @@ function toInputDate(d: Date) {
 
 function getEffectiveState(agency: any) {
   if (agency.subscriptionStatus === "SUSPENDED") {
-    return { code: "SUSPENDED", label: "Suspendu", daysLeft: null as number | null };
+    return {
+      code: "SUSPENDED",
+      label: "Suspendu",
+      daysLeft: null as number | null,
+    };
   }
   if (!agency.subscriptionEnd) {
-    return { code: "ACTIVE", label: "Actif (Illimité)", daysLeft: null as number | null };
+    return {
+      code: "ACTIVE",
+      label: "Actif (Illimité)",
+      daysLeft: null as number | null,
+    };
   }
   const endMs = new Date(agency.subscriptionEnd).getTime();
   const diffDays = Math.ceil((endMs - Date.now()) / (1000 * 60 * 60 * 24));
@@ -48,9 +58,17 @@ function getEffectiveState(agency: any) {
     return { code: "EXPIRED", label: "Expiré", daysLeft: diffDays };
   }
   if (diffDays <= 7) {
-    return { code: "EXPIRING", label: `Expire dans ${diffDays}j`, daysLeft: diffDays };
+    return {
+      code: "EXPIRING",
+      label: `Expire dans ${diffDays}j`,
+      daysLeft: diffDays,
+    };
   }
-  return { code: "ACTIVE", label: `Actif (${diffDays}j restants)`, daysLeft: diffDays };
+  return {
+    code: "ACTIVE",
+    label: `Actif (${diffDays}j restants)`,
+    daysLeft: diffDays,
+  };
 }
 
 export function OwnerClient({
@@ -71,11 +89,14 @@ export function OwnerClient({
   const [renewTarget, setRenewTarget] = useState<any | null>(null);
   const [pwdTarget, setPwdTarget] = useState<any | null>(null);
   const [historyTarget, setHistoryTarget] = useState<any | null>(null);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  const [hiddenPwdIds, setHiddenPwdIds] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
 
   const todayStr = toInputDate(new Date());
-  const defaultEnd = toInputDate(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
+  const defaultEnd = toInputDate(
+    new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+  );
 
   const [agencyName, setAgencyName] = useState("");
   const [phone, setPhone] = useState("");
@@ -86,7 +107,9 @@ export function OwnerClient({
   const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState(defaultEnd);
 
-  const [renewMode, setRenewMode] = useState<"RENEW_DAYS" | "SET_CUSTOM_DATES">("RENEW_DAYS");
+  const [renewMode, setRenewMode] = useState<"RENEW_DAYS" | "SET_CUSTOM_DATES">(
+    "RENEW_DAYS"
+  );
   const [addDays, setAddDays] = useState(30);
   const [customStart, setCustomStart] = useState(todayStr);
   const [customEnd, setCustomEnd] = useState(defaultEnd);
@@ -99,6 +122,15 @@ export function OwnerClient({
     const s = startDate ? new Date(startDate) : new Date();
     const e = new Date(s.getTime() + days * 24 * 60 * 60 * 1000);
     setEndDate(toInputDate(e));
+  };
+
+  const generateQuickPassword = () => {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    let pwd = "Safar";
+    for (let i = 0; i < 5; i++) {
+      pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setAdminPassword(pwd);
   };
 
   const stats = useMemo(() => {
@@ -140,10 +172,14 @@ export function OwnerClient({
     });
   }, [agencies, search, statusFilter]);
 
-  const handleCopy = (key: string) => {
-    navigator.clipboard.writeText(key);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 1800);
+  const handleCopy = (tokenId: string, value: string) => {
+    navigator.clipboard.writeText(value);
+    setCopiedToken(tokenId);
+    setTimeout(() => setCopiedToken(null), 1800);
+  };
+
+  const togglePwdVisibility = (agencyId: string) => {
+    setHiddenPwdIds((prev) => ({ ...prev, [agencyId]: !prev[agencyId] }));
   };
 
   const handleCreateAgency = async (e: React.FormEvent) => {
@@ -204,20 +240,24 @@ export function OwnerClient({
     e.preventDefault();
     if (!pwdTarget) return;
     setSubmitting(true);
-    const res = await resetAgencyAdminPasswordAction(pwdTarget.id, newAdminPassword);
+    const res = await resetAgencyAdminPasswordAction(
+      pwdTarget.id,
+      newAdminPassword
+    );
     setSubmitting(false);
 
     if (res.success) {
       setPwdTarget(null);
       setNewAdminPassword("");
-      alert("Mot de passe administrateur réinitialisé.");
+      router.refresh();
     } else {
       alert(res.error);
     }
   };
 
   const handleToggleSuspend = async (agency: any) => {
-    const next = agency.subscriptionStatus === "SUSPENDED" ? "ACTIVE" : "SUSPENDED";
+    const next =
+      agency.subscriptionStatus === "SUSPENDED" ? "ACTIVE" : "SUSPENDED";
     await toggleAgencySubscriptionStatusAction(agency.id, next);
     router.refresh();
   };
@@ -258,7 +298,7 @@ export function OwnerClient({
               Gestion des Agences & Abonnements
             </h1>
             <p className="text-slate-400 text-sm font-medium mt-1">
-              Crée des clients avec un espace vide isolé, définis ou renouvelle la durée d&apos;abonnement sans perte de données, et gère les licences.
+              Crée des clients avec un espace vide isolé, consulte leurs accès et renouvelle leurs abonnements sans perte de données.
             </p>
           </div>
 
@@ -280,23 +320,37 @@ export function OwnerClient({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-            <p className="text-xs font-black uppercase text-slate-400">Total Agences</p>
+            <p className="text-xs font-black uppercase text-slate-400">
+              Total Agences
+            </p>
             <p className="text-3xl font-black text-white mt-1">{stats.total}</p>
           </div>
 
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-            <p className="text-xs font-black uppercase text-emerald-400">Abonnements Actifs</p>
-            <p className="text-3xl font-black text-emerald-400 mt-1">{stats.active}</p>
+            <p className="text-xs font-black uppercase text-emerald-400">
+              Abonnements Actifs
+            </p>
+            <p className="text-3xl font-black text-emerald-400 mt-1">
+              {stats.active}
+            </p>
           </div>
 
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-            <p className="text-xs font-black uppercase text-amber-400">Proches Expiration (&le; 7j)</p>
-            <p className="text-3xl font-black text-amber-400 mt-1">{stats.expiring}</p>
+            <p className="text-xs font-black uppercase text-amber-400">
+              Proches Expiration (&le; 7j)
+            </p>
+            <p className="text-3xl font-black text-amber-400 mt-1">
+              {stats.expiring}
+            </p>
           </div>
 
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-            <p className="text-xs font-black uppercase text-rose-400">Expirés / Suspendus</p>
-            <p className="text-3xl font-black text-rose-400 mt-1">{stats.expiredOrSuspended}</p>
+            <p className="text-xs font-black uppercase text-rose-400">
+              Expirés / Suspendus
+            </p>
+            <p className="text-3xl font-black text-rose-400 mt-1">
+              {stats.expiredOrSuspended}
+            </p>
           </div>
         </div>
 
@@ -345,6 +399,7 @@ export function OwnerClient({
           ) : (
             filteredAgencies.map((a) => {
               const st = getEffectiveState(a);
+              const isPwdHidden = Boolean(hiddenPwdIds[a.id]);
               return (
                 <div
                   key={a.id}
@@ -377,19 +432,21 @@ export function OwnerClient({
                         <Building2 className="w-5 h-5 text-cyan-400" /> {a.name}
                       </h2>
                       {a.phone && (
-                        <p className="text-xs font-medium text-slate-400 mt-0.5">Tél : {a.phone}</p>
+                        <p className="text-xs font-medium text-slate-400 mt-0.5">
+                          Tél : {a.phone}
+                        </p>
                       )}
                     </div>
 
                     <button
                       type="button"
-                      onClick={() => handleCopy(a.licenseKey)}
+                      onClick={() => handleCopy(`key-${a.id}`, a.licenseKey)}
                       title="Copier la clé de licence"
                       className="font-mono text-xs font-black px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-amber-400 hover:border-amber-400 flex items-center gap-1.5"
                     >
                       <KeyRound className="w-3.5 h-3.5" />
                       <span>{a.licenseKey}</span>
-                      {copiedKey === a.licenseKey ? (
+                      {copiedToken === `key-${a.id}` ? (
                         <Check className="w-3.5 h-3.5 text-emerald-400" />
                       ) : (
                         <Copy className="w-3.5 h-3.5 text-slate-500" />
@@ -397,24 +454,88 @@ export function OwnerClient({
                     </button>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/90 text-xs space-y-1.5">
-                    <div className="flex justify-between">
-                      <span className="text-slate-400 font-bold">Identifiant Admin :</span>
-                      <span className="text-white font-black">{a.adminEmail || "—"}</span>
+                  {/* INFOS COMPTE, MOT DE PASSE VISIBLE & DATES */}
+                  <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/90 text-xs space-y-2">
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="text-slate-400 font-bold">
+                        Identifiant Admin :
+                      </span>
+                      <span className="text-white font-black">
+                        {a.adminEmail || "—"}
+                      </span>
                     </div>
+
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="text-slate-400 font-bold">
+                        Mot de passe :
+                      </span>
+                      {a.adminPassword ? (
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-amber-300 font-black bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg">
+                            {isPwdHidden ? "••••••••" : a.adminPassword}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => togglePwdVisibility(a.id)}
+                            title={isPwdHidden ? "Afficher" : "Masquer"}
+                            className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white"
+                          >
+                            {isPwdHidden ? (
+                              <Eye className="w-3.5 h-3.5" />
+                            ) : (
+                              <EyeOff className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopy(`pwd-${a.id}`, a.adminPassword)
+                            }
+                            title="Copier le mot de passe"
+                            className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-amber-300"
+                          >
+                            {copiedToken === `pwd-${a.id}` ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewAdminPassword("");
+                            setPwdTarget(a);
+                          }}
+                          className="text-[11px] font-bold text-indigo-400 hover:underline"
+                        >
+                          Définir pour l&apos;afficher ici
+                        </button>
+                      )}
+                    </div>
+
                     <div className="flex justify-between">
-                      <span className="text-slate-400 font-bold">Début abonnement :</span>
+                      <span className="text-slate-400 font-bold">
+                        Début abonnement :
+                      </span>
                       <span className="text-slate-200 font-bold">
                         {a.subscriptionStart
-                          ? new Date(a.subscriptionStart).toLocaleDateString("fr-FR")
+                          ? new Date(a.subscriptionStart).toLocaleDateString(
+                              "fr-FR"
+                            )
                           : "—"}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400 font-bold">Date d&apos;expiration :</span>
+                      <span className="text-slate-400 font-bold">
+                        Date d&apos;expiration :
+                      </span>
                       <span className="text-cyan-400 font-black">
                         {a.subscriptionEnd
-                          ? new Date(a.subscriptionEnd).toLocaleDateString("fr-FR")
+                          ? new Date(a.subscriptionEnd).toLocaleDateString(
+                              "fr-FR"
+                            )
                           : "Illimité"}
                       </span>
                     </div>
@@ -436,10 +557,14 @@ export function OwnerClient({
                         setRenewMode("RENEW_DAYS");
                         setAddDays(30);
                         setCustomStart(
-                          a.subscriptionStart ? toInputDate(new Date(a.subscriptionStart)) : todayStr
+                          a.subscriptionStart
+                            ? toInputDate(new Date(a.subscriptionStart))
+                            : todayStr
                         );
                         setCustomEnd(
-                          a.subscriptionEnd ? toInputDate(new Date(a.subscriptionEnd)) : defaultEnd
+                          a.subscriptionEnd
+                            ? toInputDate(new Date(a.subscriptionEnd))
+                            : defaultEnd
                         );
                         setRenewNote("");
                         setRenewTarget(a);
@@ -468,7 +593,7 @@ export function OwnerClient({
                     <button
                       type="button"
                       onClick={() => {
-                        setNewAdminPassword("");
+                        setNewAdminPassword(a.adminPassword || "");
                         setPwdTarget(a);
                       }}
                       className="px-3.5 py-2 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 rounded-xl text-xs font-black flex items-center gap-1.5"
@@ -481,7 +606,8 @@ export function OwnerClient({
                       onClick={() => setHistoryTarget(a)}
                       className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-black flex items-center gap-1.5"
                     >
-                      <History className="w-3.5 h-3.5" /> Historique ({a.logs?.length || 0})
+                      <History className="w-3.5 h-3.5" /> Historique (
+                      {a.logs?.length || 0})
                     </button>
 
                     <button
@@ -529,7 +655,9 @@ export function OwnerClient({
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-black uppercase text-slate-400">Téléphone</label>
+                    <label className="text-xs font-black uppercase text-slate-400">
+                      Téléphone
+                    </label>
                     <input
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
@@ -566,16 +694,25 @@ export function OwnerClient({
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-black uppercase text-slate-400">
-                      Mot de passe *
-                    </label>
+                    <div className="flex justify-between items-center">
+                      <label className="text-xs font-black uppercase text-slate-400">
+                        Mot de passe *
+                      </label>
+                      <button
+                        type="button"
+                        onClick={generateQuickPassword}
+                        className="text-[11px] font-black text-amber-400 hover:underline"
+                      >
+                        Générer
+                      </button>
+                    </div>
                     <input
                       required
                       type="text"
                       value={adminPassword}
                       onChange={(e) => setAdminPassword(e.target.value)}
-                      placeholder="Mot de passe initial"
-                      className="w-full mt-1 p-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm"
+                      placeholder="Mot de passe visible"
+                      className="w-full mt-1 p-3 rounded-xl bg-slate-950 border border-slate-800 text-amber-300 font-mono font-bold text-sm"
                     />
                   </div>
                 </div>
@@ -595,7 +732,9 @@ export function OwnerClient({
                         <button
                           key={preset.d}
                           type="button"
-                          onClick={() => applyPresetDuration(preset.d, preset.label)}
+                          onClick={() =>
+                            applyPresetDuration(preset.d, preset.label)
+                          }
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-black ${
                             planName === preset.label
                               ? "bg-amber-400 text-slate-950"
@@ -786,7 +925,7 @@ export function OwnerClient({
             <div className="bg-slate-900 border border-slate-800 rounded-[2rem] p-7 w-full max-w-md space-y-5 shadow-2xl">
               <div className="flex justify-between items-center">
                 <h3 className="text-lg font-black text-white">
-                  Réinitialiser Mot de Passe — {pwdTarget.adminEmail}
+                  Mot de Passe — {pwdTarget.adminEmail}
                 </h3>
                 <button
                   onClick={() => setPwdTarget(null)}
@@ -807,7 +946,7 @@ export function OwnerClient({
                     value={newAdminPassword}
                     onChange={(e) => setNewAdminPassword(e.target.value)}
                     placeholder="Nouveau mot de passe"
-                    className="w-full mt-1 p-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold"
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-950 border border-slate-800 text-amber-300 font-mono font-bold"
                   />
                 </div>
                 <button
@@ -815,7 +954,9 @@ export function OwnerClient({
                   disabled={submitting}
                   className="w-full py-3.5 bg-indigo-500 hover:bg-indigo-400 text-white font-black rounded-xl"
                 >
-                  {submitting ? "Enregistrement..." : "Enregistrer le Nouveau Mot de Passe"}
+                  {submitting
+                    ? "Enregistrement..."
+                    : "Enregistrer & Afficher sur le Panel"}
                 </button>
               </form>
             </div>
@@ -849,17 +990,22 @@ export function OwnerClient({
                       className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-xs space-y-1"
                     >
                       <div className="flex justify-between items-center">
-                        <span className="font-black text-amber-400">{log.action}</span>
+                        <span className="font-black text-amber-400">
+                          {log.action}
+                        </span>
                         <span className="text-slate-400 font-medium">
                           {new Date(log.createdAt).toLocaleDateString("fr-FR")}
                         </span>
                       </div>
                       <p className="text-slate-200 font-bold">
-                        Validité : {new Date(log.startDate).toLocaleDateString("fr-FR")} →{" "}
+                        Validité :{" "}
+                        {new Date(log.startDate).toLocaleDateString("fr-FR")} →{" "}
                         {new Date(log.endDate).toLocaleDateString("fr-FR")}
                         {log.durationDays > 0 ? ` (${log.durationDays}j)` : ""}
                       </p>
-                      {log.note && <p className="text-slate-400">{log.note}</p>}
+                      {log.note && (
+                        <p className="text-slate-400">{log.note}</p>
+                      )}
                     </div>
                   ))}
                 </div>

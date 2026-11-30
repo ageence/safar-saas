@@ -2,7 +2,7 @@ export const instant = false;
 
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
-import { isOwnerAuthenticated } from "@/lib/owner-auth";
+import { isOwnerAuthenticated, decryptOwnerSecret } from "@/lib/owner-auth";
 import { parseAgencyAddressMeta } from "@/lib/agency-license-meta";
 import { OwnerClient } from "./owner-client";
 
@@ -35,7 +35,13 @@ export default async function OwnerPage() {
       agencyIds.length > 0
         ? await prisma.user.findMany({
             where: { agencyId: { in: agencyIds } },
-            select: { id: true, name: true, email: true, role: true, agencyId: true },
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+              agencyId: true,
+            },
           })
         : [];
 
@@ -58,6 +64,7 @@ export default async function OwnerPage() {
         subscriptionEnd: meta.endDate,
         adminName: matchedAdmin?.name || "Admin",
         adminEmail: matchedAdmin?.email || "",
+        adminPassword: decryptOwnerSecret(meta.adminPasswordEnc),
         adminActive: true,
         lastLoginAt: null,
         counts: {

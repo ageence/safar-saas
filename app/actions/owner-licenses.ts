@@ -7,6 +7,7 @@ import {
   createOwnerSession,
   clearOwnerSession,
   isOwnerAuthenticated,
+  encryptOwnerSecret,
 } from "@/lib/owner-auth";
 import {
   type AgencyLicenseMeta,
@@ -60,7 +61,13 @@ export async function createLicensedAgencyAction(data: {
     const cleanEmail = data.adminEmail.trim().toLowerCase();
     const cleanPass = data.adminPassword.trim();
 
-    if (!cleanName || !cleanEmail || !cleanPass || !data.startDate || !data.endDate) {
+    if (
+      !cleanName ||
+      !cleanEmail ||
+      !cleanPass ||
+      !data.startDate ||
+      !data.endDate
+    ) {
       return {
         success: false,
         error: "Tous les champs obligatoires doivent être remplis.",
@@ -99,6 +106,7 @@ export async function createLicensedAgencyAction(data: {
       startDate: start.toISOString(),
       endDate: end.toISOString(),
       location: "",
+      adminPasswordEnc: encryptOwnerSecret(cleanPass),
       logs: [
         {
           id: `log-${Date.now()}`,
@@ -155,21 +163,33 @@ export async function renewOrUpdateSubscriptionAction(data: {
       return { success: false, error: "Accès refusé." };
     }
 
-    const agency = await prisma.agency.findUnique({ where: { id: data.agencyId } });
+    const agency = await prisma.agency.findUnique({
+      where: { id: data.agencyId },
+    });
     if (!agency) return { success: false, error: "Agence introuvable." };
 
-    const currentMeta = parseAgencyAddressMeta(agency.address, agency.id, agency.createdAt);
+    const currentMeta = parseAgencyAddressMeta(
+      agency.address,
+      agency.id,
+      agency.createdAt
+    );
 
     let nextStart = new Date(currentMeta.startDate);
     let nextEnd = new Date(currentMeta.endDate);
     let days = 0;
 
-    if (data.mode === "SET_CUSTOM_DATES" && data.customStartDate && data.customEndDate) {
+    if (
+      data.mode === "SET_CUSTOM_DATES" &&
+      data.customStartDate &&
+      data.customEndDate
+    ) {
       nextStart = new Date(data.customStartDate);
       nextEnd = new Date(data.customEndDate);
       days = Math.max(
         1,
-        Math.ceil((nextEnd.getTime() - nextStart.getTime()) / (1000 * 60 * 60 * 24))
+        Math.ceil(
+          (nextEnd.getTime() - nextStart.getTime()) / (1000 * 60 * 60 * 24)
+        )
       );
     } else {
       days = Math.max(1, Number(data.addDays) || 30);
@@ -230,7 +250,11 @@ export async function toggleAgencySubscriptionStatusAction(
     const agency = await prisma.agency.findUnique({ where: { id: agencyId } });
     if (!agency) return { success: false, error: "Agence introuvable." };
 
-    const currentMeta = parseAgencyAddressMeta(agency.address, agency.id, agency.createdAt);
+    const currentMeta = parseAgencyAddressMeta(
+      agency.address,
+      agency.id,
+      agency.createdAt
+    );
     const nextMeta: AgencyLicenseMeta = {
       ...currentMeta,
       status: nextStatus,
@@ -274,23 +298,44 @@ export async function resetAgencyAdminPasswordAction(
     if (!(await isOwnerAuthenticated())) {
       return { success: false, error: "Accès refusé." };
     }
-    if (!newPassword || newPassword.trim().length < 4) {
+    const cleanPass = (newPassword || "").trim();
+    if (cleanPass.length < 4) {
       return {
         success: false,
         error: "Mot de passe trop court (min 4 caractères).",
       };
     }
 
-    const adminUser = await prisma.user.findFirst({
-      where: { agencyId, role: "AGENCY_ADMIN" },
-    });
-    if (!adminUser) return { success: false, error: "Administrateur introuvable." };
+    const [agency, adminUser] = await Promise.all([
+      prisma.agency.findUnique({ where: { id: agencyId } }),
+      prisma.user.findFirst({ where: { agencyId, role: "AGENCY_ADMIN" } }),
+    ]);
 
-    const hashedPassword = await bcrypt.hash(newPassword.trim(), 10);
-    await prisma.user.update({
-      where: { id: adminUser.id },
-      data: { password: hashedPassword },
-    });
+    if (!agency || !adminUser) {
+      return { success: false, error: "Administrateur introuvable." };
+    }
+
+    const hashedPassword = await bcrypt.hash(cleanPass, 10);
+    const currentMeta = parseAgencyAddressMeta(
+      agency.address,
+      agency.id,
+      agency.createdAt
+    );
+    const nextMeta: AgencyLicenseMeta = {
+      ...currentMeta,
+      adminPasswordEnc: encryptOwnerSecret(cleanPass),
+    };
+
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: adminUser.id },
+        data: { password: hashedPassword },
+      }),
+      prisma.agency.update({
+        where: { id: agency.id },
+        data: { address: serializeAgencyMeta(nextMeta) },
+      }),
+    ]);
 
     revalidatePath("/owner");
     return { success: true };

@@ -5,6 +5,44 @@ const COOKIE_NAME = "safar_owner_token";
 const OWNER_SECRET =
   process.env.OWNER_PANEL_SECRET || "safar-owner-private-panel-secret-2026";
 
+function getAesKey() {
+  return crypto.createHash("sha256").update(OWNER_SECRET).digest();
+}
+
+export function encryptOwnerSecret(plainText: string): string {
+  if (!plainText) return "";
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", getAesKey(), iv);
+  const encrypted = Buffer.concat([
+    cipher.update(plainText, "utf8"),
+    cipher.final(),
+  ]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString("base64url")}.${tag.toString("base64url")}.${encrypted.toString("base64url")}`;
+}
+
+export function decryptOwnerSecret(payload?: string | null): string {
+  if (!payload) return "";
+  const parts = payload.split(".");
+  if (parts.length !== 3) return "";
+  try {
+    const [ivB64, tagB64, encB64] = parts;
+    const decipher = crypto.createDecipheriv(
+      "aes-256-gcm",
+      getAesKey(),
+      Buffer.from(ivB64, "base64url")
+    );
+    decipher.setAuthTag(Buffer.from(tagB64, "base64url"));
+    const decrypted = Buffer.concat([
+      decipher.update(Buffer.from(encB64, "base64url")),
+      decipher.final(),
+    ]);
+    return decrypted.toString("utf8");
+  } catch {
+    return "";
+  }
+}
+
 function signPayload(payload: string) {
   const sig = crypto
     .createHmac("sha256", OWNER_SECRET)
