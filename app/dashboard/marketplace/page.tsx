@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { parseDestinationWithWilaya } from "@/lib/wilayas";
+import { getCleanAgencyLocation, parseB2bOrderMeta } from "@/lib/b2b-contract";
 import { MarketplaceClient } from "./marketplace-client";
 
 export default async function MarketplacePage() {
@@ -16,22 +17,62 @@ export default async function MarketplacePage() {
   let mySales: any[] = [];
 
   try {
-    const [rawListings, rawPurchases, rawSales] = await Promise.all([
-      prisma.b2bListing.findMany({
-        include: { sellerAgency: true },
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.b2bOrder.findMany({
-        where: { buyerAgencyId: agencyId },
-        include: { listing: { include: { sellerAgency: true } } },
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.b2bOrder.findMany({
-        where: { listing: { sellerAgencyId: agencyId } },
-        include: { listing: true, buyerAgency: true },
-        orderBy: { createdAt: "desc" },
-      }),
-    ]);
+    const [rawListings, rawPurchases, rawSales, confirmedStats] =
+      await Promise.all([
+        prisma.b2bListing.findMany({
+          include: {
+            sellerAgency: {
+              select: { id: true, name: true, phone: true, address: true },
+            },
+            _count: { select: { orders: true } },
+          },
+          orderBy: { createdAt: "desc" },
+        }),
+        prisma.b2bOrder.findMany({
+          where: { buyerAgencyId: agencyId },
+          include: {
+            buyerAgency: {
+              select: { id: true, name: true, phone: true, address: true },
+            },
+            listing: {
+              include: {
+                sellerAgency: {
+                  select: { id: true, name: true, phone: true, address: true },
+                },
+              },
+            },
+          },
+          orderBy: { createdAt: "desc" },
+        }),
+        prisma.b2bOrder.findMany({
+          where: { listing: { sellerAgencyId: agencyId } },
+          include: {
+            listing: {
+              include: {
+                sellerAgency: {
+                  select: { id: true, name: true, phone: true, address: true },
+                },
+              },
+            },
+            buyerAgency: {
+              select: { id: true, name: true, phone: true, address: true },
+            },
+          },
+          orderBy: { createdAt: "desc" },
+        }),
+        prisma.b2bOrder.findMany({
+          where: { status: "CONFIRME" },
+          select: { listing: { select: { sellerAgencyId: true } } },
+        }),
+      ]);
+
+    const sellerTrustCount: Record<string, number> = {};
+    for (const row of confirmedStats) {
+      const sid = row.listing?.sellerAgencyId;
+      if (sid) {
+        sellerTrustCount[sid] = (sellerTrustCount[sid] || 0) + 1;
+      }
+    }
 
     listings = rawListings.map((l) => {
       const parsed = parseDestinationWithWilaya(l.destination);
@@ -52,33 +93,46 @@ export default async function MarketplacePage() {
         totalSeats: l.totalSeats || 0,
         availableSeats: l.availableSeats || 0,
         status: l.status,
+        ordersCount: l._count.orders,
         sellerAgencyId: l.sellerAgencyId,
         sellerName: l.sellerAgency?.name || "Agence",
         sellerPhone: l.sellerAgency?.phone || null,
+        sellerAddress: getCleanAgencyLocation(l.sellerAgency?.address),
+        sellerConfirmedDeals: sellerTrustCount[l.sellerAgencyId] || 0,
       };
     });
 
-    myPurchases = rawPurchases.map((p) => ({
-      id: p.id,
-      seatsCount: p.seatsCount || 0,
-      totalAmount: p.totalAmount || 0,
-      commission: p.commission || 0,
-      status: p.status,
-      createdAt: p.createdAt.toISOString(),
-      listingTitle: p.listing?.title || "Offre B2B",
-      sellerName: p.listing?.sellerAgency?.name || "Agence",
-    }));
+    const mapOrder = (o: any) => {
+      const parsedDest = parseDestinationWithWilaya(o.listing?.destination || "");
+      const meta = parseB2bOrderMeta(o.notes, o.createdAt.toISOString());
+      return {
+        id: o.id,
+        seatsCount: o.seatsCount || 0,
+        unitPrice: o.unitPrice || 0,
+        totalAmount: o.totalAmount || 0,
+        commission: o.commission || 0,
+        status: o.status,
+        createdAt: o.createdAt.toISOString(),
+        listingId: o.listingId,
+        listingTitle: o.listing?.title || "Offre B2B",
+        listingCategory: o.listing?.category || "OMRA",
+        listingDestination: parsedDest.cleanDestination,
+        listingWilaya: parsedDest.wilayaLabel,
+        listingDepartureDate: o.listing?.departureDate
+          ? o.listing.departureDate.toISOString()
+          : null,
+        sellerName: o.listing?.sellerAgency?.name || "Agence Vendeuse",
+        sellerPhone: o.listing?.sellerAgency?.phone || "",
+        sellerAddress: getCleanAgencyLocation(o.listing?.sellerAgency?.address),
+        buyerName: o.buyerAgency?.name || "Agence Acheteuse",
+        buyerPhone: o.buyerAgency?.phone || "",
+        buyerAddress: getCleanAgencyLocation(o.buyerAgency?.address),
+        meta,
+      };
+    };
 
-    mySales = rawSales.map((s) => ({
-      id: s.id,
-      seatsCount: s.seatsCount || 0,
-      totalAmount: s.totalAmount || 0,
-      commission: s.commission || 0,
-      status: s.status,
-      createdAt: s.createdAt.toISOString(),
-      listingTitle: s.listing?.title || "Offre B2B",
-      buyerName: s.buyerAgency?.name || "Agence",
-    }));
+    myPurchases = rawPurchases.map(mapOrder);
+    mySales = rawSales.map(mapOrder);
   } catch (err) {
     console.error("MarketplacePage error:", err);
   }
