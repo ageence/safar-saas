@@ -207,7 +207,7 @@ export default function LayoutClient({
           name: isAr ? "سوق الوكالات B2B" : isEn ? "B2B Marketplace" : "B2B Marketplace",
           href: "/dashboard/marketplace",
           icon: Handshake,
-          color: "text-amber-600",
+          color: "text-amber-500",
           bg: "bg-amber-50 dark:bg-amber-500/10",
         },
         {
@@ -272,14 +272,14 @@ export default function LayoutClient({
         dir={isAr ? "rtl" : "ltr"}
         className="flex h-screen print:h-auto w-full overflow-hidden print:overflow-visible text-slate-800 dark:text-slate-100 selection:bg-cyan-100 dark:selection:bg-cyan-900/50 relative"
       >
-        {/* SIDEBAR PC */}
-        <aside className="hidden md:flex print:hidden flex-col w-[300px] h-full py-6 px-6">
+        {/* SIDEBAR PC ÉLARGIE ET AÉRÉE */}
+        <aside className="hidden md:flex print:hidden flex-col w-[328px] flex-shrink-0 h-full py-5 px-4">
           <div className="glass-promax dark:bg-[#040b16]/95 dark:border-[#0a1628] flex-1 flex flex-col relative z-20 transition-colors duration-500 shadow-2xl overflow-hidden">
             <div className="absolute top-0 left-0 w-full h-40 bg-gradient-to-br from-cyan-100/50 dark:from-cyan-900/10 to-transparent rounded-t-[1.75rem] pointer-events-none"></div>
 
             {/* LOGO */}
-            <div className="h-24 flex items-center px-8 relative z-10 flex-shrink-0">
-              <div className="flex items-center gap-3">
+            <div className="h-24 flex items-center px-7 relative z-10 flex-shrink-0">
+              <div className="flex items-center gap-3.5">
                 <div className="p-2.5 bg-white dark:bg-[#0a1628] rounded-2xl shadow-[0_8px_15px_rgba(14,165,233,0.2)] dark:shadow-none border border-transparent dark:border-cyan-900/30">
                   <Compass className="h-7 w-7 text-cyan-500 animate-[spin_12s_linear_infinite]" />
                 </div>
@@ -290,13 +290,13 @@ export default function LayoutClient({
             </div>
 
             {/* NAVIGATION GROUPÉE */}
-            <nav className="flex-1 px-5 pb-4 space-y-5 relative z-10 overflow-y-auto no-scrollbar">
+            <nav className="flex-1 px-4 pb-5 space-y-6 relative z-10 overflow-y-auto no-scrollbar">
               {visibleGroups.map((group) => (
-                <div key={group.id} className="space-y-1.5">
-                  <p className="px-4 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 dark:text-amber-400/70">
+                <div key={group.id} className="space-y-2">
+                  <p className="px-4 text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 dark:text-amber-400/80">
                     {group.title}
                   </p>
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     {group.items.map((link) => {
                       const isActive =
                         pathname === link.href ||
@@ -306,29 +306,29 @@ export default function LayoutClient({
                         <Link
                           key={link.href}
                           href={link.href}
-                          className={`flex items-center gap-3.5 px-3.5 py-2.5 text-[14px] font-bold rounded-2xl transition-all duration-300 group border ${
+                          className={`flex items-center gap-4 px-4 py-3.5 text-[15px] font-bold rounded-2xl transition-all duration-300 group border ${
                             isActive
-                              ? "bg-white dark:bg-[#0a1628] text-slate-900 dark:text-white shadow-[0_8px_20px_rgba(0,0,0,0.04)] dark:shadow-none border-white dark:border-amber-500/30"
+                              ? "bg-white dark:bg-[#0a1628] text-slate-900 dark:text-white shadow-[0_8px_20px_rgba(0,0,0,0.04)] dark:shadow-none border-white dark:border-amber-500/40"
                               : "text-slate-500 dark:text-slate-400 border-transparent hover:border-white dark:hover:border-[#0a1628] hover:bg-white/50 dark:hover:bg-[#0a1628]/50 hover:text-slate-900 dark:hover:text-white"
                           }`}
                         >
                           <div
-                            className={`p-2 rounded-xl ${
+                            className={`p-2.5 rounded-xl flex-shrink-0 ${
                               isActive
                                 ? "bg-cyan-500 text-white shadow-md"
                                 : link.bg
-                            } group-hover:scale-105 transition-transform duration-300 shadow-sm`}
+                            } group-hover:scale-110 transition-transform duration-300 shadow-sm`}
                           >
                             <link.icon
-                              className={`h-4 w-4 ${
+                              className={`h-5 w-5 ${
                                 isActive ? "text-white" : link.color
                               }`}
                             />
                           </div>
-                          <span className="truncate">{link.name}</span>
+                          <span className="whitespace-nowrap">{link.name}</span>
                           {link.key === "ai" && !isActive && (
                             <span
-                              className={`flex h-2 w-2 rounded-full bg-indigo-500 animate-pulse ${
+                              className={`flex h-2 w-2 rounded-full bg-indigo-500 animate-pulse flex-shrink-0 ${
                                 isAr ? "mr-auto" : "ml-auto"
                               }`}
                             ></span>
@@ -342,9 +342,9 @@ export default function LayoutClient({
             </nav>
 
             {/* USER BOX */}
-            <div className="p-4 m-4 bg-white/60 dark:bg-cyan-950/20 rounded-2xl border border-white dark:border-cyan-900/30 shadow-sm relative z-10 flex-shrink-0">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-600 flex items-center justify-center text-white font-black shadow-lg shadow-cyan-500/30 flex-shrink-0">
+            <div className="p-5 m-4 bg-white/60 dark:bg-cyan-950/20 rounded-2xl border border-white dark:border-cyan-900/30 shadow-sm relative z-10 flex-shrink-0">
+              <div className="flex items-center gap-3.5 mb-4">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-600 flex items-center justify-center text-white font-black shadow-lg shadow-cyan-500/30 flex-shrink-0">
                   {session?.user?.name?.charAt(0) || "U"}
                 </div>
                 <div className="flex flex-col overflow-hidden">
@@ -389,18 +389,18 @@ export default function LayoutClient({
                 side={isAr ? "right" : "left"}
                 className="w-[85vw] bg-white/95 dark:bg-[#040b16] backdrop-blur-3xl border-none p-0 text-slate-800 dark:text-white m-2 h-[calc(100vh-16px)] rounded-3xl shadow-2xl overflow-y-auto no-scrollbar"
               >
-                <div className="p-6 pb-4">
+                <div className="p-7 pb-4">
                   <span className="text-2xl font-extrabold text-cyan-600 dark:text-cyan-400">
                     {t("menu")}
                   </span>
                 </div>
-                <nav className="px-4 pb-8 space-y-5">
+                <nav className="px-4 pb-8 space-y-6">
                   {visibleGroups.map((group) => (
                     <div key={group.id} className="space-y-2">
-                      <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 dark:text-amber-400/70">
+                      <p className="px-3 text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 dark:text-amber-400/80">
                         {group.title}
                       </p>
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         {group.items.map((link) => {
                           const isActive =
                             pathname === link.href ||
@@ -410,14 +410,14 @@ export default function LayoutClient({
                             <Link
                               key={link.href}
                               href={link.href}
-                              className={`flex items-center gap-3.5 p-3.5 rounded-2xl font-bold text-sm transition-all ${
+                              className={`flex items-center gap-4 p-4 rounded-2xl font-bold text-[15px] transition-all ${
                                 isActive
                                   ? "bg-cyan-50 dark:bg-cyan-900/20 text-cyan-700 dark:text-cyan-400 shadow-sm border border-cyan-100 dark:border-cyan-800/30"
                                   : "text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-[#0a1628] border border-transparent dark:hover:border-[#172542]"
                               }`}
                             >
                               <div
-                                className={`p-2 rounded-xl ${
+                                className={`p-2.5 rounded-xl flex-shrink-0 ${
                                   isActive ? "bg-cyan-500 text-white" : link.bg
                                 }`}
                               >
