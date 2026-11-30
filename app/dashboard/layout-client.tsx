@@ -35,6 +35,21 @@ import {
 import { pingPresenceAction } from "@/app/actions/team";
 import { signOutAction } from "./actions";
 
+type NavItem = {
+  key: string;
+  name: string;
+  href: string;
+  icon: any;
+  color: string;
+  bg: string;
+};
+
+type NavGroup = {
+  id: string;
+  title: string;
+  items: NavItem[];
+};
+
 export default function LayoutClient({
   children,
   session,
@@ -44,7 +59,9 @@ export default function LayoutClient({
 }) {
   const { t, lang } = useLanguage();
   const pathname = usePathname();
-  const isAr = lang === "ar";
+  const currentLang = String(lang);
+  const isAr = currentLang === "ar";
+  const isEn = currentLang === "en";
 
   const userRole = (session?.user as any)?.role as string | undefined;
   const isAdmin = isAdminRole(userRole);
@@ -76,42 +93,176 @@ export default function LayoutClient({
     return () => clearInterval(timer);
   }, []);
 
-  const allNavLinks = [
-    { key: "dashboard", name: t("dashboard"), href: "/dashboard", icon: LayoutDashboard, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10" },
-    { key: "clients", name: t("clients"), href: "/dashboard/clients", icon: Users, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10" },
-    { key: "crm", name: isAr ? "إدارة العملاء CRM" : "CRM & Rappels", href: "/dashboard/crm", icon: PhoneCall, color: "text-cyan-500", bg: "bg-cyan-50 dark:bg-cyan-500/10" },
-    { key: "offres", name: t("voyages"), href: "/dashboard/offres", icon: PlaneTakeoff, color: "text-orange-500", bg: "bg-orange-50 dark:bg-orange-500/10" },
-    { key: "omra", name: isAr ? "العمرة والحج" : "Omra & Hajj", href: "/dashboard/omra", icon: Moon, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10" },
-    { key: "outils", name: isAr ? "مخطط الحافلة وواتساب" : "Plan Bus & WhatsApp", href: "/dashboard/outils", icon: BusFront, color: "text-lime-600", bg: "bg-lime-50 dark:bg-lime-500/10" },
-    { key: "marketplace", name: isAr ? "سوق الوكالات B2B" : "B2B Marketplace", href: "/dashboard/marketplace", icon: Handshake, color: "text-amber-600", bg: "bg-amber-50 dark:bg-amber-500/10" },
-    { key: "visas", name: t("visas"), href: "/dashboard/visas", icon: FileText, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-500/10" },
-    { key: "ai", name: t("safarAI"), href: "/dashboard/ai", icon: Sparkles, color: "text-indigo-600 dark:text-indigo-400", bg: "bg-indigo-50 dark:bg-indigo-500/10" },
-    { key: "finances", name: t("finances"), href: "/dashboard/finances", icon: Wallet, color: "text-rose-500", bg: "bg-rose-50 dark:bg-rose-500/10" },
-    { key: "facturation", name: isAr ? "الفوترة والصندوق" : "Factures & Caisse", href: "/dashboard/facturation", icon: Receipt, color: "text-teal-500", bg: "bg-teal-50 dark:bg-teal-500/10" },
-    { key: "dettes", name: isAr ? "الديون والأقساط" : "Dettes & Avances", href: "/dashboard/dettes", icon: CreditCard, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10" },
-    ...(isAdmin
-      ? [
-          {
-            key: "equipe",
-            name: isAr ? "الفريق والنشاط" : "Équipe & Activité",
-            href: "/dashboard/equipe",
-            icon: ShieldCheck,
-            color: "text-amber-400",
-            bg: "bg-amber-50 dark:bg-amber-500/10",
-          },
-        ]
-      : []),
-    { key: "parametres", name: t("settings"), href: "/dashboard/parametres", icon: Settings, color: "text-slate-500 dark:text-slate-400", bg: "bg-slate-100 dark:bg-[#0a1628]" },
+  const navGroups: NavGroup[] = [
+    {
+      id: "overview",
+      title: isAr ? "لوحة القيادة" : isEn ? "Overview" : "Pilotage",
+      items: [
+        {
+          key: "dashboard",
+          name: t("dashboard"),
+          href: "/dashboard",
+          icon: LayoutDashboard,
+          color: "text-blue-500",
+          bg: "bg-blue-50 dark:bg-blue-500/10",
+        },
+      ],
+    },
+    {
+      id: "crm",
+      title: isAr ? "الزبائن والمتابعة" : isEn ? "Clients & CRM" : "Clients & Suivi",
+      items: [
+        {
+          key: "clients",
+          name: t("clients"),
+          href: "/dashboard/clients",
+          icon: Users,
+          color: "text-emerald-500",
+          bg: "bg-emerald-50 dark:bg-emerald-500/10",
+        },
+        {
+          key: "crm",
+          name: isAr ? "إدارة العملاء CRM" : isEn ? "CRM & Reminders" : "CRM & Rappels",
+          href: "/dashboard/crm",
+          icon: PhoneCall,
+          color: "text-cyan-500",
+          bg: "bg-cyan-50 dark:bg-cyan-500/10",
+        },
+      ],
+    },
+    {
+      id: "operations",
+      title: isAr ? "الرحلات والعمليات" : isEn ? "Trips & Operations" : "Production & Opérations",
+      items: [
+        {
+          key: "offres",
+          name: t("voyages"),
+          href: "/dashboard/offres",
+          icon: PlaneTakeoff,
+          color: "text-orange-500",
+          bg: "bg-orange-50 dark:bg-orange-500/10",
+        },
+        {
+          key: "omra",
+          name: isAr ? "العمرة والحج" : isEn ? "Omra & Hajj" : "Omra & Hajj",
+          href: "/dashboard/omra",
+          icon: Moon,
+          color: "text-amber-500",
+          bg: "bg-amber-50 dark:bg-amber-500/10",
+        },
+        {
+          key: "visas",
+          name: t("visas"),
+          href: "/dashboard/visas",
+          icon: FileText,
+          color: "text-purple-500",
+          bg: "bg-purple-50 dark:bg-purple-500/10",
+        },
+        {
+          key: "outils",
+          name: isAr ? "مخطط الحافلة وواتساب" : isEn ? "Bus Plan & WhatsApp" : "Plan Bus & WhatsApp",
+          href: "/dashboard/outils",
+          icon: BusFront,
+          color: "text-lime-600",
+          bg: "bg-lime-50 dark:bg-lime-500/10",
+        },
+      ],
+    },
+    {
+      id: "finance",
+      title: isAr ? "المالية والصندوق" : isEn ? "Finance & Cash" : "Finances & Caisse",
+      items: [
+        {
+          key: "facturation",
+          name: isAr ? "الفوترة والصندوق" : isEn ? "Billing & Cash" : "Factures & Caisse",
+          href: "/dashboard/facturation",
+          icon: Receipt,
+          color: "text-teal-500",
+          bg: "bg-teal-50 dark:bg-teal-500/10",
+        },
+        {
+          key: "dettes",
+          name: isAr ? "الديون والأقساط" : isEn ? "Debts & Advances" : "Dettes & Avances",
+          href: "/dashboard/dettes",
+          icon: CreditCard,
+          color: "text-amber-500",
+          bg: "bg-amber-50 dark:bg-amber-500/10",
+        },
+        {
+          key: "finances",
+          name: t("finances"),
+          href: "/dashboard/finances",
+          icon: Wallet,
+          color: "text-rose-500",
+          bg: "bg-rose-50 dark:bg-rose-500/10",
+        },
+      ],
+    },
+    {
+      id: "growth",
+      title: isAr ? "الشبكة والذكاء" : isEn ? "Network & AI" : "Réseau & IA",
+      items: [
+        {
+          key: "marketplace",
+          name: isAr ? "سوق الوكالات B2B" : isEn ? "B2B Marketplace" : "B2B Marketplace",
+          href: "/dashboard/marketplace",
+          icon: Handshake,
+          color: "text-amber-600",
+          bg: "bg-amber-50 dark:bg-amber-500/10",
+        },
+        {
+          key: "ai",
+          name: t("safarAI"),
+          href: "/dashboard/ai",
+          icon: Sparkles,
+          color: "text-indigo-600 dark:text-indigo-400",
+          bg: "bg-indigo-50 dark:bg-indigo-500/10",
+        },
+      ],
+    },
+    {
+      id: "admin",
+      title: isAr ? "الإدارة والإعدادات" : isEn ? "Administration" : "Administration",
+      items: [
+        ...(isAdmin
+          ? [
+              {
+                key: "equipe",
+                name: isAr ? "الفريق والنشاط" : isEn ? "Team & Activity" : "Équipe & Activité",
+                href: "/dashboard/equipe",
+                icon: ShieldCheck,
+                color: "text-amber-400",
+                bg: "bg-amber-50 dark:bg-amber-500/10",
+              },
+            ]
+          : []),
+        {
+          key: "parametres",
+          name: t("settings"),
+          href: "/dashboard/parametres",
+          icon: Settings,
+          color: "text-slate-500 dark:text-slate-400",
+          bg: "bg-slate-100 dark:bg-[#0a1628]",
+        },
+      ],
+    },
   ];
 
-  const navLinks = allNavLinks.filter(
-    (link) =>
-      link.key === "equipe" ||
-      hasModuleAccess(userRole, userPermissions, link.key)
-  );
+  // Filtrage strict par permissions : masque les items non autorisés et les groupes vides
+  const visibleGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (link) =>
+          link.key === "equipe" ||
+          hasModuleAccess(userRole, userPermissions, link.key)
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
 
+  const flatVisibleLinks = visibleGroups.flatMap((g) => g.items);
   const isRouteAllowed = canAccessPathname(userRole, userPermissions, pathname);
-  const firstAllowedLink = navLinks[0]?.href || "/dashboard";
+  const firstAllowedLink = flatVisibleLinks[0]?.href || "/dashboard";
 
   return (
     <>
@@ -123,10 +274,11 @@ export default function LayoutClient({
       >
         {/* SIDEBAR PC */}
         <aside className="hidden md:flex print:hidden flex-col w-[300px] h-full py-6 px-6">
-          <div className="glass-promax dark:bg-[#040b16]/95 dark:border-[#0a1628] flex-1 flex flex-col relative z-20 transition-colors duration-500 shadow-2xl">
+          <div className="glass-promax dark:bg-[#040b16]/95 dark:border-[#0a1628] flex-1 flex flex-col relative z-20 transition-colors duration-500 shadow-2xl overflow-hidden">
             <div className="absolute top-0 left-0 w-full h-40 bg-gradient-to-br from-cyan-100/50 dark:from-cyan-900/10 to-transparent rounded-t-[1.75rem] pointer-events-none"></div>
 
-            <div className="h-28 flex items-center px-8 relative z-10">
+            {/* LOGO */}
+            <div className="h-24 flex items-center px-8 relative z-10 flex-shrink-0">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-white dark:bg-[#0a1628] rounded-2xl shadow-[0_8px_15px_rgba(14,165,233,0.2)] dark:shadow-none border border-transparent dark:border-cyan-900/30">
                   <Compass className="h-7 w-7 text-cyan-500 animate-[spin_12s_linear_infinite]" />
@@ -137,56 +289,69 @@ export default function LayoutClient({
               </div>
             </div>
 
-            <nav className="flex-1 px-5 py-4 space-y-2 relative z-10 overflow-y-auto no-scrollbar">
-              {navLinks.map((link) => {
-                const isActive =
-                  pathname === link.href ||
-                  (link.href !== "/dashboard" && pathname.startsWith(link.href));
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`flex items-center gap-4 px-4 py-3.5 text-[15px] font-bold rounded-2xl transition-all duration-300 group border ${
-                      isActive
-                        ? "bg-white dark:bg-[#0a1628] text-slate-900 dark:text-white shadow-[0_8px_20px_rgba(0,0,0,0.04)] dark:shadow-none border-white dark:border-cyan-900/50"
-                        : "text-slate-500 dark:text-slate-400 border-transparent hover:border-white dark:hover:border-[#0a1628] hover:bg-white/50 dark:hover:bg-[#0a1628]/50 hover:text-slate-900 dark:hover:text-white"
-                    }`}
-                  >
-                    <div
-                      className={`p-2.5 rounded-xl ${
-                        isActive ? "bg-cyan-500 text-white shadow-md" : link.bg
-                      } group-hover:scale-110 transition-transform duration-300 shadow-sm`}
-                    >
-                      <link.icon
-                        className={`h-5 w-5 ${
-                          isActive ? "text-white" : link.color
-                        }`}
-                      />
-                    </div>
-                    {link.name}
-                    {link.key === "ai" && !isActive && (
-                      <span
-                        className={`flex h-2 w-2 rounded-full bg-indigo-500 animate-pulse ${
-                          isAr ? "mr-auto" : "ml-auto"
-                        }`}
-                      ></span>
-                    )}
-                  </Link>
-                );
-              })}
+            {/* NAVIGATION GROUPÉE */}
+            <nav className="flex-1 px-5 pb-4 space-y-5 relative z-10 overflow-y-auto no-scrollbar">
+              {visibleGroups.map((group) => (
+                <div key={group.id} className="space-y-1.5">
+                  <p className="px-4 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 dark:text-amber-400/70">
+                    {group.title}
+                  </p>
+                  <div className="space-y-1">
+                    {group.items.map((link) => {
+                      const isActive =
+                        pathname === link.href ||
+                        (link.href !== "/dashboard" &&
+                          pathname.startsWith(link.href));
+                      return (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          className={`flex items-center gap-3.5 px-3.5 py-2.5 text-[14px] font-bold rounded-2xl transition-all duration-300 group border ${
+                            isActive
+                              ? "bg-white dark:bg-[#0a1628] text-slate-900 dark:text-white shadow-[0_8px_20px_rgba(0,0,0,0.04)] dark:shadow-none border-white dark:border-amber-500/30"
+                              : "text-slate-500 dark:text-slate-400 border-transparent hover:border-white dark:hover:border-[#0a1628] hover:bg-white/50 dark:hover:bg-[#0a1628]/50 hover:text-slate-900 dark:hover:text-white"
+                          }`}
+                        >
+                          <div
+                            className={`p-2 rounded-xl ${
+                              isActive
+                                ? "bg-cyan-500 text-white shadow-md"
+                                : link.bg
+                            } group-hover:scale-105 transition-transform duration-300 shadow-sm`}
+                          >
+                            <link.icon
+                              className={`h-4 w-4 ${
+                                isActive ? "text-white" : link.color
+                              }`}
+                            />
+                          </div>
+                          <span className="truncate">{link.name}</span>
+                          {link.key === "ai" && !isActive && (
+                            <span
+                              className={`flex h-2 w-2 rounded-full bg-indigo-500 animate-pulse ${
+                                isAr ? "mr-auto" : "ml-auto"
+                              }`}
+                            ></span>
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </nav>
 
             {/* USER BOX */}
-            <div className="p-5 m-5 bg-white/60 dark:bg-cyan-950/20 rounded-2xl border border-white dark:border-cyan-900/30 shadow-sm relative z-10">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-600 flex items-center justify-center text-white font-black shadow-lg shadow-cyan-500/30 flex-shrink-0">
+            <div className="p-4 m-4 bg-white/60 dark:bg-cyan-950/20 rounded-2xl border border-white dark:border-cyan-900/30 shadow-sm relative z-10 flex-shrink-0">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-600 flex items-center justify-center text-white font-black shadow-lg shadow-cyan-500/30 flex-shrink-0">
                   {session?.user?.name?.charAt(0) || "U"}
                 </div>
                 <div className="flex flex-col overflow-hidden">
                   <span className="text-sm font-extrabold text-slate-800 dark:text-white truncate">
                     {session?.user?.name}
                   </span>
-                  <span className="text-[11px] font-bold text-cyan-600 dark:text-cyan-400 uppercase tracking-wider truncate">
+                  <span className="text-[11px] font-bold text-cyan-600 dark:text-amber-400 uppercase tracking-wider truncate">
                     {isAdmin
                       ? "CEO / Admin"
                       : isAr
@@ -211,6 +376,7 @@ export default function LayoutClient({
 
         {/* CONTENU PRINCIPAL */}
         <main className="flex-1 flex flex-col h-full print:h-auto overflow-hidden print:overflow-visible relative">
+          {/* HEADER MOBILE */}
           <header className="md:hidden print:hidden flex h-20 items-center justify-between px-6 glass-promax dark:bg-[#040b16]/90 dark:border-[#0a1628] m-4 relative z-50">
             <span className="font-extrabold text-xl text-slate-800 dark:text-white flex items-center gap-2">
               <Compass className="h-6 w-6 text-cyan-500" /> SAFAR.PRO
@@ -223,42 +389,51 @@ export default function LayoutClient({
                 side={isAr ? "right" : "left"}
                 className="w-[85vw] bg-white/95 dark:bg-[#040b16] backdrop-blur-3xl border-none p-0 text-slate-800 dark:text-white m-2 h-[calc(100vh-16px)] rounded-3xl shadow-2xl overflow-y-auto no-scrollbar"
               >
-                <div className="p-8">
+                <div className="p-6 pb-4">
                   <span className="text-2xl font-extrabold text-cyan-600 dark:text-cyan-400">
                     {t("menu")}
                   </span>
                 </div>
-                <nav className="px-4 pb-8 space-y-3">
-                  {navLinks.map((link) => {
-                    const isActive =
-                      pathname === link.href ||
-                      (link.href !== "/dashboard" &&
-                        pathname.startsWith(link.href));
-                    return (
-                      <Link
-                        key={link.href}
-                        href={link.href}
-                        className={`flex items-center gap-4 p-4 rounded-2xl font-bold transition-all ${
-                          isActive
-                            ? "bg-cyan-50 dark:bg-cyan-900/20 text-cyan-700 dark:text-cyan-400 shadow-sm border border-cyan-100 dark:border-cyan-800/30"
-                            : "text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-[#0a1628] border border-transparent dark:hover:border-[#172542]"
-                        }`}
-                      >
-                        <div
-                          className={`p-2 rounded-xl ${
-                            isActive ? "bg-cyan-500 text-white" : link.bg
-                          }`}
-                        >
-                          <link.icon
-                            className={`h-6 w-6 ${
-                              isActive ? "text-white" : link.color
-                            }`}
-                          />
-                        </div>
-                        {link.name}
-                      </Link>
-                    );
-                  })}
+                <nav className="px-4 pb-8 space-y-5">
+                  {visibleGroups.map((group) => (
+                    <div key={group.id} className="space-y-2">
+                      <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 dark:text-amber-400/70">
+                        {group.title}
+                      </p>
+                      <div className="space-y-1.5">
+                        {group.items.map((link) => {
+                          const isActive =
+                            pathname === link.href ||
+                            (link.href !== "/dashboard" &&
+                              pathname.startsWith(link.href));
+                          return (
+                            <Link
+                              key={link.href}
+                              href={link.href}
+                              className={`flex items-center gap-3.5 p-3.5 rounded-2xl font-bold text-sm transition-all ${
+                                isActive
+                                  ? "bg-cyan-50 dark:bg-cyan-900/20 text-cyan-700 dark:text-cyan-400 shadow-sm border border-cyan-100 dark:border-cyan-800/30"
+                                  : "text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-[#0a1628] border border-transparent dark:hover:border-[#172542]"
+                              }`}
+                            >
+                              <div
+                                className={`p-2 rounded-xl ${
+                                  isActive ? "bg-cyan-500 text-white" : link.bg
+                                }`}
+                              >
+                                <link.icon
+                                  className={`h-5 w-5 ${
+                                    isActive ? "text-white" : link.color
+                                  }`}
+                                />
+                              </div>
+                              {link.name}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </nav>
               </SheetContent>
             </Sheet>
