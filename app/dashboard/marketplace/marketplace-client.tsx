@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   Handshake,
@@ -11,7 +11,14 @@ import {
   Users,
   X,
   CheckCircle2,
+  Search,
+  ArrowUpDown,
+  RotateCcw,
+  Calendar,
+  Phone,
+  Map,
 } from "lucide-react";
+import { ALGERIA_WILAYAS } from "@/lib/wilayas";
 import { createB2bListingAction, bookB2bSeatsAction } from "@/app/actions/b2b";
 
 export function MarketplaceClient({
@@ -31,9 +38,19 @@ export function MarketplaceClient({
   const [bookingListing, setBookingListing] = useState<any | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Recherche, Filtres & Tri B2B
+  const [searchQuery, setSearchQuery] = useState("");
+  const [wilayaFilter, setWilayaFilter] = useState("ALL");
+  const [categoryFilter, setCategoryFilter] = useState<"ALL" | "OMRA" | "VOYAGE" | "QUOTA">("ALL");
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [sortBy, setSortBy] = useState<
+    "NEWEST" | "PRICE_ASC" | "PRICE_DESC" | "COMMISSION_DESC" | "DEPARTURE_ASC" | "SEATS_DESC"
+  >("NEWEST");
+
   // Formulaire Publication Place B2B
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<"OMRA" | "VOYAGE" | "QUOTA">("OMRA");
+  const [wilayaCode, setWilayaCode] = useState("16");
   const [destination, setDestination] = useState("");
   const [departureDate, setDepartureDate] = useState("");
   const [netPrice, setNetPrice] = useState(210000);
@@ -48,6 +65,79 @@ export function MarketplaceClient({
   const totalSalesVolume = mySales.reduce((s, o) => s + (o.totalAmount || 0), 0);
   const totalCommissionEarned = myPurchases.reduce((s, o) => s + (o.commission || 0), 0);
 
+  // Wilayas actives présentes dans les offres (pour accès rapide en chips)
+  const activeWilayas = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of listings) {
+      if (item.wilayaCode && item.wilayaNameFr) {
+        map.set(item.wilayaCode, `${item.wilayaCode} - ${item.wilayaNameFr}`);
+      }
+    }
+    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [listings]);
+
+  const filteredListings = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    const list = listings.filter((item) => {
+      if (wilayaFilter !== "ALL" && item.wilayaCode !== wilayaFilter) return false;
+      if (categoryFilter !== "ALL" && item.category !== categoryFilter) return false;
+      if (onlyAvailable && item.availableSeats <= 0) return false;
+      if (!q) return true;
+
+      return (
+        (item.title || "").toLowerCase().includes(q) ||
+        (item.destination || "").toLowerCase().includes(q) ||
+        (item.sellerName || "").toLowerCase().includes(q) ||
+        (item.sellerPhone || "").toLowerCase().includes(q) ||
+        (item.wilayaCode || "").toLowerCase().includes(q) ||
+        (item.wilayaNameFr || "").toLowerCase().includes(q) ||
+        (item.wilayaNameAr || "").toLowerCase().includes(q) ||
+        (item.category || "").toLowerCase().includes(q)
+      );
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "PRICE_ASC") return (a.netPrice || 0) - (b.netPrice || 0);
+      if (sortBy === "PRICE_DESC") return (b.netPrice || 0) - (a.netPrice || 0);
+      if (sortBy === "COMMISSION_DESC") return (b.commission || 0) - (a.commission || 0);
+      if (sortBy === "SEATS_DESC") return (b.availableSeats || 0) - (a.availableSeats || 0);
+      if (sortBy === "DEPARTURE_ASC") {
+        const ta = a.departureDate ? new Date(a.departureDate).getTime() : Number.MAX_SAFE_INTEGER;
+        const tb = b.departureDate ? new Date(b.departureDate).getTime() : Number.MAX_SAFE_INTEGER;
+        return ta - tb;
+      }
+      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+    });
+  }, [listings, searchQuery, wilayaFilter, categoryFilter, onlyAvailable, sortBy]);
+
+  const filteredPurchases = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return myPurchases;
+    return myPurchases.filter(
+      (p) =>
+        (p.listingTitle || "").toLowerCase().includes(q) ||
+        (p.sellerName || "").toLowerCase().includes(q)
+    );
+  }, [myPurchases, searchQuery]);
+
+  const filteredSales = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return mySales;
+    return mySales.filter(
+      (s) =>
+        (s.listingTitle || "").toLowerCase().includes(q) ||
+        (s.buyerName || "").toLowerCase().includes(q)
+    );
+  }, [mySales, searchQuery]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" ||
+    wilayaFilter !== "ALL" ||
+    categoryFilter !== "ALL" ||
+    onlyAvailable ||
+    sortBy !== "NEWEST";
+
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !destination.trim()) return;
@@ -55,6 +145,7 @@ export function MarketplaceClient({
     const res = await createB2bListingAction({
       title,
       category,
+      wilayaCode,
       destination,
       departureDate: departureDate || undefined,
       netPrice,
@@ -69,6 +160,8 @@ export function MarketplaceClient({
       setDestination("");
       setDepartureDate("");
       router.refresh();
+    } else if (res.error) {
+      alert(res.error);
     }
   };
 
@@ -87,6 +180,8 @@ export function MarketplaceClient({
       setSeatsCount(1);
       setOrderNotes("");
       router.refresh();
+    } else if (res.error) {
+      alert(res.error);
     }
   };
 
@@ -96,13 +191,13 @@ export function MarketplaceClient({
       <div className="bg-slate-900 rounded-[2.5rem] p-8 md:p-10 shadow-2xl border border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
           <p className="text-amber-400 text-xs font-black uppercase tracking-widest mb-1">
-            Module 6 • Réseau Inter-Agences
+            Module 6 • Réseau National 58 Wilayas
           </p>
           <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
             B2B Marketplace & Allotements
           </h1>
           <p className="text-slate-400 text-sm font-medium mt-1">
-            Publie des places disponibles pour d&apos;autres agences, réserve des sièges et suis tes commissions.
+            Publie tes places par wilaya, filtre les offres des agences partenaires et suis tes commissions.
           </p>
         </div>
 
@@ -124,7 +219,9 @@ export function MarketplaceClient({
           </div>
           <div>
             <p className="text-xs font-black uppercase text-slate-400">Offres B2B Actives</p>
-            <p className="text-2xl font-black text-slate-900 dark:text-white">{listings.length}</p>
+            <p className="text-2xl font-black text-slate-900 dark:text-white">
+              {filteredListings.length} / {listings.length}
+            </p>
           </div>
         </div>
 
@@ -154,7 +251,7 @@ export function MarketplaceClient({
       </div>
 
       {/* ONGLETS */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
           onClick={() => setTab("catalog")}
           className={`px-5 py-2.5 rounded-xl font-black text-sm ${
@@ -163,7 +260,7 @@ export function MarketplaceClient({
               : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800"
           }`}
         >
-          Offres & Places Disponibles ({listings.length})
+          Offres & Places Disponibles ({filteredListings.length})
         </button>
         <button
           onClick={() => setTab("orders")}
@@ -177,27 +274,176 @@ export function MarketplaceClient({
         </button>
       </div>
 
+      {/* BARRE DE RECHERCHE AVANCÉE, WILAYA, CATÉGORIE & TRI */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 md:p-5 rounded-3xl space-y-3 shadow-sm">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+          {/* RECHERCHE LIBRE */}
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Rechercher une offre, destination, wilaya (ex: Alger, Batna, 31), agence..."
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-amber-500"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {tab === "catalog" && (
+            <div className="flex flex-wrap items-center gap-2">
+              {/* SÉLECTEUR 58 WILAYAS */}
+              <div className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <select
+                  value={wilayaFilter}
+                  onChange={(e) => setWilayaFilter(e.target.value)}
+                  className="bg-transparent text-xs font-black text-slate-700 dark:text-slate-200 outline-none max-w-[175px]"
+                >
+                  <option value="ALL">Toutes les wilayas (58)</option>
+                  {ALGERIA_WILAYAS.map((w) => (
+                    <option key={w.code} value={w.code}>
+                      {w.code} - {w.nameFr} ({w.nameAr})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* CATÉGORIE */}
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value as any)}
+                className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 outline-none focus:border-amber-500"
+              >
+                <option value="ALL">Toutes catégories</option>
+                <option value="OMRA">Omra</option>
+                <option value="VOYAGE">Voyage Organisé</option>
+                <option value="QUOTA">Quota / Billet</option>
+              </select>
+
+              {/* TRIER PAR */}
+              <div className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <ArrowUpDown className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as any)}
+                  className="bg-transparent text-xs font-black text-slate-700 dark:text-slate-200 outline-none"
+                >
+                  <option value="NEWEST">Trier : Plus récentes</option>
+                  <option value="PRICE_ASC">Prix net : croissant</option>
+                  <option value="PRICE_DESC">Prix net : décroissant</option>
+                  <option value="COMMISSION_DESC">Meilleure commission</option>
+                  <option value="DEPARTURE_ASC">Départ le plus proche</option>
+                  <option value="SEATS_DESC">Plus de places libres</option>
+                </select>
+              </div>
+
+              {/* PLACES LIBRES UNIQUEMENT */}
+              <label className="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={onlyAvailable}
+                  onChange={(e) => setOnlyAvailable(e.target.checked)}
+                  className="w-3.5 h-3.5 accent-amber-500"
+                />
+                Dispo uniquement
+              </label>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setWilayaFilter("ALL");
+                    setCategoryFilter("ALL");
+                    setOnlyAvailable(false);
+                    setSortBy("NEWEST");
+                  }}
+                  className="px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-black inline-flex items-center gap-1.5"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" /> Réinitialiser
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* RACCOURCIS WILAYAS ACTIVES */}
+        {tab === "catalog" && activeWilayas.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+            <span className="text-[11px] font-black uppercase text-slate-400 mr-1">
+              Wilayas actives :
+            </span>
+            <button
+              type="button"
+              onClick={() => setWilayaFilter("ALL")}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all ${
+                wilayaFilter === "ALL"
+                  ? "bg-amber-400 text-slate-950"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              Toutes
+            </button>
+            {activeWilayas.map(([code, label]) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setWilayaFilter(wilayaFilter === code ? "ALL" : code)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all ${
+                  wilayaFilter === code
+                    ? "bg-amber-400 text-slate-950"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* CATALOGUE B2B */}
       {tab === "catalog" && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {listings.length === 0 ? (
+          {filteredListings.length === 0 ? (
             <div className="col-span-full bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-12 text-center text-slate-400 font-bold">
-              Aucune place publiée sur le B2B Marketplace pour le moment.
+              {listings.length === 0
+                ? "Aucune place publiée sur le B2B Marketplace pour le moment."
+                : "Aucune offre B2B ne correspond à votre recherche ou à cette wilaya."}
             </div>
           ) : (
-            listings.map((item) => {
+            filteredListings.map((item) => {
               const isOwn = item.sellerAgencyId === currentAgencyId;
               return (
                 <div
                   key={item.id}
-                  className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-5"
+                  className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 border border-slate-200 dark:border-slate-800 hover:border-amber-500/60 transition-all shadow-sm flex flex-col justify-between gap-5"
                 >
                   <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="px-3 py-1 rounded-full text-xs font-black uppercase bg-amber-50 text-amber-700">
-                        {item.category}
-                      </span>
-                      <span className="text-xs font-black text-emerald-600">
+                    <div className="flex flex-wrap justify-between items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-3 py-1 rounded-full text-xs font-black uppercase bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400">
+                          {item.category}
+                        </span>
+                        {item.wilayaLabel && (
+                          <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 inline-flex items-center gap-1">
+                             {item.wilayaLabel}
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className={`text-xs font-black ${
+                          item.availableSeats > 0 ? "text-emerald-600" : "text-rose-500"
+                        }`}
+                      >
                         {item.availableSeats} / {item.totalSeats} places libres
                       </span>
                     </div>
@@ -206,10 +452,30 @@ export function MarketplaceClient({
                       {item.title}
                     </h3>
 
-                    <p className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-indigo-500" /> {item.destination} • Agence :{" "}
-                      <strong className="text-slate-800 dark:text-slate-200">{item.sellerName}</strong>
-                    </p>
+                    <div className="space-y-1 text-xs font-bold text-slate-500 dark:text-slate-400">
+                      <p className="flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-indigo-500 flex-shrink-0" />
+                        <span>{item.destination}</span>
+                        <span>•</span>
+                        <strong className="text-slate-800 dark:text-slate-200">
+                          {item.sellerName}
+                        </strong>
+                      </p>
+                      {item.departureDate && (
+                        <p className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+                          <span>
+                            Départ : {new Date(item.departureDate).toLocaleDateString("fr-FR")}
+                          </span>
+                        </p>
+                      )}
+                      {item.sellerPhone && (
+                        <p className="flex items-center gap-1.5">
+                          <Phone className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                          <span dir="ltr">{item.sellerPhone}</span>
+                        </p>
+                      )}
+                    </div>
 
                     <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 space-y-1 text-xs font-bold">
                       <div className="flex justify-between">
@@ -256,14 +522,14 @@ export function MarketplaceClient({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
             <h3 className="text-lg font-black text-slate-900 dark:text-white">
-              Places Réservées par Votre Agence ({myPurchases.length})
+              Places Réservées par Votre Agence ({filteredPurchases.length})
             </h3>
-            {myPurchases.length === 0 ? (
+            {filteredPurchases.length === 0 ? (
               <p className="text-sm text-slate-400 font-bold py-6 text-center">
-                Aucune réservation B2B effectuée.
+                Aucune réservation B2B trouvée.
               </p>
             ) : (
-              myPurchases.map((p) => (
+              filteredPurchases.map((p) => (
                 <div
                   key={p.id}
                   className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1 text-xs font-bold"
@@ -292,14 +558,14 @@ export function MarketplaceClient({
 
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
             <h3 className="text-lg font-black text-slate-900 dark:text-white">
-              Places Vendues à d&apos;Autres Agences ({mySales.length})
+              Places Vendues à d&apos;Autres Agences ({filteredSales.length})
             </h3>
-            {mySales.length === 0 ? (
+            {filteredSales.length === 0 ? (
               <p className="text-sm text-slate-400 font-bold py-6 text-center">
-                Aucune vente B2B enregistrée pour le moment.
+                Aucune vente B2B trouvée.
               </p>
             ) : (
-              mySales.map((s) => (
+              filteredSales.map((s) => (
                 <div
                   key={s.id}
                   className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1 text-xs font-bold"
@@ -322,7 +588,7 @@ export function MarketplaceClient({
         </div>
       )}
 
-      {/* MODAL PUBLICATION OFFRE B2B */}
+      {/* MODAL PUBLICATION OFFRE B2B (AVEC SÉLECTION WILAYA) */}
       {publishOpen && (
         <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-7 w-full max-w-lg border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] overflow-y-auto space-y-5">
@@ -348,7 +614,26 @@ export function MarketplaceClient({
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500">
+                    Wilaya de votre agence / départ *
+                  </label>
+                  <select
+                    required
+                    value={wilayaCode}
+                    onChange={(e) => setWilayaCode(e.target.value)}
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                  >
+                    {ALGERIA_WILAYAS.map((w) => (
+                      <option key={w.code} value={w.code}>
+                        {w.code} - {w.nameFr} ({w.nameAr})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">Catégorie</label>
                   <select
@@ -361,18 +646,19 @@ export function MarketplaceClient({
                     <option value="QUOTA">Quota / Billet</option>
                   </select>
                 </div>
-                <div>
-                  <label className="text-xs font-black uppercase text-slate-500">
-                    Destination *
-                  </label>
-                  <input
-                    required
-                    value={destination}
-                    onChange={(e) => setDestination(e.target.value)}
-                    placeholder="Ex: Makkah & Madinah"
-                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
-                  />
-                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-black uppercase text-slate-500">
+                  Destination *
+                </label>
+                <input
+                  required
+                  value={destination}
+                  onChange={(e) => setDestination(e.target.value)}
+                  placeholder="Ex: Makkah & Madinah / Istanbul / Tunisie"
+                  className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                />
               </div>
 
               <div className="grid grid-cols-3 gap-3">

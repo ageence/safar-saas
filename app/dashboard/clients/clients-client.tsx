@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
 import {
@@ -12,6 +12,9 @@ import {
   X,
   Loader2,
   AlertTriangle,
+  Search,
+  ArrowUpDown,
+  RotateCcw,
 } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +32,21 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
   const isEn = currentLang === "en";
 
   const lbl = {
+    searchPlaceholder: isAr
+      ? "ابحث بالاسم، الهاتف، الجواز أو الرحلة..."
+      : isEn
+      ? "Search by name, phone, passport or trip..."
+      : "Rechercher par nom, téléphone, passeport ou voyage...",
+    allStatuses: isAr ? "كل الحالات" : isEn ? "All statuses" : "Tous les statuts",
+    sortNewest: isAr ? "الأحدث أولاً" : isEn ? "Newest first" : "Plus récents",
+    sortOldest: isAr ? "الأقدم أولاً" : isEn ? "Oldest first" : "Plus anciens",
+    sortNameAsc: isAr ? "الاسم (أ - ي)" : isEn ? "Name (A → Z)" : "Nom (A → Z)",
+    reset: isAr ? "إعادة ضبط" : isEn ? "Reset" : "Réinitialiser",
+    noResults: isAr
+      ? "لا توجد نتائج مطابقة للبحث."
+      : isEn
+      ? "No matching clients found."
+      : "Aucun résultat ne correspond à votre recherche.",
     edit: isAr ? "تعديل" : isEn ? "Edit" : "Modifier",
     del: isAr ? "حذف" : isEn ? "Delete" : "Supprimer",
     editTitle: isAr
@@ -65,6 +83,52 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
       : "Supprimer aussi définitivement la fiche client (et ses dossiers liés)",
     deleting: isAr ? "جاري الحذف..." : isEn ? "Deleting..." : "Suppression...",
   };
+
+  // Recherche, filtre & tri
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState<"NEWEST" | "OLDEST" | "NAME_ASC">("NEWEST");
+
+  const filteredBookings = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    const list = bookings.filter((b) => {
+      if (statusFilter !== "ALL" && (b.status || "EN_ATTENTE") !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const fullName = `${b.client?.firstName || ""} ${b.client?.lastName || ""}`.toLowerCase();
+      const reverseName = `${b.client?.lastName || ""} ${b.client?.firstName || ""}`.toLowerCase();
+      const phone = (b.client?.phone || "").toLowerCase();
+      const email = (b.client?.email || "").toLowerCase();
+      const passport = (b.client?.passport || "").toLowerCase();
+      const trip = (b.offer?.title || "").toLowerCase();
+      const dest = (b.offer?.destination || "").toLowerCase();
+      return (
+        fullName.includes(q) ||
+        reverseName.includes(q) ||
+        phone.includes(q) ||
+        email.includes(q) ||
+        passport.includes(q) ||
+        trip.includes(q) ||
+        dest.includes(q)
+      );
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "OLDEST") {
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      }
+      if (sortBy === "NAME_ASC") {
+        const na = `${a.client?.firstName || ""} ${a.client?.lastName || ""}`.toLowerCase();
+        const nb = `${b.client?.firstName || ""} ${b.client?.lastName || ""}`.toLowerCase();
+        return na.localeCompare(nb);
+      }
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }, [bookings, searchQuery, statusFilter, sortBy]);
+
+  const hasActiveFilters = searchQuery.trim() !== "" || statusFilter !== "ALL" || sortBy !== "NEWEST";
 
   const [editTarget, setEditTarget] = useState<any | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
@@ -174,6 +238,70 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
         <AddClientDialog />
       </div>
 
+      {/* BARRE DE RECHERCHE, FILTRE & TRI */}
+      <div className="glass-promax dark:bg-slate-900 dark:border-slate-800 p-4 md:p-5 rounded-3xl flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-3.5" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={lbl.searchPlaceholder}
+            className="w-full ps-10 pe-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-cyan-500"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute end-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 outline-none focus:border-cyan-500"
+          >
+            <option value="ALL">{lbl.allStatuses}</option>
+            <option value="EN_ATTENTE">EN_ATTENTE</option>
+            <option value="CONFIRME">CONFIRME</option>
+            <option value="PAYE">PAYE</option>
+            <option value="ANNULE">ANNULE</option>
+          </select>
+
+          <div className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <ArrowUpDown className="w-3.5 h-3.5 text-amber-500" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="bg-transparent text-xs font-black text-slate-700 dark:text-slate-200 outline-none"
+            >
+              <option value="NEWEST">{lbl.sortNewest}</option>
+              <option value="OLDEST">{lbl.sortOldest}</option>
+              <option value="NAME_ASC">{lbl.sortNameAsc}</option>
+            </select>
+          </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setStatusFilter("ALL");
+                setSortBy("NEWEST");
+              }}
+              className="px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-black inline-flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> {lbl.reset}
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* LISTE DES RÉSERVATIONS */}
       <div className="glass-promax dark:bg-slate-900 dark:border-slate-800 rounded-[2rem] p-8 transition-colors">
         <div className="flex items-center justify-between mb-8 border-b border-slate-100 dark:border-slate-800 pb-4 transition-colors">
@@ -181,7 +309,7 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
             {t("lastBookings")}
           </h3>
           <Badge className="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border-none transition-colors">
-            {bookings.length} {t("demands")}
+            {filteredBookings.length} / {bookings.length} {t("demands")}
           </Badge>
         </div>
 
@@ -203,17 +331,17 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50 transition-colors">
-              {bookings.length === 0 ? (
+              {filteredBookings.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}
                     className="py-12 text-center text-slate-400 dark:text-slate-500 font-medium"
                   >
-                    {t("noBookings")}
+                    {bookings.length === 0 ? t("noBookings") : lbl.noResults}
                   </td>
                 </tr>
               ) : (
-                bookings.map((booking) => (
+                filteredBookings.map((booking) => (
                   <tr
                     key={booking.id}
                     className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors group"
@@ -330,9 +458,7 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
                   <input
                     required
                     value={form.firstName}
-                    onChange={(e) =>
-                      setForm({ ...form, firstName: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, firstName: e.target.value })}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -343,9 +469,7 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
                   <input
                     required
                     value={form.lastName}
-                    onChange={(e) =>
-                      setForm({ ...form, lastName: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, lastName: e.target.value })}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -359,9 +483,7 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
                   <input
                     required
                     value={form.phone}
-                    onChange={(e) =>
-                      setForm({ ...form, phone: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -372,9 +494,7 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
                   <input
                     type="email"
                     value={form.email}
-                    onChange={(e) =>
-                      setForm({ ...form, email: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -387,9 +507,7 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
                   </label>
                   <input
                     value={form.passport}
-                    onChange={(e) =>
-                      setForm({ ...form, passport: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, passport: e.target.value })}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -399,9 +517,7 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
                   </label>
                   <input
                     value={form.nationality}
-                    onChange={(e) =>
-                      setForm({ ...form, nationality: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, nationality: e.target.value })}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -414,9 +530,7 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
                   </label>
                   <input
                     value={form.source}
-                    onChange={(e) =>
-                      setForm({ ...form, source: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, source: e.target.value })}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -426,9 +540,7 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
                   </label>
                   <select
                     value={form.bookingStatus}
-                    onChange={(e) =>
-                      setForm({ ...form, bookingStatus: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, bookingStatus: e.target.value })}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   >
                     <option value="EN_ATTENTE">EN_ATTENTE</option>
@@ -473,7 +585,7 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
         </div>
       )}
 
-      {/* MODAL SUPPRIMER CLIENT / RÉSERVATION */}
+      {/* MODAL SUPPRIMER CLIENT */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-rose-500/30 rounded-[2rem] p-6 w-full max-w-md shadow-2xl space-y-5">
@@ -486,8 +598,8 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
                   {lbl.deleteTitle}
                 </h3>
                 <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                  {deleteTarget.client?.firstName}{" "}
-                  {deleteTarget.client?.lastName} — {deleteTarget.offer?.title}
+                  {deleteTarget.client?.firstName} {deleteTarget.client?.lastName} —{" "}
+                  {deleteTarget.offer?.title}
                 </p>
               </div>
             </div>

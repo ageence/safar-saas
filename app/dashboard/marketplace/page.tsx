@@ -3,6 +3,7 @@ export const instant = false;
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import { parseDestinationWithWilaya } from "@/lib/wilayas";
 import { MarketplaceClient } from "./marketplace-client";
 
 export default async function MarketplacePage() {
@@ -32,22 +33,30 @@ export default async function MarketplacePage() {
       }),
     ]);
 
-    listings = rawListings.map((l) => ({
-      id: l.id,
-      title: l.title,
-      category: l.category,
-      destination: l.destination,
-      departureDate: l.departureDate ? l.departureDate.toISOString() : null,
-      netPrice: l.netPrice || 0,
-      suggestedPrice: l.suggestedPrice || null,
-      commission: l.commission || 0,
-      totalSeats: l.totalSeats || 0,
-      availableSeats: l.availableSeats || 0,
-      status: l.status,
-      sellerAgencyId: l.sellerAgencyId,
-      sellerName: l.sellerAgency?.name || "Agence",
-      sellerPhone: l.sellerAgency?.phone || null,
-    }));
+    listings = rawListings.map((l) => {
+      const parsed = parseDestinationWithWilaya(l.destination);
+      return {
+        id: l.id,
+        title: l.title,
+        category: l.category,
+        destination: parsed.cleanDestination,
+        wilayaCode: parsed.wilayaCode,
+        wilayaNameFr: parsed.wilayaNameFr,
+        wilayaNameAr: parsed.wilayaNameAr,
+        wilayaLabel: parsed.wilayaLabel,
+        departureDate: l.departureDate ? l.departureDate.toISOString() : null,
+        createdAt: l.createdAt.toISOString(),
+        netPrice: l.netPrice || 0,
+        suggestedPrice: l.suggestedPrice || null,
+        commission: l.commission || 0,
+        totalSeats: l.totalSeats || 0,
+        availableSeats: l.availableSeats || 0,
+        status: l.status,
+        sellerAgencyId: l.sellerAgencyId,
+        sellerName: l.sellerAgency?.name || "Agence",
+        sellerPhone: l.sellerAgency?.phone || null,
+      };
+    });
 
     myPurchases = rawPurchases.map((p) => ({
       id: p.id,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   CreditCard,
@@ -15,6 +15,9 @@ import {
   Trash2,
   Loader2,
   AlertTriangle,
+  Search,
+  ArrowUpDown,
+  RotateCcw,
 } from "lucide-react";
 import {
   createDebtAction,
@@ -42,6 +45,67 @@ export function DebtsClient({
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  // Recherche, filtre & tri
+  const [searchQuery, setSearchQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState<
+    "ALL" | "CLIENT_OWES" | "AGENCY_OWES" | "UNPAID" | "PAID"
+  >("ALL");
+  const [sortBy, setSortBy] = useState<"REMAINING_DESC" | "NEWEST" | "NAME_ASC">(
+    "REMAINING_DESC"
+  );
+
+  const filteredDebts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = debts.filter((d) => {
+      if (typeFilter === "CLIENT_OWES" && d.direction !== "CLIENT_OWES") return false;
+      if (typeFilter === "AGENCY_OWES" && d.direction !== "AGENCY_OWES") return false;
+      if (typeFilter === "UNPAID" && d.remaining <= 0) return false;
+      if (typeFilter === "PAID" && d.remaining > 0) return false;
+      if (!q) return true;
+      return (
+        (d.partyName || "").toLowerCase().includes(q) ||
+        (d.partyPhone || "").toLowerCase().includes(q) ||
+        (d.label || "").toLowerCase().includes(q) ||
+        (d.status || "").toLowerCase().includes(q)
+      );
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "NAME_ASC") {
+        return (a.partyName || "").localeCompare(b.partyName || "");
+      }
+      if (sortBy === "NEWEST") {
+        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+      }
+      return (b.remaining || 0) - (a.remaining || 0);
+    });
+  }, [debts, searchQuery, typeFilter, sortBy]);
+
+  const filteredPartialItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (typeFilter === "AGENCY_OWES" || typeFilter === "PAID") return [];
+
+    const list = partialItems.filter((item) => {
+      if (!q) return true;
+      return (
+        (item.partyName || "").toLowerCase().includes(q) ||
+        (item.partyPhone || "").toLowerCase().includes(q) ||
+        (item.title || "").toLowerCase().includes(q) ||
+        (item.sourceLabel || "").toLowerCase().includes(q)
+      );
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "NAME_ASC") {
+        return (a.partyName || "").localeCompare(b.partyName || "");
+      }
+      return (b.remaining || 0) - (a.remaining || 0);
+    });
+  }, [partialItems, searchQuery, typeFilter, sortBy]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" || typeFilter !== "ALL" || sortBy !== "REMAINING_DESC";
 
   // Création
   const [direction, setDirection] = useState<"CLIENT_OWES" | "AGENCY_OWES">("CLIENT_OWES");
@@ -253,19 +317,86 @@ export function DebtsClient({
         </div>
       </div>
 
+      {/* BARRE DE RECHERCHE, FILTRE & TRI */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 md:p-5 rounded-3xl flex flex-col lg:flex-row items-stretch lg:items-center gap-3 shadow-sm">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Rechercher un client, fournisseur, téléphone ou motif..."
+            className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-amber-500"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as any)}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 outline-none focus:border-amber-500"
+          >
+            <option value="ALL">Toutes les dettes</option>
+            <option value="CLIENT_OWES">Client doit</option>
+            <option value="AGENCY_OWES">Agence doit (Fournisseurs)</option>
+            <option value="UNPAID">Non soldées uniquement</option>
+            <option value="PAID">Soldées uniquement</option>
+          </select>
+
+          <div className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <ArrowUpDown className="w-3.5 h-3.5 text-amber-500" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="bg-transparent text-xs font-black text-slate-700 dark:text-slate-200 outline-none"
+            >
+              <option value="REMAINING_DESC">Reste le plus élevé</option>
+              <option value="NEWEST">Plus récents</option>
+              <option value="NAME_ASC">Nom (A → Z)</option>
+            </select>
+          </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setTypeFilter("ALL");
+                setSortBy("REMAINING_DESC");
+              }}
+              className="px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-black inline-flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Réinitialiser
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* SECTION 1 : DETTES ENREGISTRÉES */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
         <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-          <CreditCard className="w-5 h-5 text-amber-500" /> Dossiers de Dettes ({debts.length})
+          <CreditCard className="w-5 h-5 text-amber-500" /> Dossiers de Dettes (
+          {filteredDebts.length} / {debts.length})
         </h2>
 
-        {debts.length === 0 ? (
+        {filteredDebts.length === 0 ? (
           <p className="text-center py-8 text-slate-400 font-bold">
-            Aucune dette enregistrée pour le moment.
+            {debts.length === 0
+              ? "Aucune dette enregistrée pour le moment."
+              : "Aucune dette ne correspond à votre recherche."}
           </p>
         ) : (
           <div className="space-y-3">
-            {debts.map((d) => (
+            {filteredDebts.map((d) => (
               <div
                 key={d.id}
                 className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-4"
@@ -340,16 +471,19 @@ export function DebtsClient({
       {/* SECTION 2 : CLIENTS AVEC PAIEMENT PARTIEL (TOUTES SECTIONS) */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
         <h2 className="text-xl font-black text-slate-900 dark:text-white">
-          Clients avec Paiement Partiel / Reste à Payer ({partialItems.length})
+          Clients avec Paiement Partiel / Reste à Payer ({filteredPartialItems.length} /{" "}
+          {partialItems.length})
         </h2>
 
-        {partialItems.length === 0 ? (
+        {filteredPartialItems.length === 0 ? (
           <p className="text-center py-6 text-slate-400 font-bold">
-            Aucun dossier en paiement partiel ou reste à payer.
+            {partialItems.length === 0
+              ? "Aucun dossier en paiement partiel ou reste à payer."
+              : "Aucun dossier partiel ne correspond à votre recherche."}
           </p>
         ) : (
           <div className="space-y-3">
-            {partialItems.map((item) => (
+            {filteredPartialItems.map((item) => (
               <div
                 key={item.id}
                 className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-4"
@@ -570,9 +704,7 @@ export function DebtsClient({
                   <input
                     required
                     value={editForm.partyName}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, partyName: e.target.value })
-                    }
+                    onChange={(e) => setEditForm({ ...editForm, partyName: e.target.value })}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                   />
                 </div>
@@ -580,9 +712,7 @@ export function DebtsClient({
                   <label className="text-xs font-black uppercase text-slate-500">Téléphone</label>
                   <input
                     value={editForm.partyPhone}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, partyPhone: e.target.value })
-                    }
+                    onChange={(e) => setEditForm({ ...editForm, partyPhone: e.target.value })}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                   />
                 </div>
@@ -593,9 +723,7 @@ export function DebtsClient({
                 <input
                   required
                   value={editForm.label}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, label: e.target.value })
-                  }
+                  onChange={(e) => setEditForm({ ...editForm, label: e.target.value })}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                 />
               </div>
@@ -611,10 +739,7 @@ export function DebtsClient({
                     min={1}
                     value={editForm.totalAmount}
                     onChange={(e) =>
-                      setEditForm({
-                        ...editForm,
-                        totalAmount: Number(e.target.value),
-                      })
+                      setEditForm({ ...editForm, totalAmount: Number(e.target.value) })
                     }
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                   />
@@ -628,10 +753,7 @@ export function DebtsClient({
                     min={0}
                     value={editForm.paidAmount}
                     onChange={(e) =>
-                      setEditForm({
-                        ...editForm,
-                        paidAmount: Number(e.target.value),
-                      })
+                      setEditForm({ ...editForm, paidAmount: Number(e.target.value) })
                     }
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                   />
@@ -645,9 +767,7 @@ export function DebtsClient({
                 <input
                   type="date"
                   value={editForm.dueDate}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, dueDate: e.target.value })
-                  }
+                  onChange={(e) => setEditForm({ ...editForm, dueDate: e.target.value })}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                 />
               </div>

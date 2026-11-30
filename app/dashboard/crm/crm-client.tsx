@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   PhoneCall,
@@ -13,6 +13,8 @@ import {
   MapPin,
   X,
   Clock,
+  Search,
+  RotateCcw,
 } from "lucide-react";
 import {
   addClientInteractionAction,
@@ -25,18 +27,33 @@ export function CrmClient({
   notes,
   reminders,
 }: {
-  clients: { id: string; firstName: string; lastName: string; phone: string; status: string }[];
+  clients: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    phone: string;
+    status: string;
+  }[];
   notes: any[];
   reminders: any[];
 }) {
   const router = useRouter();
   const [modal, setModal] = useState<"note" | "reminder" | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Recherche & Filtres
+  const [searchQuery, setSearchQuery] = useState("");
   const [filterClientId, setFilterClientId] = useState("");
+  const [noteTypeFilter, setNoteTypeFilter] = useState("ALL");
+  const [reminderFilter, setReminderFilter] = useState<
+    "ALL" | "PENDING" | "OVERDUE" | "DONE"
+  >("ALL");
 
   // Formulaire Appel / Note
   const [noteClientId, setNoteClientId] = useState(clients[0]?.id || "");
-  const [noteType, setNoteType] = useState<"APPEL" | "NOTE" | "WHATSAPP" | "VISITE">("APPEL");
+  const [noteType, setNoteType] = useState<
+    "APPEL" | "NOTE" | "WHATSAPP" | "VISITE"
+  >("APPEL");
   const [noteSummary, setNoteSummary] = useState("");
   const [noteOutcome, setNoteOutcome] = useState("");
 
@@ -44,19 +61,59 @@ export function CrmClient({
   const [remClientId, setRemClientId] = useState(clients[0]?.id || "");
   const [remTitle, setRemTitle] = useState("");
   const [remDueAt, setRemDueAt] = useState("");
-  const [remPriority, setRemPriority] = useState<"BASSE" | "NORMALE" | "HAUTE">("NORMALE");
+  const [remPriority, setRemPriority] = useState<"BASSE" | "NORMALE" | "HAUTE">(
+    "NORMALE"
+  );
 
   const now = new Date();
   const pendingReminders = reminders.filter((r) => !r.isDone);
-  const overdueReminders = pendingReminders.filter((r) => new Date(r.dueAt) < now);
+  const overdueReminders = pendingReminders.filter(
+    (r) => new Date(r.dueAt) < now
+  );
 
-  const filteredNotes = filterClientId
-    ? notes.filter((n) => n.clientId === filterClientId)
-    : notes;
+  const filteredNotes = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return notes.filter((n) => {
+      if (filterClientId && n.clientId !== filterClientId) return false;
+      if (noteTypeFilter !== "ALL" && n.type !== noteTypeFilter) return false;
+      if (!q) return true;
+      return (
+        (n.clientName || "").toLowerCase().includes(q) ||
+        (n.summary || "").toLowerCase().includes(q) ||
+        (n.outcome || "").toLowerCase().includes(q) ||
+        (n.type || "").toLowerCase().includes(q)
+      );
+    });
+  }, [notes, searchQuery, filterClientId, noteTypeFilter]);
 
-  const filteredReminders = filterClientId
-    ? reminders.filter((r) => r.clientId === filterClientId)
-    : reminders;
+  const filteredReminders = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const nowMs = Date.now();
+    return reminders.filter((r) => {
+      if (filterClientId && r.clientId !== filterClientId) return false;
+      if (reminderFilter === "PENDING" && r.isDone) return false;
+      if (reminderFilter === "DONE" && !r.isDone) return false;
+      if (
+        reminderFilter === "OVERDUE" &&
+        (r.isDone || new Date(r.dueAt).getTime() >= nowMs)
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        (r.title || "").toLowerCase().includes(q) ||
+        (r.clientName || "").toLowerCase().includes(q) ||
+        (r.clientPhone || "").toLowerCase().includes(q) ||
+        (r.priority || "").toLowerCase().includes(q)
+      );
+    });
+  }, [reminders, searchQuery, filterClientId, reminderFilter]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" ||
+    filterClientId !== "" ||
+    noteTypeFilter !== "ALL" ||
+    reminderFilter !== "ALL";
 
   const handleCreateNote = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,9 +159,12 @@ export function CrmClient({
   };
 
   const renderTypeIcon = (type: string) => {
-    if (type === "APPEL") return <PhoneCall className="w-4 h-4 text-emerald-600" />;
-    if (type === "WHATSAPP") return <MessageSquare className="w-4 h-4 text-teal-600" />;
-    if (type === "VISITE") return <MapPin className="w-4 h-4 text-amber-600" />;
+    if (type === "APPEL")
+      return <PhoneCall className="w-4 h-4 text-emerald-600" />;
+    if (type === "WHATSAPP")
+      return <MessageSquare className="w-4 h-4 text-teal-600" />;
+    if (type === "VISITE")
+      return <MapPin className="w-4 h-4 text-amber-600" />;
     return <FileText className="w-4 h-4 text-indigo-600" />;
   };
 
@@ -149,16 +209,104 @@ export function CrmClient({
       {/* STATS RAPIDES */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <p className="text-xs font-black uppercase text-slate-400">Rappels à Traiter</p>
-          <p className="text-3xl font-black text-indigo-600 mt-1">{pendingReminders.length}</p>
+          <p className="text-xs font-black uppercase text-slate-400">
+            Rappels à Traiter
+          </p>
+          <p className="text-3xl font-black text-indigo-600 mt-1">
+            {pendingReminders.length}
+          </p>
         </div>
         <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <p className="text-xs font-black uppercase text-slate-400">Rappels en Retard</p>
-          <p className="text-3xl font-black text-rose-600 mt-1">{overdueReminders.length}</p>
+          <p className="text-xs font-black uppercase text-slate-400">
+            Rappels en Retard
+          </p>
+          <p className="text-3xl font-black text-rose-600 mt-1">
+            {overdueReminders.length}
+          </p>
         </div>
         <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <p className="text-xs font-black uppercase text-slate-400">Interactions Enregistrées</p>
-          <p className="text-3xl font-black text-emerald-600 mt-1">{notes.length}</p>
+          <p className="text-xs font-black uppercase text-slate-400">
+            Interactions Enregistrées
+          </p>
+          <p className="text-3xl font-black text-emerald-600 mt-1">
+            {notes.length}
+          </p>
+        </div>
+      </div>
+
+      {/* BARRE DE RECHERCHE & FILTRES CRM */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 md:p-5 rounded-3xl flex flex-col lg:flex-row items-stretch lg:items-center gap-3 shadow-sm">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Rechercher un client, téléphone, rappel, note ou résultat..."
+            className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-cyan-500"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={filterClientId}
+            onChange={(e) => setFilterClientId(e.target.value)}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 outline-none"
+          >
+            <option value="">Tous les clients</option>
+            {clients.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.firstName} {c.lastName}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={reminderFilter}
+            onChange={(e) => setReminderFilter(e.target.value as any)}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 outline-none"
+          >
+            <option value="ALL">Rappels : Tous</option>
+            <option value="PENDING">À faire</option>
+            <option value="OVERDUE">En retard</option>
+            <option value="DONE">Terminés</option>
+          </select>
+
+          <select
+            value={noteTypeFilter}
+            onChange={(e) => setNoteTypeFilter(e.target.value)}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 outline-none"
+          >
+            <option value="ALL">Échanges : Tous</option>
+            <option value="APPEL">Appels</option>
+            <option value="WHATSAPP">WhatsApp</option>
+            <option value="VISITE">Visites</option>
+            <option value="NOTE">Notes</option>
+          </select>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setFilterClientId("");
+                setNoteTypeFilter("ALL");
+                setReminderFilter("ALL");
+              }}
+              className="px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-black inline-flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Réinitialiser
+            </button>
+          )}
         </div>
       </div>
 
@@ -167,12 +315,13 @@ export function CrmClient({
         {/* COLONNE GAUCHE : RAPPELS */}
         <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 h-fit">
           <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <BellRing className="w-5 h-5 text-indigo-500" /> Rappels de Suivi ({filteredReminders.length})
+            <BellRing className="w-5 h-5 text-indigo-500" /> Rappels de Suivi (
+            {filteredReminders.length})
           </h2>
 
           {filteredReminders.length === 0 ? (
             <p className="text-center py-8 text-slate-400 font-bold text-sm">
-              Aucun rappel planifié.
+              Aucun rappel correspondant.
             </p>
           ) : (
             <div className="space-y-3">
@@ -192,7 +341,9 @@ export function CrmClient({
                     <button
                       onClick={() => handleToggleReminder(rem.id, rem.isDone)}
                       className="mt-0.5 text-slate-500 hover:text-emerald-600"
-                      title={rem.isDone ? "Marquer non fait" : "Marquer comme fait"}
+                      title={
+                        rem.isDone ? "Marquer non fait" : "Marquer comme fait"
+                      }
                     >
                       {rem.isDone ? (
                         <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -212,7 +363,8 @@ export function CrmClient({
                         {rem.title}
                       </p>
                       <p className="text-xs font-bold text-slate-500 mt-0.5">
-                        {rem.clientName} {rem.clientPhone ? `• ${rem.clientPhone}` : ""}
+                        {rem.clientName}{" "}
+                        {rem.clientPhone ? `• ${rem.clientPhone}` : ""}
                       </p>
                       <div className="flex items-center gap-2 mt-1.5 text-[11px] font-bold">
                         <span className="inline-flex items-center gap-1 text-slate-500">
@@ -242,27 +394,14 @@ export function CrmClient({
 
         {/* COLONNE DROITE : HISTORIQUE APPELS & NOTES */}
         <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-          <div className="flex flex-wrap justify-between items-center gap-3">
-            <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <PhoneCall className="w-5 h-5 text-emerald-500" /> Historique Appels & Notes ({filteredNotes.length})
-            </h2>
-            <select
-              value={filterClientId}
-              onChange={(e) => setFilterClientId(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"
-            >
-              <option value="">Tous les clients</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.firstName} {c.lastName}
-                </option>
-              ))}
-            </select>
-          </div>
+          <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <PhoneCall className="w-5 h-5 text-emerald-500" /> Historique Appels
+            & Notes ({filteredNotes.length})
+          </h2>
 
           {filteredNotes.length === 0 ? (
             <p className="text-center py-10 text-slate-400 font-bold text-sm">
-              Aucun appel ou note enregistré pour le moment.
+              Aucun appel ou note correspondant.
             </p>
           ) : (
             <div className="space-y-3">
@@ -294,7 +433,9 @@ export function CrmClient({
                     {n.summary}
                   </p>
                   {n.outcome && (
-                    <p className="text-xs font-bold text-emerald-600">Résultat : {n.outcome}</p>
+                    <p className="text-xs font-bold text-emerald-600">
+                      Résultat : {n.outcome}
+                    </p>
                   )}
                 </div>
               ))}
@@ -320,7 +461,9 @@ export function CrmClient({
             </div>
             <form onSubmit={handleCreateNote} className="space-y-4">
               <div>
-                <label className="text-xs font-black uppercase text-slate-500">Client *</label>
+                <label className="text-xs font-black uppercase text-slate-500">
+                  Client *
+                </label>
                 <select
                   required
                   value={noteClientId}
@@ -335,7 +478,9 @@ export function CrmClient({
                 </select>
               </div>
               <div>
-                <label className="text-xs font-black uppercase text-slate-500">Type d&apos;échange</label>
+                <label className="text-xs font-black uppercase text-slate-500">
+                  Type d&apos;échange
+                </label>
                 <select
                   value={noteType}
                   onChange={(e) => setNoteType(e.target.value as any)}
@@ -348,7 +493,9 @@ export function CrmClient({
                 </select>
               </div>
               <div>
-                <label className="text-xs font-black uppercase text-slate-500">Résumé *</label>
+                <label className="text-xs font-black uppercase text-slate-500">
+                  Résumé *
+                </label>
                 <textarea
                   required
                   rows={3}
@@ -374,7 +521,9 @@ export function CrmClient({
                 disabled={submitting}
                 className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl"
               >
-                {submitting ? "Enregistrement..." : "Enregistrer dans l'historique"}
+                {submitting
+                  ? "Enregistrement..."
+                  : "Enregistrer dans l'historique"}
               </button>
             </form>
           </div>
@@ -398,7 +547,9 @@ export function CrmClient({
             </div>
             <form onSubmit={handleCreateReminder} className="space-y-4">
               <div>
-                <label className="text-xs font-black uppercase text-slate-500">Client *</label>
+                <label className="text-xs font-black uppercase text-slate-500">
+                  Client *
+                </label>
                 <select
                   required
                   value={remClientId}
@@ -413,7 +564,9 @@ export function CrmClient({
                 </select>
               </div>
               <div>
-                <label className="text-xs font-black uppercase text-slate-500">Objet du rappel *</label>
+                <label className="text-xs font-black uppercase text-slate-500">
+                  Objet du rappel *
+                </label>
                 <input
                   required
                   value={remTitle}
@@ -436,7 +589,9 @@ export function CrmClient({
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-black uppercase text-slate-500">Priorité</label>
+                  <label className="text-xs font-black uppercase text-slate-500">
+                    Priorité
+                  </label>
                   <select
                     value={remPriority}
                     onChange={(e) => setRemPriority(e.target.value as any)}

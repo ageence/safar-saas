@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -17,6 +17,9 @@ import {
   Trash2,
   Loader2,
   AlertTriangle,
+  Search,
+  ArrowUpDown,
+  RotateCcw,
 } from "lucide-react";
 import { createOmraProgram } from "@/app/actions/omra";
 import { updateOmraProgramAction, deleteOmraProgramAction } from "./actions";
@@ -52,6 +55,38 @@ export function OmraListClient({
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Recherche, filtre & tri
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState<
+    "DEPARTURE_ASC" | "PRICE_ASC" | "PRICE_DESC" | "PILGRIMS_DESC"
+  >("DEPARTURE_ASC");
+
+  const filteredPrograms = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    const list = programs.filter((p) => {
+      if (statusFilter !== "ALL" && p.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        p.title.toLowerCase().includes(q) ||
+        (p.guideName || "").toLowerCase().includes(q) ||
+        (p.guidePhone || "").toLowerCase().includes(q) ||
+        p.status.toLowerCase().includes(q)
+      );
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "PRICE_ASC") return a.price - b.price;
+      if (sortBy === "PRICE_DESC") return b.price - a.price;
+      if (sortBy === "PILGRIMS_DESC") return b.bookingsCount - a.bookingsCount;
+      return new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime();
+    });
+  }, [programs, searchQuery, statusFilter, sortBy]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" || statusFilter !== "ALL" || sortBy !== "DEPARTURE_ASC";
 
   // Création
   const [title, setTitle] = useState("");
@@ -168,6 +203,72 @@ export function OmraListClient({
         </button>
       </div>
 
+      {/* BARRE DE RECHERCHE, FILTRE & TRI */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 md:p-5 rounded-3xl flex flex-col lg:flex-row items-stretch lg:items-center gap-3 shadow-sm">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Rechercher un programme Omra, guide / mourafiq, téléphone..."
+            className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 outline-none focus:border-emerald-500"
+          >
+            <option value="ALL">Tous les statuts</option>
+            <option value="OUVERT">OUVERT</option>
+            <option value="COMPLET">COMPLET</option>
+            <option value="EN_COURS">EN_COURS</option>
+            <option value="TERMINE">TERMINE</option>
+            <option value="ANNULE">ANNULE</option>
+          </select>
+
+          <div className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <ArrowUpDown className="w-3.5 h-3.5 text-emerald-500" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="bg-transparent text-xs font-black text-slate-700 dark:text-slate-200 outline-none"
+            >
+              <option value="DEPARTURE_ASC">Départ le plus proche</option>
+              <option value="PRICE_ASC">Prix croissant</option>
+              <option value="PRICE_DESC">Prix décroissant</option>
+              <option value="PILGRIMS_DESC">Plus de pèlerins</option>
+            </select>
+          </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setStatusFilter("ALL");
+                setSortBy("DEPARTURE_ASC");
+              }}
+              className="px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-black inline-flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Réinitialiser
+            </button>
+          )}
+        </div>
+      </div>
+
       {programs.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-[2rem] border-2 border-dashed border-slate-200 dark:border-slate-800 p-16 text-center">
           <Moon className="w-12 h-12 text-slate-300 dark:text-slate-700 mx-auto mb-4" />
@@ -184,9 +285,13 @@ export function OmraListClient({
             <Plus className="w-5 h-5" /> Créer un programme
           </button>
         </div>
+      ) : filteredPrograms.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 p-12 text-center text-slate-400 font-bold">
+          Aucun programme Omra ne correspond à votre recherche.
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {programs.map((program) => (
+          {filteredPrograms.map((program) => (
             <div
               key={program.id}
               className="group bg-white dark:bg-slate-900 rounded-[2rem] p-6 border border-slate-200 dark:border-slate-800 hover:border-emerald-500 transition-all shadow-sm hover:shadow-xl flex flex-col justify-between gap-6"
