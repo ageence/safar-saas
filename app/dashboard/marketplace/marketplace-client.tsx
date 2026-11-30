@@ -66,14 +66,14 @@ export function MarketplaceClient({
   const totalCommissionEarned = myPurchases.reduce((s, o) => s + (o.commission || 0), 0);
 
   // Wilayas actives présentes dans les offres (pour accès rapide en chips)
-  const activeWilayas = useMemo(() => {
-    const map = new Map<string, string>();
+const activeWilayas = useMemo(() => {
+    const map: Record<string, string> = {};
     for (const item of listings) {
       if (item.wilayaCode && item.wilayaNameFr) {
-        map.set(item.wilayaCode, `${item.wilayaCode} - ${item.wilayaNameFr}`);
+        map[item.wilayaCode] = `${item.wilayaCode} - ${item.wilayaNameFr}`;
       }
     }
-    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    return Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
   }, [listings]);
 
   const filteredListings = useMemo(() => {
