@@ -10,22 +10,14 @@ export default async function SettingsPage() {
   if (!agencyId) return redirect("/login");
 
   let agency: any = null;
-  let team: any[] = [];
 
   try {
-    [agency, team] = await Promise.all([
-      prisma.agency.findUnique({ where: { id: agencyId } }),
-      prisma.user.findMany({
-        where: { agencyId },
-        orderBy: { createdAt: "asc" },
-      }),
-    ]);
+    agency = await prisma.agency.findUnique({
+      where: { id: agencyId },
+    });
   } catch (err) {
     console.error("SettingsPage DB error:", err);
   }
 
-  const isAdmin =
-    session?.user?.role === "AGENCY_ADMIN" || session?.user?.role === "SUPER_ADMIN";
-
-  return <SettingsClient agency={agency} team={team} isAdmin={isAdmin} />;
+  return <SettingsClient agency={agency} />;
 }
