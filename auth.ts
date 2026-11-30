@@ -3,6 +3,8 @@ import Credentials from "next-auth/providers/credentials";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { evaluateAgencyLicense } from "@/lib/agency-license-meta";
+import { extractCleanPermissions } from "@/lib/modules-registry";
+import { logActivity } from "@/lib/audit-log";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   trustHost: true,
@@ -38,6 +40,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           if (!user) return null;
 
+          if (user.isActive === false) {
+            return { id: "ERR_DISABLED", email: "ERR_DISABLED" } as any;
+          }
+
           let isValid = false;
           if (
             user.password.startsWith("$2a$") ||
@@ -61,12 +67,42 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             }
           }
 
+          const now = new Date();
+          try {
+            await prisma.user.update({
+              where: { id: user.id },
+              data: { lastLoginAt: now, lastSeenAt: now },
+            });
+          } catch {
+            // non bloquant
+          }
+
+          if (user.agencyId) {
+            await logActivity({
+              action: "LOGIN",
+              module: "Connexion",
+              targetLabel: `${user.name} s'est connecté`,
+              details: `Identifiant : ${user.email}`,
+              link: "/dashboard/equipe",
+              overrideActor: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                role: String(user.role),
+                agencyId: user.agencyId,
+              },
+            });
+          }
+
+          const cleanPerms = extractCleanPermissions(user.permissions);
+
           return {
             id: user.id,
             name: user.name,
             email: user.email,
             role: user.role,
             agencyId: user.agencyId,
+            permissions: cleanPerms,
           } as any;
         } catch (err) {
           console.error("Login authorize error:", err);
@@ -94,6 +130,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.id = uid;
         token.role = (user as any).role;
         token.agencyId = (user as any).agencyId;
+        token.permissions = (user as any).permissions || [];
       }
       return token;
     },
@@ -102,6 +139,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         (session.user as any).id = token.id;
         (session.user as any).role = token.role;
         (session.user as any).agencyId = token.agencyId;
+        (session.user as any).permissions = token.permissions || [];
       }
       return session;
     },

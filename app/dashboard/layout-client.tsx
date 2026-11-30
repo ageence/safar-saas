@@ -2,95 +2,207 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
-import { LayoutDashboard, Users, PlaneTakeoff, FileText, Wallet, Settings, LogOut, Compass, Menu, Sparkles, Moon, Receipt, CreditCard, PhoneCall, BusFront, Handshake } from "lucide-react";
+import { useEffect, useMemo } from "react";
+import {
+  LayoutDashboard,
+  Users,
+  PlaneTakeoff,
+  FileText,
+  Wallet,
+  Settings,
+  LogOut,
+  Compass,
+  Menu,
+  Sparkles,
+  Moon,
+  Receipt,
+  CreditCard,
+  PhoneCall,
+  BusFront,
+  Handshake,
+  ShieldCheck,
+  Lock,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { NotificationBell } from "@/components/notification-bell";
 import { useLanguage } from "@/components/language-provider";
+import {
+  isAdminRole,
+  hasModuleAccess,
+  canAccessPathname,
+  extractCleanPermissions,
+} from "@/lib/modules-registry";
+import { pingPresenceAction } from "@/app/actions/team";
 import { signOutAction } from "./actions";
 
-export default function LayoutClient({ children, session }: { children: React.ReactNode, session: any }) {
+export default function LayoutClient({
+  children,
+  session,
+}: {
+  children: React.ReactNode;
+  session: any;
+}) {
   const { t, lang } = useLanguage();
   const pathname = usePathname();
-  const isAr = lang === 'ar';
+  const isAr = lang === "ar";
+
+  const userRole = (session?.user as any)?.role as string | undefined;
+  const isAdmin = isAdminRole(userRole);
+  const userPermissions = useMemo(
+    () => extractCleanPermissions((session?.user as any)?.permissions),
+    [session]
+  );
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        document.documentElement.classList.add('dark');
+      if (
+        localStorage.theme === "dark" ||
+        (!("theme" in localStorage) &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches)
+      ) {
+        document.documentElement.classList.add("dark");
       } else {
-        document.documentElement.classList.remove('dark');
+        document.documentElement.classList.remove("dark");
       }
     }
   }, []);
 
-  const navLinks = [
-    { name: t("dashboard"), href: "/dashboard", icon: LayoutDashboard, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10" },
-    { name: t("clients"), href: "/dashboard/clients", icon: Users, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10" },
-    { name: isAr ? "إدارة العملاء CRM" : "CRM & Rappels", href: "/dashboard/crm", icon: PhoneCall, color: "text-cyan-500", bg: "bg-cyan-50 dark:bg-cyan-500/10" },
-    { name: t("voyages"), href: "/dashboard/offres", icon: PlaneTakeoff, color: "text-orange-500", bg: "bg-orange-50 dark:bg-orange-500/10" },
-    { name: isAr ? "العمرة والحج" : "Omra & Hajj", href: "/dashboard/omra", icon: Moon, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10" },
-    { name: isAr ? "مخطط الحافلة وواتساب" : "Plan Bus & WhatsApp", href: "/dashboard/outils", icon: BusFront, color: "text-lime-600", bg: "bg-lime-50 dark:bg-lime-500/10" },
-    { name: isAr ? "سوق الوكالات B2B" : "B2B Marketplace", href: "/dashboard/marketplace", icon: Handshake, color: "text-amber-600", bg: "bg-amber-50 dark:bg-amber-500/10" },
-    { name: t("visas"), href: "/dashboard/visas", icon: FileText, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-500/10" },
-    { name: t("safarAI"), href: "/dashboard/ai", icon: Sparkles, color: "text-indigo-600 dark:text-indigo-400", bg: "bg-indigo-50 dark:bg-indigo-500/10" },
-    { name: t("finances"), href: "/dashboard/finances", icon: Wallet, color: "text-rose-500", bg: "bg-rose-50 dark:bg-rose-500/10" },
-    { name: isAr ? "الفوترة والصندوق" : "Factures & Caisse", href: "/dashboard/facturation", icon: Receipt, color: "text-teal-500", bg: "bg-teal-50 dark:bg-teal-500/10" },
-    { name: isAr ? "الديون والأقساط" : "Dettes & Avances", href: "/dashboard/dettes", icon: CreditCard, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10" },
-    { name: t("settings"), href: "/dashboard/parametres", icon: Settings, color: "text-slate-500 dark:text-slate-400", bg: "bg-slate-100 dark:bg-[#0a1628]" },
+  // Heartbeat présence En ligne / Hors ligne toutes les 30 secondes
+  useEffect(() => {
+    pingPresenceAction();
+    const timer = setInterval(() => {
+      pingPresenceAction();
+    }, 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const allNavLinks = [
+    { key: "dashboard", name: t("dashboard"), href: "/dashboard", icon: LayoutDashboard, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10" },
+    { key: "clients", name: t("clients"), href: "/dashboard/clients", icon: Users, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10" },
+    { key: "crm", name: isAr ? "إدارة العملاء CRM" : "CRM & Rappels", href: "/dashboard/crm", icon: PhoneCall, color: "text-cyan-500", bg: "bg-cyan-50 dark:bg-cyan-500/10" },
+    { key: "offres", name: t("voyages"), href: "/dashboard/offres", icon: PlaneTakeoff, color: "text-orange-500", bg: "bg-orange-50 dark:bg-orange-500/10" },
+    { key: "omra", name: isAr ? "العمرة والحج" : "Omra & Hajj", href: "/dashboard/omra", icon: Moon, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10" },
+    { key: "outils", name: isAr ? "مخطط الحافلة وواتساب" : "Plan Bus & WhatsApp", href: "/dashboard/outils", icon: BusFront, color: "text-lime-600", bg: "bg-lime-50 dark:bg-lime-500/10" },
+    { key: "marketplace", name: isAr ? "سوق الوكالات B2B" : "B2B Marketplace", href: "/dashboard/marketplace", icon: Handshake, color: "text-amber-600", bg: "bg-amber-50 dark:bg-amber-500/10" },
+    { key: "visas", name: t("visas"), href: "/dashboard/visas", icon: FileText, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-500/10" },
+    { key: "ai", name: t("safarAI"), href: "/dashboard/ai", icon: Sparkles, color: "text-indigo-600 dark:text-indigo-400", bg: "bg-indigo-50 dark:bg-indigo-500/10" },
+    { key: "finances", name: t("finances"), href: "/dashboard/finances", icon: Wallet, color: "text-rose-500", bg: "bg-rose-50 dark:bg-rose-500/10" },
+    { key: "facturation", name: isAr ? "الفوترة والصندوق" : "Factures & Caisse", href: "/dashboard/facturation", icon: Receipt, color: "text-teal-500", bg: "bg-teal-50 dark:bg-teal-500/10" },
+    { key: "dettes", name: isAr ? "الديون والأقساط" : "Dettes & Avances", href: "/dashboard/dettes", icon: CreditCard, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10" },
+    ...(isAdmin
+      ? [
+          {
+            key: "equipe",
+            name: isAr ? "الفريق والنشاط" : "Équipe & Activité",
+            href: "/dashboard/equipe",
+            icon: ShieldCheck,
+            color: "text-amber-400",
+            bg: "bg-amber-50 dark:bg-amber-500/10",
+          },
+        ]
+      : []),
+    { key: "parametres", name: t("settings"), href: "/dashboard/parametres", icon: Settings, color: "text-slate-500 dark:text-slate-400", bg: "bg-slate-100 dark:bg-[#0a1628]" },
   ];
+
+  const navLinks = allNavLinks.filter(
+    (link) =>
+      link.key === "equipe" ||
+      hasModuleAccess(userRole, userPermissions, link.key)
+  );
+
+  const isRouteAllowed = canAccessPathname(userRole, userPermissions, pathname);
+  const firstAllowedLink = navLinks[0]?.href || "/dashboard";
 
   return (
     <>
       <div className="bg-promax-paradise dark:bg-[#020617] dark:bg-none transition-colors duration-500 absolute inset-0 -z-10"></div>
-      
-      <div dir={isAr ? "rtl" : "ltr"} className="flex h-screen print:h-auto w-full overflow-hidden print:overflow-visible text-slate-800 dark:text-slate-100 selection:bg-cyan-100 dark:selection:bg-cyan-900/50 relative">
-        
-        {/* SIDEBAR PC - Fini le gris, place au Bleu Nuit Profond ! */}
+
+      <div
+        dir={isAr ? "rtl" : "ltr"}
+        className="flex h-screen print:h-auto w-full overflow-hidden print:overflow-visible text-slate-800 dark:text-slate-100 selection:bg-cyan-100 dark:selection:bg-cyan-900/50 relative"
+      >
+        {/* SIDEBAR PC */}
         <aside className="hidden md:flex print:hidden flex-col w-[300px] h-full py-6 px-6">
           <div className="glass-promax dark:bg-[#040b16]/95 dark:border-[#0a1628] flex-1 flex flex-col relative z-20 transition-colors duration-500 shadow-2xl">
-            {/* Dégradé propre sans gris */}
             <div className="absolute top-0 left-0 w-full h-40 bg-gradient-to-br from-cyan-100/50 dark:from-cyan-900/10 to-transparent rounded-t-[1.75rem] pointer-events-none"></div>
-            
+
             <div className="h-28 flex items-center px-8 relative z-10">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-white dark:bg-[#0a1628] rounded-2xl shadow-[0_8px_15px_rgba(14,165,233,0.2)] dark:shadow-none border border-transparent dark:border-cyan-900/30">
                   <Compass className="h-7 w-7 text-cyan-500 animate-[spin_12s_linear_infinite]" />
                 </div>
-                <span className="font-extrabold text-2xl tracking-tighter text-slate-800 dark:text-white">SAFAR<span className="text-cyan-500 font-light">.PRO</span></span>
+                <span className="font-extrabold text-2xl tracking-tighter text-slate-800 dark:text-white">
+                  SAFAR<span className="text-cyan-500 font-light">.PRO</span>
+                </span>
               </div>
             </div>
 
             <nav className="flex-1 px-5 py-4 space-y-2 relative z-10 overflow-y-auto no-scrollbar">
               {navLinks.map((link) => {
-                const isActive = pathname === link.href || (link.href !== "/dashboard" && pathname.startsWith(link.href));
+                const isActive =
+                  pathname === link.href ||
+                  (link.href !== "/dashboard" && pathname.startsWith(link.href));
                 return (
-                  <Link key={link.href} href={link.href} className={`flex items-center gap-4 px-4 py-3.5 text-[15px] font-bold rounded-2xl transition-all duration-300 group border ${isActive ? "bg-white dark:bg-[#0a1628] text-slate-900 dark:text-white shadow-[0_8px_20px_rgba(0,0,0,0.04)] dark:shadow-none border-white dark:border-cyan-900/50" : "text-slate-500 dark:text-slate-400 border-transparent hover:border-white dark:hover:border-[#0a1628] hover:bg-white/50 dark:hover:bg-[#0a1628]/50 hover:text-slate-900 dark:hover:text-white"}`}>
-                    <div className={`p-2.5 rounded-xl ${isActive ? 'bg-cyan-500 text-white shadow-md' : link.bg} group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
-                      <link.icon className={`h-5 w-5 ${isActive ? 'text-white' : link.color}`} />
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`flex items-center gap-4 px-4 py-3.5 text-[15px] font-bold rounded-2xl transition-all duration-300 group border ${
+                      isActive
+                        ? "bg-white dark:bg-[#0a1628] text-slate-900 dark:text-white shadow-[0_8px_20px_rgba(0,0,0,0.04)] dark:shadow-none border-white dark:border-cyan-900/50"
+                        : "text-slate-500 dark:text-slate-400 border-transparent hover:border-white dark:hover:border-[#0a1628] hover:bg-white/50 dark:hover:bg-[#0a1628]/50 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    <div
+                      className={`p-2.5 rounded-xl ${
+                        isActive ? "bg-cyan-500 text-white shadow-md" : link.bg
+                      } group-hover:scale-110 transition-transform duration-300 shadow-sm`}
+                    >
+                      <link.icon
+                        className={`h-5 w-5 ${
+                          isActive ? "text-white" : link.color
+                        }`}
+                      />
                     </div>
                     {link.name}
-                    {link.name === t("safarAI") && !isActive && <span className={`flex h-2 w-2 rounded-full bg-indigo-500 animate-pulse ${isAr ? 'mr-auto' : 'ml-auto'}`}></span>}
+                    {link.key === "ai" && !isActive && (
+                      <span
+                        className={`flex h-2 w-2 rounded-full bg-indigo-500 animate-pulse ${
+                          isAr ? "mr-auto" : "ml-auto"
+                        }`}
+                      ></span>
+                    )}
                   </Link>
                 );
               })}
             </nav>
 
-            {/* ADMIN BOX - Fond Cyan ultra classe au lieu du gris ! */}
+            {/* USER BOX */}
             <div className="p-5 m-5 bg-white/60 dark:bg-cyan-950/20 rounded-2xl border border-white dark:border-cyan-900/30 shadow-sm relative z-10">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-600 flex items-center justify-center text-white font-black shadow-lg shadow-cyan-500/30 flex-shrink-0">
                   {session?.user?.name?.charAt(0) || "U"}
                 </div>
                 <div className="flex flex-col overflow-hidden">
-                  <span className="text-sm font-extrabold text-slate-800 dark:text-white truncate">{session?.user?.name}</span>
-                  <span className="text-[11px] font-bold text-cyan-600 dark:text-cyan-400 uppercase tracking-wider truncate">CEO / Admin</span>
+                  <span className="text-sm font-extrabold text-slate-800 dark:text-white truncate">
+                    {session?.user?.name}
+                  </span>
+                  <span className="text-[11px] font-bold text-cyan-600 dark:text-cyan-400 uppercase tracking-wider truncate">
+                    {isAdmin
+                      ? "CEO / Admin"
+                      : isAr
+                      ? "موظف الوكالة"
+                      : "Employé"}
+                  </span>
                 </div>
               </div>
               <form action={signOutAction}>
-                <Button variant="ghost" type="submit" className="w-full text-rose-500 dark:text-rose-400 hover:text-white hover:bg-rose-500 dark:hover:bg-rose-500 dark:hover:text-white rounded-xl transition-all font-bold h-10 shadow-sm bg-white dark:bg-[#040b16] border border-transparent dark:border-rose-900/30">
-                  <LogOut className={`h-4 w-4 ${isAr ? 'ml-2' : 'mr-2'}`} /> {t("logout")}
+                <Button
+                  variant="ghost"
+                  type="submit"
+                  className="w-full text-rose-500 dark:text-rose-400 hover:text-white hover:bg-rose-500 dark:hover:bg-rose-500 dark:hover:text-white rounded-xl transition-all font-bold h-10 shadow-sm bg-white dark:bg-[#040b16] border border-transparent dark:border-rose-900/30"
+                >
+                  <LogOut className={`h-4 w-4 ${isAr ? "ml-2" : "mr-2"}`} />{" "}
+                  {t("logout")}
                 </Button>
               </form>
             </div>
@@ -100,28 +212,90 @@ export default function LayoutClient({ children, session }: { children: React.Re
         {/* CONTENU PRINCIPAL */}
         <main className="flex-1 flex flex-col h-full print:h-auto overflow-hidden print:overflow-visible relative">
           <header className="md:hidden print:hidden flex h-20 items-center justify-between px-6 glass-promax dark:bg-[#040b16]/90 dark:border-[#0a1628] m-4 relative z-50">
-            <span className="font-extrabold text-xl text-slate-800 dark:text-white flex items-center gap-2"><Compass className="h-6 w-6 text-cyan-500" /> SAFAR.PRO</span>
+            <span className="font-extrabold text-xl text-slate-800 dark:text-white flex items-center gap-2">
+              <Compass className="h-6 w-6 text-cyan-500" /> SAFAR.PRO
+            </span>
             <Sheet>
-              <SheetTrigger className="p-2.5 bg-white dark:bg-[#0a1628] border border-transparent dark:border-[#172542] text-slate-800 dark:text-white rounded-xl shadow-sm"><Menu className="h-6 w-6" /></SheetTrigger>
-              <SheetContent side={isAr ? "right" : "left"} className="w-[85vw] bg-white/95 dark:bg-[#040b16] backdrop-blur-3xl border-none p-0 text-slate-800 dark:text-white m-2 h-[calc(100vh-16px)] rounded-3xl shadow-2xl">
-                <div className="p-8"><span className="text-2xl font-extrabold text-cyan-600 dark:text-cyan-400">{t("menu")}</span></div>
-                <nav className="px-4 space-y-3">
+              <SheetTrigger className="p-2.5 bg-white dark:bg-[#0a1628] border border-transparent dark:border-[#172542] text-slate-800 dark:text-white rounded-xl shadow-sm">
+                <Menu className="h-6 w-6" />
+              </SheetTrigger>
+              <SheetContent
+                side={isAr ? "right" : "left"}
+                className="w-[85vw] bg-white/95 dark:bg-[#040b16] backdrop-blur-3xl border-none p-0 text-slate-800 dark:text-white m-2 h-[calc(100vh-16px)] rounded-3xl shadow-2xl overflow-y-auto no-scrollbar"
+              >
+                <div className="p-8">
+                  <span className="text-2xl font-extrabold text-cyan-600 dark:text-cyan-400">
+                    {t("menu")}
+                  </span>
+                </div>
+                <nav className="px-4 pb-8 space-y-3">
                   {navLinks.map((link) => {
-                    const isActive = pathname === link.href || (link.href !== "/dashboard" && pathname.startsWith(link.href));
+                    const isActive =
+                      pathname === link.href ||
+                      (link.href !== "/dashboard" &&
+                        pathname.startsWith(link.href));
                     return (
-                      <Link key={link.href} href={link.href} className={`flex items-center gap-4 p-4 rounded-2xl font-bold transition-all ${isActive ? "bg-cyan-50 dark:bg-cyan-900/20 text-cyan-700 dark:text-cyan-400 shadow-sm border border-cyan-100 dark:border-cyan-800/30" : "text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-[#0a1628] border border-transparent dark:hover:border-[#172542]"}`}>
-                        <div className={`p-2 rounded-xl ${isActive ? 'bg-cyan-500 text-white' : link.bg}`}><link.icon className={`h-6 w-6 ${isActive ? 'text-white' : link.color}`}/></div>
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        className={`flex items-center gap-4 p-4 rounded-2xl font-bold transition-all ${
+                          isActive
+                            ? "bg-cyan-50 dark:bg-cyan-900/20 text-cyan-700 dark:text-cyan-400 shadow-sm border border-cyan-100 dark:border-cyan-800/30"
+                            : "text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-[#0a1628] border border-transparent dark:hover:border-[#172542]"
+                        }`}
+                      >
+                        <div
+                          className={`p-2 rounded-xl ${
+                            isActive ? "bg-cyan-500 text-white" : link.bg
+                          }`}
+                        >
+                          <link.icon
+                            className={`h-6 w-6 ${
+                              isActive ? "text-white" : link.color
+                            }`}
+                          />
+                        </div>
                         {link.name}
                       </Link>
-                    )
+                    );
                   })}
                 </nav>
               </SheetContent>
             </Sheet>
           </header>
-          
+
           <div className="flex-1 overflow-y-auto print:overflow-visible p-4 md:p-6 xl:p-8 print:p-0 w-full">
-            <div className="max-w-[1600px] mx-auto w-full h-full">{children}</div>
+            <div className="max-w-[1600px] mx-auto w-full h-full">
+              {isRouteAllowed ? (
+                children
+              ) : (
+                <div className="min-h-[60vh] flex items-center justify-center p-4">
+                  <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-rose-500/30 rounded-[2rem] p-8 text-center space-y-4 shadow-2xl">
+                    <div className="w-16 h-16 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto">
+                      <Lock className="w-8 h-8" />
+                    </div>
+                    <h2 className="text-xl font-black text-slate-900 dark:text-white">
+                      {isAr
+                        ? "ليس لديك صلاحية الدخول لهذه الصفحة"
+                        : "Accès restreint à cette section"}
+                    </h2>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
+                      {isAr
+                        ? "لم يمنحك المدير صلاحية الوصول إلى هذا القسم."
+                        : "Votre administrateur ne vous a pas accordé l'accès à ce module."}
+                    </p>
+                    {firstAllowedLink !== pathname && (
+                      <Link
+                        href={firstAllowedLink}
+                        className="inline-block px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm"
+                      >
+                        {isAr ? "العودة إلى مساحتي" : "Aller à mon espace autorisé"}
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </main>
       </div>
