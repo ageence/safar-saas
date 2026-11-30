@@ -11,12 +11,24 @@ import {
   CheckCircle2,
   X,
   ArrowUpRight,
+  Pencil,
+  Trash2,
+  Loader2,
+  AlertTriangle,
 } from "lucide-react";
 import {
   createDebtAction,
   addDebtPaymentAction,
   payLinkedItemAction,
 } from "@/app/actions/debts";
+import { updateDebtAction, deleteDebtAction } from "./actions";
+
+function toDateInput(val: any) {
+  if (!val) return "";
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toISOString().split("T")[0];
+}
 
 export function DebtsClient({
   clients,
@@ -31,6 +43,7 @@ export function DebtsClient({
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // Création
   const [direction, setDirection] = useState<"CLIENT_OWES" | "AGENCY_OWES">("CLIENT_OWES");
   const [selectedClientId, setSelectedClientId] = useState("");
   const [createNewClient, setCreateNewClient] = useState(true);
@@ -39,6 +52,19 @@ export function DebtsClient({
   const [label, setLabel] = useState("");
   const [totalAmount, setTotalAmount] = useState(0);
   const [paidAmount, setPaidAmount] = useState(0);
+
+  // Modification & Suppression
+  const [editTarget, setEditTarget] = useState<any | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+  const [editForm, setEditForm] = useState({
+    direction: "CLIENT_OWES" as "CLIENT_OWES" | "AGENCY_OWES",
+    partyName: "",
+    partyPhone: "",
+    label: "",
+    totalAmount: 0,
+    paidAmount: 0,
+    dueDate: "",
+  });
 
   const clientDebtsRemaining = debts
     .filter((d) => d.direction === "CLIENT_OWES")
@@ -89,6 +115,53 @@ export function DebtsClient({
       setTotalAmount(0);
       setPaidAmount(0);
       router.refresh();
+    }
+  };
+
+  const openEditModal = (d: any) => {
+    setEditTarget(d);
+    setEditForm({
+      direction: d.direction === "AGENCY_OWES" ? "AGENCY_OWES" : "CLIENT_OWES",
+      partyName: d.partyName || "",
+      partyPhone: d.partyPhone || "",
+      label: d.label || "",
+      totalAmount: Number(d.totalAmount) || 0,
+      paidAmount: Number(d.paidAmount) || 0,
+      dueDate: toDateInput(d.dueDate),
+    });
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    setSubmitting(true);
+
+    const res = await updateDebtAction({
+      debtId: editTarget.id,
+      ...editForm,
+    });
+
+    setSubmitting(false);
+    if (res.success) {
+      setEditTarget(null);
+      router.refresh();
+    } else {
+      alert(res.error);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setSubmitting(true);
+
+    const res = await deleteDebtAction(deleteTarget.id);
+
+    setSubmitting(false);
+    if (res.success) {
+      setDeleteTarget(null);
+      router.refresh();
+    } else {
+      alert(res.error);
     }
   };
 
@@ -170,7 +243,9 @@ export function DebtsClient({
             <Wallet className="w-7 h-7" />
           </div>
           <div>
-            <p className="text-xs font-black uppercase text-slate-400">Déjà Versé sur Dettes</p>
+            <p className="text-xs font-black uppercase text-slate-400">
+              Déjà Versé sur Dettes
+            </p>
             <p className="text-2xl font-black text-emerald-600">
               {new Intl.NumberFormat("fr-DZ").format(totalPaidOnDebts)} DA
             </p>
@@ -200,8 +275,8 @@ export function DebtsClient({
                     <span
                       className={`text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full ${
                         d.direction === "CLIENT_OWES"
-                          ? "bg-amber-50 text-amber-700"
-                          : "bg-rose-50 text-rose-700"
+                          ? "bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                          : "bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400"
                       }`}
                     >
                       {d.direction === "CLIENT_OWES" ? "Client doit" : "Agence doit"}
@@ -223,18 +298,39 @@ export function DebtsClient({
                   </p>
                 </div>
 
-                {d.remaining > 0 ? (
+                <div className="flex items-center gap-2">
+                  {d.remaining > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => handleAddPayment(d.id, d.remaining)}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black"
+                    >
+                      + Ajouter Versement
+                    </button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-600 bg-emerald-50 dark:bg-emerald-500/15 px-3 py-1.5 rounded-xl">
+                      <CheckCircle2 className="w-4 h-4" /> Soldée
+                    </span>
+                  )}
+
                   <button
-                    onClick={() => handleAddPayment(d.id, d.remaining)}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black"
+                    type="button"
+                    onClick={() => openEditModal(d)}
+                    title="Modifier la dette"
+                    className="p-2 bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-400 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-500/25 transition-all"
                   >
-                    + Ajouter Versement
+                    <Pencil className="w-4 h-4" />
                   </button>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-xl">
-                    <CheckCircle2 className="w-4 h-4" /> Soldée
-                  </span>
-                )}
+
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(d)}
+                    title="Supprimer la dette"
+                    className="p-2 bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-500/25 transition-all"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -278,6 +374,7 @@ export function DebtsClient({
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => handlePayLinked(item)}
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black"
                 >
@@ -428,6 +525,205 @@ export function DebtsClient({
                 {submitting ? "Enregistrement..." : "Enregistrer"}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL MODIFIER DETTE */}
+      {editTarget && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-7 w-full max-w-lg max-h-[92vh] overflow-y-auto border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5">
+            <div className="flex justify-between items-center">
+              <h3 className="text-xl font-black text-slate-900 dark:text-white">
+                Modifier la Dette
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditTarget(null)}
+                className="p-2 rounded-full bg-slate-100 dark:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="space-y-4">
+              <div>
+                <label className="text-xs font-black uppercase text-slate-500">Type de dette</label>
+                <select
+                  value={editForm.direction}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      direction: e.target.value as "CLIENT_OWES" | "AGENCY_OWES",
+                    })
+                  }
+                  className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                >
+                  <option value="CLIENT_OWES">Client doit à l&apos;agence</option>
+                  <option value="AGENCY_OWES">Agence doit (Fournisseur / Créancier)</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500">Nom *</label>
+                  <input
+                    required
+                    value={editForm.partyName}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, partyName: e.target.value })
+                    }
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500">Téléphone</label>
+                  <input
+                    value={editForm.partyPhone}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, partyPhone: e.target.value })
+                    }
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-black uppercase text-slate-500">Motif / Détail *</label>
+                <input
+                  required
+                  value={editForm.label}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, label: e.target.value })
+                  }
+                  className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500">
+                    Montant Total (DA) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min={1}
+                    value={editForm.totalAmount}
+                    onChange={(e) =>
+                      setEditForm({
+                        ...editForm,
+                        totalAmount: Number(e.target.value),
+                      })
+                    }
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500">
+                    Déjà Payé (DA)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editForm.paidAmount}
+                    onChange={(e) =>
+                      setEditForm({
+                        ...editForm,
+                        paidAmount: Number(e.target.value),
+                      })
+                    }
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-black uppercase text-slate-500">
+                  Date d&apos;échéance (optionnel)
+                </label>
+                <input
+                  type="date"
+                  value={editForm.dueDate}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, dueDate: e.target.value })
+                  }
+                  className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                />
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 flex justify-between items-center text-sm font-black">
+                <span>Nouveau reste à payer :</span>
+                <span className="text-rose-600">
+                  {new Intl.NumberFormat("fr-DZ").format(
+                    Math.max(0, editForm.totalAmount - editForm.paidAmount)
+                  )}{" "}
+                  DA
+                </span>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditTarget(null)}
+                  className="flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2"
+                >
+                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {submitting ? "Enregistrement..." : "Enregistrer"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL SUPPRIMER DETTE */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-rose-500/30 rounded-[2rem] p-6 w-full max-w-md shadow-2xl space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="p-3 rounded-2xl bg-rose-500/15 text-rose-500">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                  Supprimer cette dette ?
+                </h3>
+                <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                  {deleteTarget.partyName} — {deleteTarget.label}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+              Cette dette sera supprimée définitivement et les totaux de la page seront recalculés automatiquement.
+            </p>
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleConfirmDelete}
+                className="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm flex items-center justify-center gap-2"
+              >
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                {submitting ? "Suppression..." : "Supprimer"}
+              </button>
+            </div>
           </div>
         </div>
       )}

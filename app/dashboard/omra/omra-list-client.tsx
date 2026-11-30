@@ -3,8 +3,23 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Moon, Plus, Calendar, Users, BedDouble, BusFront, ArrowRight, X, UserCheck } from "lucide-react";
+import {
+  Moon,
+  Plus,
+  Calendar,
+  Users,
+  BedDouble,
+  BusFront,
+  ArrowRight,
+  X,
+  UserCheck,
+  Pencil,
+  Trash2,
+  Loader2,
+  AlertTriangle,
+} from "lucide-react";
 import { createOmraProgram } from "@/app/actions/omra";
+import { updateOmraProgramAction, deleteOmraProgramAction } from "./actions";
 
 type ProgramItem = {
   id: string;
@@ -20,6 +35,13 @@ type ProgramItem = {
   busesCount: number;
 };
 
+function toDateInput(val: string | Date | null | undefined) {
+  if (!val) return "";
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toISOString().split("T")[0];
+}
+
 export function OmraListClient({
   agencyId,
   programs,
@@ -31,12 +53,26 @@ export function OmraListClient({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Création
   const [title, setTitle] = useState("");
   const [departureDate, setDepartureDate] = useState("");
   const [returnDate, setReturnDate] = useState("");
   const [price, setPrice] = useState(250000);
   const [guideName, setGuideName] = useState("");
   const [guidePhone, setGuidePhone] = useState("");
+
+  // Modification & Suppression
+  const [editTarget, setEditTarget] = useState<ProgramItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ProgramItem | null>(null);
+  const [editForm, setEditForm] = useState({
+    title: "",
+    departureDate: "",
+    returnDate: "",
+    price: 0,
+    guideName: "",
+    guidePhone: "",
+    status: "OUVERT",
+  });
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,6 +92,53 @@ export function OmraListClient({
     if (res.success && res.programId) {
       setIsModalOpen(false);
       router.push(`/dashboard/omra/${res.programId}`);
+    }
+  };
+
+  const openEditModal = (program: ProgramItem) => {
+    setEditTarget(program);
+    setEditForm({
+      title: program.title || "",
+      departureDate: toDateInput(program.departureDate),
+      returnDate: toDateInput(program.returnDate),
+      price: Number(program.price) || 0,
+      guideName: program.guideName || "",
+      guidePhone: program.guidePhone || "",
+      status: program.status || "OUVERT",
+    });
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    setIsSubmitting(true);
+
+    const res = await updateOmraProgramAction({
+      programId: editTarget.id,
+      ...editForm,
+    });
+
+    setIsSubmitting(false);
+    if (res.success) {
+      setEditTarget(null);
+      router.refresh();
+    } else {
+      alert(res.error);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setIsSubmitting(true);
+
+    const res = await deleteOmraProgramAction(deleteTarget.id);
+
+    setIsSubmitting(false);
+    if (res.success) {
+      setDeleteTarget(null);
+      router.refresh();
+    } else {
+      alert(res.error);
     }
   };
 
@@ -104,66 +187,102 @@ export function OmraListClient({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {programs.map((program) => (
-            <Link
+            <div
               key={program.id}
-              href={`/dashboard/omra/${program.id}`}
               className="group bg-white dark:bg-slate-900 rounded-[2rem] p-6 border border-slate-200 dark:border-slate-800 hover:border-emerald-500 transition-all shadow-sm hover:shadow-xl flex flex-col justify-between gap-6"
             >
               <div>
-                <div className="flex justify-between items-start gap-3 mb-4">
+                <div className="flex justify-between items-center gap-2 mb-4">
                   <span className="px-3 py-1 rounded-full text-xs font-black uppercase bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                     {program.status}
                   </span>
-                  <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-emerald-500 group-hover:translate-x-1 transition-all" />
-                </div>
 
-                <h2 className="text-xl font-black text-slate-900 dark:text-white mb-2">
-                  {program.title}
-                </h2>
-
-                <p className="text-lg font-black text-emerald-600 dark:text-emerald-400 mb-3">
-                  {new Intl.NumberFormat("fr-DZ").format(program.price)} DA
-                </p>
-
-                <div className="space-y-1.5 text-sm font-bold text-slate-500 dark:text-slate-400">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-emerald-500" />
-                    <span>
-                      {new Date(program.departureDate).toLocaleDateString("fr-FR")} →{" "}
-                      {new Date(program.returnDate).toLocaleDateString("fr-FR")}
-                    </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(program)}
+                      title="Modifier le programme"
+                      className="p-2 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-500/25 transition-all"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(program)}
+                      title="Supprimer le programme"
+                      className="p-2 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/25 transition-all"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                    <Link
+                      href={`/dashboard/omra/${program.id}`}
+                      title="Ouvrir le programme"
+                      className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-emerald-500 transition-all"
+                    >
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
                   </div>
-                  {program.guideName && (
-                    <div className="flex items-center gap-2">
-                      <UserCheck className="w-4 h-4 text-amber-500" />
-                      <span>Mourafiq : {program.guideName}</span>
-                    </div>
-                  )}
                 </div>
+
+                <Link href={`/dashboard/omra/${program.id}`} className="block">
+                  <h2 className="text-xl font-black text-slate-900 dark:text-white mb-2 group-hover:text-emerald-500 transition-colors">
+                    {program.title}
+                  </h2>
+
+                  <p className="text-lg font-black text-emerald-600 dark:text-emerald-400 mb-3">
+                    {new Intl.NumberFormat("fr-DZ").format(program.price)} DA
+                  </p>
+
+                  <div className="space-y-1.5 text-sm font-bold text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-emerald-500" />
+                      <span>
+                        {new Date(program.departureDate).toLocaleDateString("fr-FR")} →{" "}
+                        {new Date(program.returnDate).toLocaleDateString("fr-FR")}
+                      </span>
+                    </div>
+                    {program.guideName && (
+                      <div className="flex items-center gap-2">
+                        <UserCheck className="w-4 h-4 text-amber-500" />
+                        <span>Mourafiq : {program.guideName}</span>
+                      </div>
+                    )}
+                  </div>
+                </Link>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <Link
+                href={`/dashboard/omra/${program.id}`}
+                className="grid grid-cols-3 gap-2 pt-4 border-t border-slate-100 dark:border-slate-800"
+              >
                 <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 text-center">
                   <Users className="w-4 h-4 text-indigo-500 mx-auto mb-1" />
-                  <p className="text-sm font-black text-slate-800 dark:text-white">{program.bookingsCount}</p>
+                  <p className="text-sm font-black text-slate-800 dark:text-white">
+                    {program.bookingsCount}
+                  </p>
                   <p className="text-[10px] font-bold text-slate-400 uppercase">Pèlerins</p>
                 </div>
                 <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 text-center">
                   <BedDouble className="w-4 h-4 text-emerald-500 mx-auto mb-1" />
-                  <p className="text-sm font-black text-slate-800 dark:text-white">{program.roomsCount}</p>
+                  <p className="text-sm font-black text-slate-800 dark:text-white">
+                    {program.roomsCount}
+                  </p>
                   <p className="text-[10px] font-bold text-slate-400 uppercase">Chambres</p>
                 </div>
                 <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 text-center">
                   <BusFront className="w-4 h-4 text-amber-500 mx-auto mb-1" />
-                  <p className="text-sm font-black text-slate-800 dark:text-white">{program.busesCount}</p>
+                  <p className="text-sm font-black text-slate-800 dark:text-white">
+                    {program.busesCount}
+                  </p>
                   <p className="text-[10px] font-bold text-slate-400 uppercase">Bus</p>
                 </div>
-              </div>
-            </Link>
+              </Link>
+            </div>
           ))}
         </div>
       )}
 
+      {/* MODAL CRÉATION PROGRAMME */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-8 w-full max-w-lg border border-slate-200 dark:border-slate-800 shadow-2xl">
@@ -269,6 +388,199 @@ export function OmraListClient({
                 {isSubmitting ? "Création..." : "Créer le programme"}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL MODIFIER PROGRAMME OMRA */}
+      {editTarget && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-7 w-full max-w-lg max-h-[90vh] overflow-y-auto border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5">
+            <div className="flex justify-between items-center">
+              <h2 className="text-xl font-black text-slate-900 dark:text-white">
+                Modifier le Programme Omra
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditTarget(null)}
+                className="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-black uppercase text-slate-500 mb-1">
+                  Titre du programme *
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={editForm.title}
+                  onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-black uppercase text-slate-500 mb-1">
+                    Départ *
+                  </label>
+                  <input
+                    required
+                    type="date"
+                    value={editForm.departureDate}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, departureDate: e.target.value })
+                    }
+                    className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-black uppercase text-slate-500 mb-1">
+                    Retour *
+                  </label>
+                  <input
+                    required
+                    type="date"
+                    value={editForm.returnDate}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, returnDate: e.target.value })
+                    }
+                    className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-black uppercase text-slate-500 mb-1">
+                    Tarif de base (DA) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min={0}
+                    value={editForm.price}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, price: Number(e.target.value) })
+                    }
+                    className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-black uppercase text-slate-500 mb-1">
+                    Statut
+                  </label>
+                  <select
+                    value={editForm.status}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, status: e.target.value })
+                    }
+                    className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                  >
+                    <option value="OUVERT">OUVERT</option>
+                    <option value="COMPLET">COMPLET</option>
+                    <option value="EN_COURS">EN_COURS</option>
+                    <option value="TERMINE">TERMINE</option>
+                    <option value="ANNULE">ANNULE</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-black uppercase text-slate-500 mb-1">
+                    Guide / Mourafiq
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.guideName}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, guideName: e.target.value })
+                    }
+                    className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-black uppercase text-slate-500 mb-1">
+                    Tél. Guide
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.guidePhone}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, guidePhone: e.target.value })
+                    }
+                    className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditTarget(null)}
+                  className="flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2"
+                >
+                  {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {isSubmitting ? "Enregistrement..." : "Enregistrer"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL SUPPRIMER PROGRAMME OMRA */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-rose-500/30 rounded-[2rem] p-6 w-full max-w-md shadow-2xl space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="p-3 rounded-2xl bg-rose-500/15 text-rose-500">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                  Supprimer le programme ?
+                </h3>
+                <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                  {deleteTarget.title}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+              Cette action supprime définitivement le programme ainsi que ses chambres, bus, guides et inscriptions ({deleteTarget.bookingsCount} pèlerin(s)).
+            </p>
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleConfirmDelete}
+                className="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm flex items-center justify-center gap-2"
+              >
+                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                {isSubmitting ? "Suppression..." : "Supprimer"}
+              </button>
+            </div>
           </div>
         </div>
       )}

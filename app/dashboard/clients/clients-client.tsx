@@ -1,23 +1,158 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
-import { Users, Eye, PlaneTakeoff } from "lucide-react";
+import {
+  Users,
+  Eye,
+  PlaneTakeoff,
+  Pencil,
+  Trash2,
+  X,
+  Loader2,
+  AlertTriangle,
+} from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { AddClientDialog } from "./add-client-dialog";
+import {
+  updateClientBookingAction,
+  deleteClientBookingAction,
+} from "./actions";
 
 export default function ClientsClient({ bookings }: { bookings: any[] }) {
+  const router = useRouter();
   const { t, lang } = useLanguage();
-  const isAr = lang === 'ar';
+  const currentLang = String(lang);
+  const isAr = currentLang === "ar";
+  const isEn = currentLang === "en";
+
+  const lbl = {
+    edit: isAr ? "تعديل" : isEn ? "Edit" : "Modifier",
+    del: isAr ? "حذف" : isEn ? "Delete" : "Supprimer",
+    editTitle: isAr
+      ? "تعديل معلومات الزبون والحجز"
+      : isEn
+      ? "Edit Client & Booking"
+      : "Modifier le client & dossier",
+    firstName: isAr ? "الاسم *" : isEn ? "First Name *" : "Prénom *",
+    lastName: isAr ? "اللقب *" : isEn ? "Last Name *" : "Nom *",
+    phone: isAr ? "الهاتف *" : isEn ? "Phone *" : "Téléphone *",
+    email: isAr ? "البريد الإلكتروني" : isEn ? "Email" : "Email",
+    passport: isAr ? "رقم الجواز" : isEn ? "Passport No." : "N° Passeport",
+    nationality: isAr ? "الجنسية" : isEn ? "Nationality" : "Nationalité",
+    source: isAr ? "المصدر" : isEn ? "Source" : "Source",
+    status: isAr ? "حالة الحجز" : isEn ? "Booking Status" : "Statut réservation",
+    notes: isAr ? "ملاحظات" : isEn ? "Notes" : "Notes",
+    save: isAr ? "حفظ التعديلات" : isEn ? "Save Changes" : "Enregistrer",
+    cancel: isAr ? "إلغاء" : isEn ? "Cancel" : "Annuler",
+    saving: isAr ? "جاري الحفظ..." : isEn ? "Saving..." : "Enregistrement...",
+    deleteTitle: isAr
+      ? "تأكيد الحذف"
+      : isEn
+      ? "Confirm Deletion"
+      : "Confirmer la suppression",
+    deleteDesc: isAr
+      ? "هل أنت متأكد من حذف هذا الحجز؟"
+      : isEn
+      ? "Are you sure you want to delete this booking?"
+      : "Voulez-vous vraiment supprimer cette réservation ?",
+    deleteClientCheck: isAr
+      ? "حذف ملف الزبون نهائياً (مع جميع حجوزاته وتأشيراته)"
+      : isEn
+      ? "Also delete the client permanently (and all linked files)"
+      : "Supprimer aussi définitivement la fiche client (et ses dossiers liés)",
+    deleting: isAr ? "جاري الحذف..." : isEn ? "Deleting..." : "Suppression...",
+  };
+
+  const [editTarget, setEditTarget] = useState<any | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+  const [deleteClientAlso, setDeleteClientAlso] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [form, setForm] = useState({
+    firstName: "",
+    lastName: "",
+    phone: "",
+    email: "",
+    passport: "",
+    nationality: "",
+    source: "",
+    notes: "",
+    bookingStatus: "EN_ATTENTE",
+  });
+
+  const openEditModal = (booking: any) => {
+    setEditTarget(booking);
+    setForm({
+      firstName: booking.client?.firstName || "",
+      lastName: booking.client?.lastName || "",
+      phone: booking.client?.phone || "",
+      email: booking.client?.email || "",
+      passport: booking.client?.passport || "",
+      nationality: booking.client?.nationality || "",
+      source: booking.client?.source || "AGENCE",
+      notes: booking.client?.notes || "",
+      bookingStatus: booking.status || "EN_ATTENTE",
+    });
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editTarget?.client?.id) return;
+    setSubmitting(true);
+
+    const res = await updateClientBookingAction({
+      clientId: editTarget.client.id,
+      bookingId: editTarget.id,
+      ...form,
+    });
+
+    setSubmitting(false);
+    if (res.success) {
+      setEditTarget(null);
+      router.refresh();
+    } else {
+      alert(res.error);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setSubmitting(true);
+
+    const res = await deleteClientBookingAction({
+      bookingId: deleteTarget.id,
+      clientId: deleteTarget.client?.id,
+      deleteClientAlso,
+    });
+
+    setSubmitting(false);
+    if (res.success) {
+      setDeleteTarget(null);
+      setDeleteClientAlso(false);
+      router.refresh();
+    } else {
+      alert(res.error);
+    }
+  };
 
   const crmTitleParts = t("crmReservations").split(" & ");
   const firstPart = crmTitleParts[0];
-  const secondPart = crmTitleParts.length > 1 ? (isAr ? "و " + crmTitleParts[1] : "& " + crmTitleParts[1]) : "";
+  const secondPart =
+    crmTitleParts.length > 1
+      ? isAr
+        ? "و " + crmTitleParts[1]
+        : "& " + crmTitleParts[1]
+      : "";
 
   return (
-    <div dir={isAr ? "rtl" : "ltr"} className="space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700 w-full pb-10 dark:text-white transition-colors">
-      
-      {/* HEADER CRM (Dark Mode) */}
+    <div
+      dir={isAr ? "rtl" : "ltr"}
+      className="space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700 w-full pb-10 dark:text-white transition-colors"
+    >
+      {/* HEADER CRM */}
       <div className="glass-promax dark:bg-slate-900 dark:border-slate-800 p-8 rounded-[2rem] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 transition-colors">
         <div className="flex items-center gap-5">
           <div className="p-4 bg-gradient-to-tr from-emerald-400 to-cyan-500 rounded-2xl shadow-lg shadow-cyan-500/20 text-white animate-float flex-shrink-0">
@@ -25,71 +160,141 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
           </div>
           <div className={isAr ? "text-right" : "text-left"}>
             <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tighter transition-colors">
-              {firstPart} <span className="text-royal-ocean dark:text-cyan-400">{secondPart}</span>
+              {firstPart}{" "}
+              <span className="text-royal-ocean dark:text-cyan-400">
+                {secondPart}
+              </span>
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 font-medium text-sm mt-1 transition-colors">{t("crmDesc")}</p>
+            <p className="text-slate-500 dark:text-slate-400 font-medium text-sm mt-1 transition-colors">
+              {t("crmDesc")}
+            </p>
           </div>
         </div>
-        
+
         <AddClientDialog />
       </div>
 
-      {/* LISTE DES RÉSERVATIONS (Dark Mode) */}
+      {/* LISTE DES RÉSERVATIONS */}
       <div className="glass-promax dark:bg-slate-900 dark:border-slate-800 rounded-[2rem] p-8 transition-colors">
         <div className="flex items-center justify-between mb-8 border-b border-slate-100 dark:border-slate-800 pb-4 transition-colors">
-          <h3 className="text-xl font-bold text-slate-800 dark:text-white transition-colors">{t("lastBookings")}</h3>
-          <Badge className="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border-none transition-colors">{bookings.length} {t("demands")}</Badge>
+          <h3 className="text-xl font-bold text-slate-800 dark:text-white transition-colors">
+            {t("lastBookings")}
+          </h3>
+          <Badge className="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border-none transition-colors">
+            {bookings.length} {t("demands")}
+          </Badge>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">
             <thead>
-              <tr className={`border-b border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-500 text-xs uppercase tracking-widest transition-colors ${isAr ? 'text-right' : 'text-left'}`}>
+              <tr
+                className={`border-b border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-500 text-xs uppercase tracking-widest transition-colors ${
+                  isAr ? "text-right" : "text-left"
+                }`}
+              >
                 <th className="pb-4 font-bold px-2">{t("thClient")}</th>
                 <th className="pb-4 font-bold px-2">{t("thPhone")}</th>
                 <th className="pb-4 font-bold px-2">{t("thTrip")}</th>
                 <th className="pb-4 font-bold px-2">{t("thDate")}</th>
-                <th className="pb-4 font-bold px-2 text-center w-32">{t("thFile")}</th>
+                <th className="pb-4 font-bold px-2 text-center w-56">
+                  {t("thFile")}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50 transition-colors">
               {bookings.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-400 dark:text-slate-500 font-medium">
+                  <td
+                    colSpan={5}
+                    className="py-12 text-center text-slate-400 dark:text-slate-500 font-medium"
+                  >
                     {t("noBookings")}
                   </td>
                 </tr>
               ) : (
                 bookings.map((booking) => (
-                  <tr key={booking.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors group">
-                    <td className={`py-4 px-2 ${isAr ? 'text-right' : 'text-left'}`}>
+                  <tr
+                    key={booking.id}
+                    className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors group"
+                  >
+                    <td
+                      className={`py-4 px-2 ${
+                        isAr ? "text-right" : "text-left"
+                      }`}
+                    >
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-cyan-100 dark:bg-cyan-900/30 text-cyan-600 dark:text-cyan-400 flex items-center justify-center font-bold flex-shrink-0 transition-colors">
-                          {booking.client?.firstName?.charAt(0)}{booking.client?.lastName?.charAt(0)}
+                          {booking.client?.firstName?.charAt(0)}
+                          {booking.client?.lastName?.charAt(0)}
                         </div>
                         <span className="font-extrabold text-slate-800 dark:text-slate-200 transition-colors">
                           {booking.client?.firstName} {booking.client?.lastName}
                         </span>
                       </div>
                     </td>
-                    <td className={`py-4 px-2 font-semibold text-slate-600 dark:text-slate-400 transition-colors ${isAr ? 'text-right' : 'text-left'}`} dir="ltr">
+                    <td
+                      className={`py-4 px-2 font-semibold text-slate-600 dark:text-slate-400 transition-colors ${
+                        isAr ? "text-right" : "text-left"
+                      }`}
+                      dir="ltr"
+                    >
                       {booking.client?.phone}
                     </td>
-                    <td className={`py-4 px-2 ${isAr ? 'text-right' : 'text-left'}`}>
+                    <td
+                      className={`py-4 px-2 ${
+                        isAr ? "text-right" : "text-left"
+                      }`}
+                    >
                       <div className="flex items-center gap-2">
-                        <PlaneTakeoff className={`w-4 h-4 text-orange-400 flex-shrink-0 ${isAr ? 'ml-2' : 'mr-2'}`} />
-                        <span className="font-bold text-slate-700 dark:text-slate-300 truncate max-w-[200px] transition-colors">{booking.offer?.title}</span>
+                        <PlaneTakeoff
+                          className={`w-4 h-4 text-orange-400 flex-shrink-0 ${
+                            isAr ? "ml-2" : "mr-2"
+                          }`}
+                        />
+                        <span className="font-bold text-slate-700 dark:text-slate-300 truncate max-w-[200px] transition-colors">
+                          {booking.offer?.title}
+                        </span>
                       </div>
                     </td>
-                    <td className={`py-4 px-2 font-medium text-slate-500 dark:text-slate-400 transition-colors ${isAr ? 'text-right' : 'text-left'}`} dir="ltr">
-                      {new Date(booking.createdAt).toLocaleDateString('fr-FR')}
+                    <td
+                      className={`py-4 px-2 font-medium text-slate-500 dark:text-slate-400 transition-colors ${
+                        isAr ? "text-right" : "text-left"
+                      }`}
+                      dir="ltr"
+                    >
+                      {new Date(booking.createdAt).toLocaleDateString("fr-FR")}
                     </td>
                     <td className="py-4 px-2 text-center">
-                      <Link href={`/dashboard/clients/${booking.id}`}>
-                        <button className="px-5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold rounded-xl hover:border-cyan-500 dark:hover:border-cyan-500 hover:text-cyan-600 dark:hover:text-cyan-400 shadow-sm transition-all inline-flex items-center justify-center gap-2">
-                          <Eye className="w-4 h-4" /> <span>{t("openFile")}</span>
+                      <div className="inline-flex items-center justify-center gap-1.5">
+                        <Link href={`/dashboard/clients/${booking.id}`}>
+                          <button className="px-3.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl hover:border-cyan-500 dark:hover:border-cyan-500 hover:text-cyan-600 dark:hover:text-cyan-400 shadow-sm transition-all inline-flex items-center justify-center gap-1.5">
+                            <Eye className="w-4 h-4" />
+                            <span>{t("openFile")}</span>
+                          </button>
+                        </Link>
+
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(booking)}
+                          title={lbl.edit}
+                          className="p-2 bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-400 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-500/25 transition-all"
+                        >
+                          <Pencil className="w-4 h-4" />
                         </button>
-                      </Link>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteClientAlso(false);
+                            setDeleteTarget(booking);
+                          }}
+                          title={lbl.del}
+                          className="p-2 bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-500/25 transition-all"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -98,6 +303,232 @@ export default function ClientsClient({ bookings }: { bookings: any[] }) {
           </table>
         </div>
       </div>
+
+      {/* MODAL MODIFIER CLIENT */}
+      {editTarget && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2rem] p-6 md:p-7 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl space-y-5">
+            <div className="flex justify-between items-center">
+              <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                {lbl.editTitle}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditTarget(null)}
+                className="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
+                    {lbl.firstName}
+                  </label>
+                  <input
+                    required
+                    value={form.firstName}
+                    onChange={(e) =>
+                      setForm({ ...form, firstName: e.target.value })
+                    }
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
+                    {lbl.lastName}
+                  </label>
+                  <input
+                    required
+                    value={form.lastName}
+                    onChange={(e) =>
+                      setForm({ ...form, lastName: e.target.value })
+                    }
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
+                    {lbl.phone}
+                  </label>
+                  <input
+                    required
+                    value={form.phone}
+                    onChange={(e) =>
+                      setForm({ ...form, phone: e.target.value })
+                    }
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
+                    {lbl.email}
+                  </label>
+                  <input
+                    type="email"
+                    value={form.email}
+                    onChange={(e) =>
+                      setForm({ ...form, email: e.target.value })
+                    }
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
+                    {lbl.passport}
+                  </label>
+                  <input
+                    value={form.passport}
+                    onChange={(e) =>
+                      setForm({ ...form, passport: e.target.value })
+                    }
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
+                    {lbl.nationality}
+                  </label>
+                  <input
+                    value={form.nationality}
+                    onChange={(e) =>
+                      setForm({ ...form, nationality: e.target.value })
+                    }
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
+                    {lbl.source}
+                  </label>
+                  <input
+                    value={form.source}
+                    onChange={(e) =>
+                      setForm({ ...form, source: e.target.value })
+                    }
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
+                    {lbl.status}
+                  </label>
+                  <select
+                    value={form.bookingStatus}
+                    onChange={(e) =>
+                      setForm({ ...form, bookingStatus: e.target.value })
+                    }
+                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
+                  >
+                    <option value="EN_ATTENTE">EN_ATTENTE</option>
+                    <option value="CONFIRME">CONFIRME</option>
+                    <option value="PAYE">PAYE</option>
+                    <option value="ANNULE">ANNULE</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
+                  {lbl.notes}
+                </label>
+                <textarea
+                  rows={2}
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-medium text-sm"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditTarget(null)}
+                  className="flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm"
+                >
+                  {lbl.cancel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2"
+                >
+                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {submitting ? lbl.saving : lbl.save}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL SUPPRIMER CLIENT / RÉSERVATION */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-rose-500/30 rounded-[2rem] p-6 w-full max-w-md shadow-2xl space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="p-3 rounded-2xl bg-rose-500/15 text-rose-500">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                  {lbl.deleteTitle}
+                </h3>
+                <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                  {deleteTarget.client?.firstName}{" "}
+                  {deleteTarget.client?.lastName} — {deleteTarget.offer?.title}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+              {lbl.deleteDesc}
+            </p>
+
+            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={deleteClientAlso}
+                onChange={(e) => setDeleteClientAlso(e.target.checked)}
+                className="mt-1 w-4 h-4 accent-rose-600"
+              />
+              <span className="text-xs font-bold text-rose-700 dark:text-rose-300">
+                {lbl.deleteClientCheck}
+              </span>
+            </label>
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm"
+              >
+                {lbl.cancel}
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleConfirmDelete}
+                className="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm flex items-center justify-center gap-2"
+              >
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                {submitting ? lbl.deleting : lbl.del}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
