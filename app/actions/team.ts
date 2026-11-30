@@ -4,12 +4,9 @@ import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
-import {
-  isAdminRole,
-  extractEncryptedPassword,
-  packPermissionsWithPassword,
-} from "@/lib/modules-registry";
+import { isAdminRole, extractCleanPermissions } from "@/lib/modules-registry";
 import { encryptOwnerSecret } from "@/lib/owner-auth";
+import { upsertUserMeta, deleteUserMeta } from "@/lib/user-meta";
 import { logActivity } from "@/lib/audit-log";
 
 async function requireAgencyAdmin() {
@@ -33,6 +30,7 @@ export async function createEmployeeAction(data: {
     const cleanName = data.name.trim();
     const cleanEmail = data.email.trim().toLowerCase();
     const cleanPassword = data.password.trim();
+    const cleanPermissions = extractCleanPermissions(data.permissions);
 
     if (!cleanName || !cleanEmail || cleanPassword.length < 4) {
       return {
@@ -54,23 +52,29 @@ export async function createEmployeeAction(data: {
     const hashedPassword = await bcrypt.hash(cleanPassword, 10);
     const encPwd = encryptOwnerSecret(cleanPassword);
 
-    await prisma.user.create({
+    const createdUser = await prisma.user.create({
       data: {
         name: cleanName,
         email: cleanEmail,
         password: hashedPassword,
         role: "EMPLOYEE",
-        permissions: packPermissionsWithPassword(data.permissions, encPwd),
-        isActive: true,
         agencyId,
       },
     });
+
+    await upsertUserMeta(agencyId, createdUser.id, () => ({
+      permissions: cleanPermissions,
+      isActive: true,
+      encryptedPassword: encPwd,
+      lastSeenAt: null,
+      lastLoginAt: null,
+    }));
 
     await logActivity({
       action: "CREATE",
       module: "Équipe",
       targetLabel: `Nouvel employé : ${cleanName}`,
-      details: `Identifiant : ${cleanEmail} • ${data.permissions.length} droit(s) accordé(s)`,
+      details: `Identifiant : ${cleanEmail} • ${cleanPermissions.length} droit(s) accordé(s)`,
       link: "/dashboard/equipe",
     });
 
@@ -94,27 +98,31 @@ export async function updateEmployeeAction(data: {
     const employee = await prisma.user.findFirst({
       where: { id: data.employeeId, agencyId },
     });
-    if (!employee || isAdminRole(employee.role)) {
+    if (!employee || isAdminRole(String(employee.role))) {
       return { success: false, error: "Employé introuvable." };
     }
 
-    const existingEncPwd = extractEncryptedPassword(employee.permissions);
+    const cleanPermissions = extractCleanPermissions(data.permissions);
 
     await prisma.user.update({
       where: { id: employee.id },
       data: {
         name: data.name.trim() || employee.name,
         email: data.email.trim().toLowerCase() || employee.email,
-        permissions: packPermissionsWithPassword(data.permissions, existingEncPwd),
-        isActive: data.isActive,
       },
     });
+
+    await upsertUserMeta(agencyId, employee.id, (current) => ({
+      ...current,
+      permissions: cleanPermissions,
+      isActive: data.isActive,
+    }));
 
     await logActivity({
       action: "UPDATE",
       module: "Équipe",
       targetLabel: `Modification employé : ${data.name.trim() || employee.name}`,
-      details: `Statut : ${data.isActive ? "Actif" : "Désactivé"} • ${data.permissions.length} droit(s)`,
+      details: `Statut : ${data.isActive ? "Actif" : "Désactivé"} • ${cleanPermissions.length} droit(s)`,
       link: "/dashboard/equipe",
     });
 
@@ -146,27 +154,22 @@ export async function resetEmployeePasswordAction(
     const employee = await prisma.user.findFirst({
       where: { id: employeeId, agencyId },
     });
-    if (!employee || isAdminRole(employee.role)) {
+    if (!employee || isAdminRole(String(employee.role))) {
       return { success: false, error: "Employé introuvable." };
     }
 
     const hashedPassword = await bcrypt.hash(cleanPwd, 10);
     const encPwd = encryptOwnerSecret(cleanPwd);
-    let currentPerms: string[] = [];
-    try {
-      const parsed = JSON.parse(employee.permissions || "[]");
-      if (Array.isArray(parsed)) currentPerms = parsed;
-    } catch {
-      currentPerms = [];
-    }
 
     await prisma.user.update({
       where: { id: employee.id },
-      data: {
-        password: hashedPassword,
-        permissions: packPermissionsWithPassword(currentPerms, encPwd),
-      },
+      data: { password: hashedPassword },
     });
+
+    await upsertUserMeta(agencyId, employee.id, (current) => ({
+      ...current,
+      encryptedPassword: encPwd,
+    }));
 
     await logActivity({
       action: "UPDATE",
@@ -193,10 +196,11 @@ export async function deleteEmployeeAction(employeeId: string) {
     const employee = await prisma.user.findFirst({
       where: { id: employeeId, agencyId },
     });
-    if (!employee || isAdminRole(employee.role)) {
+    if (!employee || isAdminRole(String(employee.role))) {
       return { success: false, error: "Impossible de supprimer ce compte." };
     }
 
+    await deleteUserMeta(agencyId, employee.id);
     await prisma.user.delete({ where: { id: employee.id } });
 
     await logActivity({
@@ -220,12 +224,16 @@ export async function deleteEmployeeAction(employeeId: string) {
 export async function pingPresenceAction() {
   try {
     const session = await auth();
-    const userId = (session?.user as any)?.id;
-    if (!userId) return;
-    await prisma.user.update({
-      where: { id: userId },
-      data: { lastSeenAt: new Date() },
-    });
+    const user = session?.user as any;
+    const userId = user?.id as string | undefined;
+    const agencyId = user?.agencyId as string | undefined;
+    if (!userId || !agencyId) return;
+
+    const nowIso = new Date().toISOString();
+    await upsertUserMeta(agencyId, userId, (current) => ({
+      ...current,
+      lastSeenAt: nowIso,
+    }));
   } catch {
     // Non bloquant
   }

@@ -3,12 +3,9 @@ export const instant = false;
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
-import {
-  isAdminRole,
-  extractCleanPermissions,
-  extractEncryptedPassword,
-} from "@/lib/modules-registry";
+import { isAdminRole } from "@/lib/modules-registry";
 import { decryptOwnerSecret } from "@/lib/owner-auth";
+import { getAgencyUsersMetaMap } from "@/lib/user-meta";
 import { parseAuditNotification } from "@/lib/audit-log";
 import { TeamClient } from "./team-client";
 
@@ -20,11 +17,12 @@ export default async function EquipePage() {
     redirect("/dashboard");
   }
 
-  const [members, rawLogs] = await Promise.all([
+  const [members, metaMap, rawLogs] = await Promise.all([
     prisma.user.findMany({
       where: { agencyId: user.agencyId },
       orderBy: { createdAt: "asc" },
     }),
+    getAgencyUsersMetaMap(user.agencyId),
     prisma.notification.findMany({
       where: { agencyId: user.agencyId, type: "AUDIT_LOG" },
       orderBy: { createdAt: "desc" },
@@ -35,13 +33,11 @@ export default async function EquipePage() {
   const now = Date.now();
 
   const formattedMembers = members.map((m) => {
-    const perms = extractCleanPermissions(m.permissions);
-    const encPwd = extractEncryptedPassword(m.permissions);
-    const visiblePassword = isAdminRole(m.role)
-      ? ""
-      : decryptOwnerSecret(encPwd);
-    const isOnline = m.lastSeenAt
-      ? now - new Date(m.lastSeenAt).getTime() < 2 * 60 * 1000
+    const isAdmin = isAdminRole(String(m.role));
+    const meta = metaMap[m.id];
+    const lastSeenAt = meta?.lastSeenAt || null;
+    const isOnline = lastSeenAt
+      ? now - new Date(lastSeenAt).getTime() < 2 * 60 * 1000
       : false;
 
     return {
@@ -49,13 +45,15 @@ export default async function EquipePage() {
       name: m.name,
       email: m.email,
       role: m.role,
-      isAdmin: isAdminRole(m.role),
-      permissions: perms,
-      visiblePassword,
-      isActive: m.isActive,
+      isAdmin,
+      permissions: isAdmin ? ["*"] : meta?.permissions || [],
+      visiblePassword: isAdmin
+        ? ""
+        : decryptOwnerSecret(meta?.encryptedPassword),
+      isActive: meta ? meta.isActive : true,
       isOnline,
-      lastSeenAt: m.lastSeenAt ? m.lastSeenAt.toISOString() : null,
-      lastLoginAt: m.lastLoginAt ? m.lastLoginAt.toISOString() : null,
+      lastSeenAt,
+      lastLoginAt: meta?.lastLoginAt || null,
     };
   });
 

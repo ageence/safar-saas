@@ -3,7 +3,8 @@ import Credentials from "next-auth/providers/credentials";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { evaluateAgencyLicense } from "@/lib/agency-license-meta";
-import { extractCleanPermissions } from "@/lib/modules-registry";
+import { isAdminRole } from "@/lib/modules-registry";
+import { getUserMeta, upsertUserMeta } from "@/lib/user-meta";
 import { logActivity } from "@/lib/audit-log";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
@@ -40,7 +41,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           if (!user) return null;
 
-          if (user.isActive === false) {
+          const meta = user.agencyId
+            ? await getUserMeta(user.agencyId, user.id)
+            : null;
+
+          if (meta && meta.isActive === false) {
             return { id: "ERR_DISABLED", email: "ERR_DISABLED" } as any;
           }
 
@@ -57,7 +62,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           if (!isValid) return null;
 
           // Contrôle automatique de l'abonnement (suspension / expiration)
-          if (user.role !== "SUPER_ADMIN" && user.agency) {
+          if (String(user.role) !== "SUPER_ADMIN" && user.agency) {
             const license = evaluateAgencyLicense(user.agency);
             if (license.isSuspended) {
               return { id: "ERR_SUSPENDED", email: "ERR_SUSPENDED" } as any;
@@ -67,17 +72,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             }
           }
 
-          const now = new Date();
-          try {
-            await prisma.user.update({
-              where: { id: user.id },
-              data: { lastLoginAt: now, lastSeenAt: now },
-            });
-          } catch {
-            // non bloquant
-          }
-
+          const nowIso = new Date().toISOString();
           if (user.agencyId) {
+            try {
+              await upsertUserMeta(user.agencyId, user.id, (current) => ({
+                ...current,
+                lastLoginAt: nowIso,
+                lastSeenAt: nowIso,
+              }));
+            } catch {
+              // non bloquant
+            }
+
             await logActivity({
               action: "LOGIN",
               module: "Connexion",
@@ -94,7 +100,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             });
           }
 
-          const cleanPerms = extractCleanPermissions(user.permissions);
+          const resolvedPerms = isAdminRole(String(user.role))
+            ? ["*"]
+            : meta?.permissions || [];
 
           return {
             id: user.id,
@@ -102,7 +110,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             email: user.email,
             role: user.role,
             agencyId: user.agencyId,
-            permissions: cleanPerms,
+            permissions: resolvedPerms,
           } as any;
         } catch (err) {
           console.error("Login authorize error:", err);
