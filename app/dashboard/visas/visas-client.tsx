@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
 import {
@@ -14,6 +14,9 @@ import {
   X,
   Loader2,
   AlertTriangle,
+  Search,
+  ArrowUpDown,
+  RotateCcw,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
@@ -44,6 +47,21 @@ export default function VisasClient({
   const isEn = currentLang === "en";
 
   const lbl = {
+    searchPlaceholder: isAr
+      ? "ابحث بالزبون، الهاتف، البلد، نوع التأشيرة أو الملاحظات..."
+      : isEn
+      ? "Search by client, phone, country, visa type or notes..."
+      : "Rechercher par client, téléphone, pays, type de visa ou remarques...",
+    allStatuses: isAr ? "كل الحالات" : isEn ? "All statuses" : "Tous les statuts",
+    sortNewest: isAr ? "الأحدث أولاً" : isEn ? "Newest first" : "Plus récents",
+    sortRdvSoon: isAr ? "أقرب موعد" : isEn ? "Nearest appointment" : "RDV le plus proche",
+    sortCountry: isAr ? "البلد (أ - ي)" : isEn ? "Country (A → Z)" : "Pays (A → Z)",
+    reset: isAr ? "إعادة ضبط" : isEn ? "Reset" : "Réinitialiser",
+    noResults: isAr
+      ? "لا توجد ملفات مطابقة للبحث."
+      : isEn
+      ? "No matching visa files found."
+      : "Aucun dossier visa ne correspond à votre recherche.",
     edit: isAr ? "تعديل" : isEn ? "Edit" : "Modifier",
     del: isAr ? "حذف" : isEn ? "Delete" : "Supprimer",
     editTitle: isAr
@@ -57,11 +75,19 @@ export default function VisasClient({
     status: isAr ? "الحالة" : isEn ? "Status" : "Statut",
     rdvDate: isAr ? "تاريخ الموعد" : isEn ? "Appointment Date" : "Date du rendez-vous",
     rdvLink: isAr ? "رابط الموعد" : isEn ? "Appointment Link" : "Lien du rendez-vous",
-    notes: isAr ? "ملاحظات / وثائق ناقصة" : isEn ? "Notes / Missing Docs" : "Remarques / Documents manquants",
+    notes: isAr
+      ? "ملاحظات / وثائق ناقصة"
+      : isEn
+      ? "Notes / Missing Docs"
+      : "Remarques / Documents manquants",
     save: isAr ? "حفظ التعديلات" : isEn ? "Save Changes" : "Enregistrer",
     saving: isAr ? "جاري الحفظ..." : isEn ? "Saving..." : "Enregistrement...",
     cancel: isAr ? "إلغاء" : isEn ? "Cancel" : "Annuler",
-    deleteTitle: isAr ? "حذف ملف التأشيرة" : isEn ? "Delete Visa File" : "Supprimer le dossier Visa",
+    deleteTitle: isAr
+      ? "حذف ملف التأشيرة"
+      : isEn
+      ? "Delete Visa File"
+      : "Supprimer le dossier Visa",
     deleteDesc: isAr
       ? "هل أنت متأكد من حذف هذا الملف نهائياً؟ سيتم حذف المدفوعات والوثائق المرتبطة به."
       : isEn
@@ -69,6 +95,54 @@ export default function VisasClient({
       : "Voulez-vous vraiment supprimer définitivement ce dossier Visa (ainsi que ses documents et paiements liés) ?",
     deleting: isAr ? "جاري الحذف..." : isEn ? "Deleting..." : "Suppression...",
   };
+
+  // Recherche, filtre & tri
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState<"NEWEST" | "RDV_SOON" | "COUNTRY_ASC">("NEWEST");
+
+  const filteredVisas = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    const list = visas.filter((v) => {
+      if (statusFilter !== "ALL") {
+        const s = v.status || "";
+        if (statusFilter === "EN_ATTENTE" && s !== "EN_ATTENTE" && s !== "DOC_MANQUANTS") return false;
+        if (statusFilter === "RNDV_PRIS" && s !== "RNDV_PRIS" && s !== "EN_ATTENTE_RDV") return false;
+        if (statusFilter === "EN_COURS" && s !== "EN_COURS" && s !== "DEPOT_FAIT") return false;
+        if (statusFilter === "APPROUVE" && s !== "APPROUVE") return false;
+        if (statusFilter === "REFUSE" && s !== "REFUSE") return false;
+      }
+      if (!q) return true;
+      const clientName = `${v.client?.firstName || ""} ${v.client?.lastName || ""} ${v.client?.lastName || ""} ${v.client?.firstName || ""}`.toLowerCase();
+      const phone = (v.client?.phone || "").toLowerCase();
+      const country = (v.country || "").toLowerCase();
+      const type = (v.type || "").toLowerCase();
+      const notes = (v.notes || "").toLowerCase();
+      return (
+        clientName.includes(q) ||
+        phone.includes(q) ||
+        country.includes(q) ||
+        type.includes(q) ||
+        notes.includes(q)
+      );
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "RDV_SOON") {
+        const ta = a.appointmentDate ? new Date(a.appointmentDate).getTime() : Number.MAX_SAFE_INTEGER;
+        const tb = b.appointmentDate ? new Date(b.appointmentDate).getTime() : Number.MAX_SAFE_INTEGER;
+        return ta - tb;
+      }
+      if (sortBy === "COUNTRY_ASC") {
+        return (a.country || "").localeCompare(b.country || "");
+      }
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }, [visas, searchQuery, statusFilter, sortBy]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" || statusFilter !== "ALL" || sortBy !== "NEWEST";
 
   const [editTarget, setEditTarget] = useState<any | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
@@ -211,8 +285,79 @@ export default function VisasClient({
         </div>
       </div>
 
+      {/* BARRE DE RECHERCHE, FILTRE & TRI */}
+      <div className="glass-promax dark:bg-slate-900 dark:border-slate-800 p-4 md:p-5 rounded-3xl flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-3.5" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={lbl.searchPlaceholder}
+            className="w-full ps-10 pe-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute end-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 outline-none focus:border-indigo-500"
+          >
+            <option value="ALL">{lbl.allStatuses}</option>
+            <option value="EN_ATTENTE">{t("waitingDocs")}</option>
+            <option value="RNDV_PRIS">{t("appointmentBooked")}</option>
+            <option value="EN_COURS">{t("processing")}</option>
+            <option value="APPROUVE">{t("visaApproved")}</option>
+            <option value="REFUSE">{t("visaRefused")}</option>
+          </select>
+
+          <div className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <ArrowUpDown className="w-3.5 h-3.5 text-amber-500" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="bg-transparent text-xs font-black text-slate-700 dark:text-slate-200 outline-none"
+            >
+              <option value="NEWEST">{lbl.sortNewest}</option>
+              <option value="RDV_SOON">{lbl.sortRdvSoon}</option>
+              <option value="COUNTRY_ASC">{lbl.sortCountry}</option>
+            </select>
+          </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setStatusFilter("ALL");
+                setSortBy("NEWEST");
+              }}
+              className="px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-black inline-flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> {lbl.reset}
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* TABLEAU DES VISAS */}
       <div className="glass-promax dark:bg-slate-900 dark:border-slate-800 rounded-[2rem] p-8 overflow-x-auto transition-colors">
+        <div className="flex justify-end mb-4">
+          <Badge className="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border-none">
+            {filteredVisas.length} / {visas.length}
+          </Badge>
+        </div>
+
         <table className="w-full border-collapse">
           <thead>
             <tr
@@ -231,17 +376,17 @@ export default function VisasClient({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50 transition-colors">
-            {visas.length === 0 ? (
+            {filteredVisas.length === 0 ? (
               <tr>
                 <td
                   colSpan={6}
                   className="h-32 text-center text-slate-400 dark:text-slate-500 font-medium"
                 >
-                  {t("noVisas")}
+                  {visas.length === 0 ? t("noVisas") : lbl.noResults}
                 </td>
               </tr>
             ) : (
-              visas.map((visa) => (
+              filteredVisas.map((visa) => (
                 <tr
                   key={visa.id}
                   className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 border-b border-slate-50 dark:border-slate-800/50 transition-colors group"
@@ -408,9 +553,7 @@ export default function VisasClient({
                     type="number"
                     min={0}
                     value={form.price}
-                    onChange={(e) =>
-                      setForm({ ...form, price: Number(e.target.value) })
-                    }
+                    onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -424,9 +567,7 @@ export default function VisasClient({
                   <input
                     type="date"
                     value={form.appointmentDate}
-                    onChange={(e) =>
-                      setForm({ ...form, appointmentDate: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, appointmentDate: e.target.value })}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -436,9 +577,7 @@ export default function VisasClient({
                   </label>
                   <input
                     value={form.appointmentLink}
-                    onChange={(e) =>
-                      setForm({ ...form, appointmentLink: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, appointmentLink: e.target.value })}
                     placeholder="https://..."
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
