@@ -10,6 +10,7 @@ import {
   serializeB2bOrderMeta,
   type B2bOrderMeta,
 } from "@/lib/b2b-contract";
+import { logActivity } from "@/lib/audit-log";
 
 export async function createB2bListingAction(data: {
   title: string;
@@ -57,6 +58,14 @@ export async function createB2bListingAction(data: {
         status: "DISPONIBLE",
         sellerAgencyId: agencyId,
       },
+    });
+
+    await logActivity({
+      action: "CREATE",
+      module: "B2B",
+      targetLabel: `Publication B2B : ${data.title.trim()}`,
+      details: `${formattedDestination} • ${totalSeats} places • Net : ${new Intl.NumberFormat("fr-DZ").format(netPrice)} DA`,
+      link: "/dashboard/marketplace",
     });
 
     revalidatePath("/dashboard/marketplace");
@@ -133,6 +142,14 @@ export async function updateB2bListingAction(data: {
       },
     });
 
+    await logActivity({
+      action: "UPDATE",
+      module: "B2B",
+      targetLabel: `Offre B2B modifiée : ${data.title.trim()}`,
+      details: `Statut : ${nextStatus} • Places libres : ${nextAvailable}/${nextTotalSeats}`,
+      link: "/dashboard/marketplace",
+    });
+
     revalidatePath("/dashboard/marketplace");
     return { success: true };
   } catch (error) {
@@ -157,7 +174,6 @@ export async function deleteB2bListingAction(listingId: string) {
       return { success: false, error: "Offre introuvable ou accès refusé." };
     }
 
-    // Protection légale : ne jamais détruire une offre liée à un contrat confirmé
     const confirmedCount = await prisma.b2bOrder.count({
       where: { listingId: existing.id, status: "CONFIRME" },
     });
@@ -169,6 +185,14 @@ export async function deleteB2bListingAction(listingId: string) {
     }
 
     await prisma.b2bListing.delete({ where: { id: existing.id } });
+
+    await logActivity({
+      action: "DELETE",
+      module: "B2B",
+      targetLabel: `Offre B2B supprimée : ${existing.title}`,
+      link: "/dashboard/marketplace",
+    });
+
     revalidatePath("/dashboard/marketplace");
     return { success: true };
   } catch (error) {
@@ -242,7 +266,6 @@ export async function bookB2bSeatsAction(data: {
       paymentUpdatedAt: "",
     };
 
-    // Création en EN_ATTENTE + Notification immédiate à l'agence vendeuse
     await prisma.$transaction([
       prisma.b2bOrder.create({
         data: {
@@ -266,6 +289,14 @@ export async function bookB2bSeatsAction(data: {
         },
       }),
     ]);
+
+    await logActivity({
+      action: "CREATE",
+      module: "B2B",
+      targetLabel: `Demande B2B envoyée : ${listing.title}`,
+      details: `${seatsCount} place(s) • Total Net : ${new Intl.NumberFormat("fr-DZ").format(totalAmount)} DA`,
+      link: "/dashboard/marketplace",
+    });
 
     revalidatePath("/dashboard/marketplace");
     return { success: true };
@@ -322,7 +353,6 @@ export async function respondB2bOrderAction(data: {
         sellerNote: data.reasonOrNote?.trim() || "",
       };
 
-      // Transaction atomique pour éviter tout surbooking
       const txResult = await prisma.$transaction(async (tx) => {
         const updatedListing = await tx.b2bListing.updateMany({
           where: {
@@ -378,11 +408,18 @@ export async function respondB2bOrderAction(data: {
         };
       }
 
+      await logActivity({
+        action: "APPROVE",
+        module: "B2B",
+        targetLabel: `Contrat B2B accepté (${codes.contractNumber})`,
+        details: `${order.buyerAgency?.name || "Agence"} • ${order.seatsCount} place(s) sur ${order.listing.title}`,
+        link: "/dashboard/marketplace",
+      });
+
       revalidatePath("/dashboard/marketplace");
       return { success: true };
     }
 
-    // REFUS avec motif
     const reason = data.reasonOrNote?.trim() || "Places non disponibles.";
     const rejectedMeta: B2bOrderMeta = {
       ...currentMeta,
@@ -408,6 +445,14 @@ export async function respondB2bOrderAction(data: {
         },
       }),
     ]);
+
+    await logActivity({
+      action: "REJECT",
+      module: "B2B",
+      targetLabel: `Demande B2B refusée : ${order.listing.title}`,
+      details: `${order.buyerAgency?.name || "Agence"} • Motif : ${reason}`,
+      link: "/dashboard/marketplace",
+    });
 
     revalidatePath("/dashboard/marketplace");
     return { success: true };
@@ -456,6 +501,14 @@ export async function cancelPendingB2bOrderAction(orderId: string) {
         },
       }),
     ]);
+
+    await logActivity({
+      action: "DELETE",
+      module: "B2B",
+      targetLabel: `Demande B2B annulée : ${order.listing.title}`,
+      details: `${order.seatsCount} place(s)`,
+      link: "/dashboard/marketplace",
+    });
 
     revalidatePath("/dashboard/marketplace");
     return { success: true };
@@ -528,6 +581,14 @@ export async function updateB2bOrderPaymentAction(data: {
         },
       }),
     ]);
+
+    await logActivity({
+      action: "PAYMENT",
+      module: "B2B",
+      targetLabel: `Paiement contrat ${currentMeta.contractNumber || "B2B"} (${paymentStatus})`,
+      details: `${new Intl.NumberFormat("fr-DZ").format(paidAmount)} DA via ${data.paymentMethod.trim() || "Virement"}`,
+      link: "/dashboard/marketplace",
+    });
 
     revalidatePath("/dashboard/marketplace");
     return { success: true };

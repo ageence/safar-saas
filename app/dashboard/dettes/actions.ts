@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/audit-log";
 
 export async function updateDebtAction(data: {
   debtId: string;
@@ -25,7 +26,10 @@ export async function updateDebtAction(data: {
     const paidAmount = Math.max(0, Number(data.paidAmount) || 0);
 
     if (!partyName || !label || totalAmount <= 0) {
-      return { success: false, error: "Nom, motif et montant total (> 0) obligatoires." };
+      return {
+        success: false,
+        error: "Nom, motif et montant total (> 0) obligatoires.",
+      };
     }
 
     const status =
@@ -49,13 +53,24 @@ export async function updateDebtAction(data: {
       },
     });
 
+    await logActivity({
+      action: "UPDATE",
+      module: "Dettes",
+      targetLabel: `Modification dette : ${partyName} (${label})`,
+      details: `Total : ${new Intl.NumberFormat("fr-DZ").format(totalAmount)} DA • Payé : ${new Intl.NumberFormat("fr-DZ").format(paidAmount)} DA • Statut : ${status}`,
+      link: "/dashboard/dettes",
+    });
+
     revalidatePath("/dashboard/dettes");
     revalidatePath("/dashboard/finances");
     revalidatePath("/dashboard");
     return { success: true };
   } catch (err: any) {
     console.error("updateDebtAction error:", err);
-    return { success: false, error: err?.message || "Erreur lors de la modification." };
+    return {
+      success: false,
+      error: err?.message || "Erreur lors de la modification.",
+    };
   }
 }
 
@@ -65,9 +80,24 @@ export async function deleteDebtAction(debtId: string) {
     const agencyId = session?.user?.agencyId;
     if (!agencyId) return { success: false, error: "Non autorisé" };
 
+    const existing = await prisma.debt.findFirst({
+      where: { id: debtId, agencyId },
+      select: { id: true, partyName: true, label: true, totalAmount: true },
+    });
+
     await prisma.debt.deleteMany({
       where: { id: debtId, agencyId },
     });
+
+    if (existing) {
+      await logActivity({
+        action: "DELETE",
+        module: "Dettes",
+        targetLabel: `Suppression dette : ${existing.partyName}`,
+        details: `${existing.label} (${new Intl.NumberFormat("fr-DZ").format(existing.totalAmount)} DA)`,
+        link: "/dashboard/dettes",
+      });
+    }
 
     revalidatePath("/dashboard/dettes");
     revalidatePath("/dashboard/finances");
@@ -75,6 +105,9 @@ export async function deleteDebtAction(debtId: string) {
     return { success: true };
   } catch (err: any) {
     console.error("deleteDebtAction error:", err);
-    return { success: false, error: err?.message || "Erreur lors de la suppression." };
+    return {
+      success: false,
+      error: err?.message || "Erreur lors de la suppression.",
+    };
   }
 }

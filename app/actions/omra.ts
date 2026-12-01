@@ -2,6 +2,7 @@
 
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/audit-log";
 
 export async function createOmraProgram(
   agencyId: string,
@@ -35,6 +36,15 @@ export async function createOmraProgram(
           : undefined,
       },
     });
+
+    await logActivity({
+      action: "CREATE",
+      module: "Omra",
+      targetLabel: `Nouveau programme Omra : ${program.title}`,
+      details: `Tarif : ${new Intl.NumberFormat("fr-DZ").format(program.price)} DA • Départ : ${data.departureDate}`,
+      link: `/dashboard/omra/${program.id}`,
+    });
+
     revalidatePath("/dashboard/omra");
     return { success: true, programId: program.id };
   } catch (error) {
@@ -61,6 +71,15 @@ export async function addGuideToProgram(
         programId,
       },
     });
+
+    await logActivity({
+      action: "CREATE",
+      module: "Omra",
+      targetLabel: `Guide / Mourafiq ajouté : ${data.name}`,
+      details: data.isPrincipal ? "Chef de groupe" : "Accompagnateur",
+      link: `/dashboard/omra/${programId}`,
+    });
+
     revalidatePath(`/dashboard/omra/${programId}`);
     return { success: true };
   } catch (error) {
@@ -68,7 +87,11 @@ export async function addGuideToProgram(
   }
 }
 
-export async function setPrincipalGuide(programId: string, guideId: string, isPrincipal: boolean) {
+export async function setPrincipalGuide(
+  programId: string,
+  guideId: string,
+  isPrincipal: boolean
+) {
   try {
     if (isPrincipal) {
       await prisma.omraGuide.updateMany({
@@ -76,10 +99,19 @@ export async function setPrincipalGuide(programId: string, guideId: string, isPr
         data: { isPrincipal: false },
       });
     }
-    await prisma.omraGuide.update({
+    const updated = await prisma.omraGuide.update({
       where: { id: guideId },
       data: { isPrincipal },
     });
+
+    await logActivity({
+      action: "UPDATE",
+      module: "Omra",
+      targetLabel: `Rôle guide mis à jour : ${updated.name}`,
+      details: isPrincipal ? "Défini comme guide principal" : "Retiré de principal",
+      link: `/dashboard/omra/${programId}`,
+    });
+
     revalidatePath(`/dashboard/omra/${programId}`);
     return { success: true };
   } catch (error) {
@@ -89,7 +121,19 @@ export async function setPrincipalGuide(programId: string, guideId: string, isPr
 
 export async function deleteGuideFromProgram(programId: string, guideId: string) {
   try {
+    const guide = await prisma.omraGuide.findUnique({
+      where: { id: guideId },
+      select: { name: true },
+    });
     await prisma.omraGuide.delete({ where: { id: guideId } });
+
+    await logActivity({
+      action: "DELETE",
+      module: "Omra",
+      targetLabel: `Guide supprimé : ${guide?.name || guideId}`,
+      link: `/dashboard/omra/${programId}`,
+    });
+
     revalidatePath(`/dashboard/omra/${programId}`);
     return { success: true };
   } catch (error) {
@@ -103,7 +147,13 @@ export async function addRoomToProgram(
 ) {
   try {
     const capacity =
-      data.type === "SINGLE" ? 1 : data.type === "DOUBLE" ? 2 : data.type === "TRIPLE" ? 3 : 4;
+      data.type === "SINGLE"
+        ? 1
+        : data.type === "DOUBLE"
+        ? 2
+        : data.type === "TRIPLE"
+        ? 3
+        : 4;
 
     await prisma.room.create({
       data: {
@@ -115,6 +165,15 @@ export async function addRoomToProgram(
         programId,
       },
     });
+
+    await logActivity({
+      action: "CREATE",
+      module: "Omra",
+      targetLabel: `Chambre ajoutée : ${data.hotelName} (${data.city})`,
+      details: `Type : ${data.type}${data.roomNumber ? ` • N° ${data.roomNumber}` : ""}`,
+      link: `/dashboard/omra/${programId}`,
+    });
+
     revalidatePath(`/dashboard/omra/${programId}`);
     return { success: true };
   } catch (error) {
@@ -122,11 +181,24 @@ export async function addRoomToProgram(
   }
 }
 
-export async function addBusToProgram(programId: string, name: string, capacity: number) {
+export async function addBusToProgram(
+  programId: string,
+  name: string,
+  capacity: number
+) {
   try {
     await prisma.bus.create({
       data: { name, capacity: Number(capacity) || 49, programId },
     });
+
+    await logActivity({
+      action: "CREATE",
+      module: "Omra",
+      targetLabel: `Bus ajouté : ${name}`,
+      details: `Capacité : ${Number(capacity) || 49} places`,
+      link: `/dashboard/omra/${programId}`,
+    });
+
     revalidatePath(`/dashboard/omra/${programId}`);
     return { success: true };
   } catch (error) {
@@ -149,6 +221,17 @@ export async function addPilgrimToProgram(
   }
 ) {
   try {
+    const [client, program] = await Promise.all([
+      prisma.client.findUnique({
+        where: { id: data.clientId },
+        select: { firstName: true, lastName: true },
+      }),
+      prisma.omraProgram.findUnique({
+        where: { id: programId },
+        select: { title: true },
+      }),
+    ]);
+
     await prisma.omraBooking.create({
       data: {
         programId,
@@ -164,6 +247,15 @@ export async function addPilgrimToProgram(
         status: "INSCRIT",
       },
     });
+
+    await logActivity({
+      action: "CREATE",
+      module: "Omra",
+      targetLabel: `Pèlerin inscrit : ${client?.firstName || ""} ${client?.lastName || ""}`.trim(),
+      details: `${program?.title || "Omra"} • Tarif : ${new Intl.NumberFormat("fr-DZ").format(Number(data.totalPrice) || 0)} DA • Versé : ${new Intl.NumberFormat("fr-DZ").format(Number(data.paidAmount) || 0)} DA`,
+      link: `/dashboard/omra/${programId}`,
+    });
+
     revalidatePath(`/dashboard/omra/${programId}`);
     return { success: true };
   } catch (error) {
@@ -177,6 +269,11 @@ export async function updatePilgrimPaymentAndStatus(
   data: { paidAmount: number; visaStatus: string; passportReady: boolean }
 ) {
   try {
+    const existing = await prisma.omraBooking.findUnique({
+      where: { id: bookingId },
+      include: { client: { select: { firstName: true, lastName: true } } },
+    });
+
     await prisma.omraBooking.update({
       where: { id: bookingId },
       data: {
@@ -185,6 +282,18 @@ export async function updatePilgrimPaymentAndStatus(
         passportReady: data.passportReady,
       },
     });
+
+    const paidChanged =
+      existing && Number(data.paidAmount) !== Number(existing.paidAmount);
+
+    await logActivity({
+      action: paidChanged ? "PAYMENT" : "UPDATE",
+      module: "Omra",
+      targetLabel: `Dossier pèlerin mis à jour : ${existing?.client?.firstName || ""} ${existing?.client?.lastName || ""}`.trim(),
+      details: `Payé : ${new Intl.NumberFormat("fr-DZ").format(Number(data.paidAmount) || 0)} DA • Visa : ${data.visaStatus} • Passeport : ${data.passportReady ? "Prêt" : "En attente"}`,
+      link: `/dashboard/omra/${programId}`,
+    });
+
     revalidatePath(`/dashboard/omra/${programId}`);
     return { success: true };
   } catch (error) {
@@ -192,9 +301,25 @@ export async function updatePilgrimPaymentAndStatus(
   }
 }
 
-export async function deletePilgrimFromProgram(programId: string, bookingId: string) {
+export async function deletePilgrimFromProgram(
+  programId: string,
+  bookingId: string
+) {
   try {
+    const existing = await prisma.omraBooking.findUnique({
+      where: { id: bookingId },
+      include: { client: { select: { firstName: true, lastName: true } } },
+    });
+
     await prisma.omraBooking.delete({ where: { id: bookingId } });
+
+    await logActivity({
+      action: "DELETE",
+      module: "Omra",
+      targetLabel: `Pèlerin retiré : ${existing?.client?.firstName || ""} ${existing?.client?.lastName || ""}`.trim(),
+      link: `/dashboard/omra/${programId}`,
+    });
+
     revalidatePath(`/dashboard/omra/${programId}`);
     return { success: true };
   } catch (error) {

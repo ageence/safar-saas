@@ -3,6 +3,7 @@
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/audit-log";
 
 function revalidateAllFinancePaths() {
   revalidatePath("/dashboard/dettes");
@@ -32,12 +33,19 @@ export async function createDebtAction(data: {
     const totalAmount = Math.max(0, Number(data.totalAmount) || 0);
     const paidAmount = Math.max(0, Number(data.paidAmount) || 0);
     if (!data.partyName.trim() || !data.label.trim() || totalAmount <= 0) {
-      return { success: false, error: "Nom, motif et montant total sont obligatoires." };
+      return {
+        success: false,
+        error: "Nom, motif et montant total sont obligatoires.",
+      };
     }
 
     let linkedClientId = data.clientId || null;
 
-    if (data.direction === "CLIENT_OWES" && !linkedClientId && data.createNewClientIfMissing) {
+    if (
+      data.direction === "CLIENT_OWES" &&
+      !linkedClientId &&
+      data.createNewClientIfMissing
+    ) {
       const parts = data.partyName.trim().split(/\s+/);
       const lastName = parts[0] || data.partyName.trim();
       const firstName = parts.slice(1).join(" ") || "Client";
@@ -56,7 +64,11 @@ export async function createDebtAction(data: {
     }
 
     const status =
-      paidAmount >= totalAmount ? "SOLDE" : paidAmount > 0 ? "PARTIEL" : "EN_COURS";
+      paidAmount >= totalAmount
+        ? "SOLDE"
+        : paidAmount > 0
+        ? "PARTIEL"
+        : "EN_COURS";
 
     await prisma.debt.create({
       data: {
@@ -83,11 +95,22 @@ export async function createDebtAction(data: {
       });
     }
 
+    await logActivity({
+      action: "CREATE",
+      module: "Dettes",
+      targetLabel: `Dette (${data.direction === "CLIENT_OWES" ? "Client doit" : "Agence doit"}) : ${data.partyName.trim()}`,
+      details: `${data.label.trim()} • Total : ${new Intl.NumberFormat("fr-DZ").format(totalAmount)} DA • Avance : ${new Intl.NumberFormat("fr-DZ").format(paidAmount)} DA`,
+      link: "/dashboard/dettes",
+    });
+
     revalidateAllFinancePaths();
     return { success: true };
   } catch (error) {
     console.error("createDebtAction error:", error);
-    return { success: false, error: "Erreur lors de l'enregistrement de la dette." };
+    return {
+      success: false,
+      error: "Erreur lors de l'enregistrement de la dette.",
+    };
   }
 }
 
@@ -121,6 +144,14 @@ export async function addDebtPaymentAction(debtId: string, amount: number) {
       },
     });
 
+    await logActivity({
+      action: "PAYMENT",
+      module: "Dettes",
+      targetLabel: `Versement dette : ${debt.partyName} (${debt.label})`,
+      details: `+${new Intl.NumberFormat("fr-DZ").format(addVal)} DA • Statut : ${newStatus}`,
+      link: "/dashboard/dettes",
+    });
+
     revalidateAllFinancePaths();
     return { success: true };
   } catch (error) {
@@ -142,8 +173,12 @@ export async function payLinkedItemAction(
     const addVal = Number(amount) || 0;
     if (addVal <= 0) return { success: false, error: "Montant invalide." };
 
+    let targetDesc = `${source} #${rawId.slice(-6)}`;
+
     if (source === "INVOICE") {
-      const inv = await prisma.invoice.findFirst({ where: { id: rawId, agencyId } });
+      const inv = await prisma.invoice.findFirst({
+        where: { id: rawId, agencyId },
+      });
       if (!inv) return { success: false, error: "Facture introuvable." };
       const newPaid = (inv.paidAmount || 0) + addVal;
       await prisma.invoice.update({
@@ -153,31 +188,44 @@ export async function payLinkedItemAction(
           status: newPaid >= inv.totalAmount ? "PAYEE" : "PARTIELLE",
         },
       });
+      targetDesc = `Facture ${inv.number} (${inv.clientName})`;
     } else if (source === "OMRA") {
       const ob = await prisma.omraBooking.findFirst({
         where: { id: rawId, program: { agencyId } },
+        include: { client: true, program: true },
       });
-      if (!ob) return { success: false, error: "Inscription Omra introuvable." };
+      if (!ob)
+        return { success: false, error: "Inscription Omra introuvable." };
       await prisma.omraBooking.update({
         where: { id: ob.id },
         data: { paidAmount: (ob.paidAmount || 0) + addVal },
       });
+      targetDesc = `Omra ${ob.program?.title || ""} (${ob.client?.firstName || ""} ${ob.client?.lastName || ""})`;
     } else if (source === "BOOKING") {
-      const bk = await prisma.booking.findFirst({ where: { id: rawId, agencyId } });
+      const bk = await prisma.booking.findFirst({
+        where: { id: rawId, agencyId },
+        include: { client: true, offer: true },
+      });
       if (!bk) return { success: false, error: "Réservation introuvable." };
-      const currentPaid = Number((bk as any).paidAmount ?? (bk as any).deposit ?? 0) || 0;
+      const currentPaid =
+        Number((bk as any).paidAmount ?? (bk as any).deposit ?? 0) || 0;
       await prisma.booking.update({
         where: { id: bk.id },
         data: { paidAmount: currentPaid + addVal } as any,
       });
+      targetDesc = `Voyage ${bk.offer?.title || ""} (${bk.client?.firstName || ""} ${bk.client?.lastName || ""})`;
     } else if (source === "VISA") {
-      const vs = await prisma.visaApplication.findFirst({ where: { id: rawId, agencyId } });
+      const vs = await prisma.visaApplication.findFirst({
+        where: { id: rawId, agencyId },
+        include: { client: true },
+      });
       if (!vs) return { success: false, error: "Dossier Visa introuvable." };
       const currentPaid = Number((vs as any).paidAmount ?? 0) || 0;
       await prisma.visaApplication.update({
         where: { id: vs.id },
         data: { paidAmount: currentPaid + addVal } as any,
       });
+      targetDesc = `Visa ${vs.country} (${vs.client?.firstName || ""} ${vs.client?.lastName || ""})`;
     }
 
     await prisma.payment.create({
@@ -186,6 +234,14 @@ export async function payLinkedItemAction(
         method: "ESPECES",
         agencyId,
       },
+    });
+
+    await logActivity({
+      action: "PAYMENT",
+      module: "Dettes",
+      targetLabel: `Encaissement dossier partiel : ${targetDesc}`,
+      details: `+${new Intl.NumberFormat("fr-DZ").format(addVal)} DA encaissés`,
+      link: "/dashboard/dettes",
     });
 
     revalidateAllFinancePaths();

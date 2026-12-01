@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/audit-log";
 
 export async function updateOmraProgramAction(data: {
   programId: string;
@@ -21,7 +22,10 @@ export async function updateOmraProgramAction(data: {
 
     const title = data.title.trim();
     if (!title || !data.departureDate || !data.returnDate) {
-      return { success: false, error: "Titre, date de départ et date de retour requis." };
+      return {
+        success: false,
+        error: "Titre, date de départ et date de retour requis.",
+      };
     }
 
     await prisma.omraProgram.updateMany({
@@ -37,6 +41,14 @@ export async function updateOmraProgramAction(data: {
       },
     });
 
+    await logActivity({
+      action: "UPDATE",
+      module: "Omra",
+      targetLabel: `Programme Omra modifié : ${title}`,
+      details: `Tarif : ${new Intl.NumberFormat("fr-DZ").format(Math.max(0, Number(data.price) || 0))} DA • Statut : ${data.status || "OUVERT"}`,
+      link: `/dashboard/omra/${data.programId}`,
+    });
+
     revalidatePath("/dashboard/omra");
     revalidatePath(`/dashboard/omra/${data.programId}`);
     revalidatePath("/dashboard/dettes");
@@ -44,7 +56,10 @@ export async function updateOmraProgramAction(data: {
     return { success: true };
   } catch (err: any) {
     console.error("updateOmraProgramAction error:", err);
-    return { success: false, error: err?.message || "Erreur lors de la modification." };
+    return {
+      success: false,
+      error: err?.message || "Erreur lors de la modification.",
+    };
   }
 }
 
@@ -56,11 +71,10 @@ export async function deleteOmraProgramAction(programId: string) {
 
     const program = await prisma.omraProgram.findFirst({
       where: { id: programId, agencyId },
-      select: { id: true },
+      select: { id: true, title: true },
     });
     if (!program) return { success: false, error: "Programme introuvable." };
 
-    // Détacher les liens Mahram internes avant suppression en cascade
     await prisma.omraBooking.updateMany({
       where: { programId: program.id },
       data: { mahramId: null },
@@ -70,12 +84,22 @@ export async function deleteOmraProgramAction(programId: string) {
       where: { id: program.id },
     });
 
+    await logActivity({
+      action: "DELETE",
+      module: "Omra",
+      targetLabel: `Programme Omra supprimé : ${program.title}`,
+      link: "/dashboard/omra",
+    });
+
     revalidatePath("/dashboard/omra");
     revalidatePath("/dashboard/dettes");
     revalidatePath("/dashboard");
     return { success: true };
   } catch (err: any) {
     console.error("deleteOmraProgramAction error:", err);
-    return { success: false, error: err?.message || "Erreur lors de la suppression." };
+    return {
+      success: false,
+      error: err?.message || "Erreur lors de la suppression.",
+    };
   }
 }

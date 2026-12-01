@@ -3,6 +3,7 @@
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/audit-log";
 
 export type LineItem = {
   label: string;
@@ -64,6 +65,14 @@ export async function createQuoteAction(data: {
       },
     });
 
+    await logActivity({
+      action: "CREATE",
+      module: "Facturation",
+      targetLabel: `Devis ${number} — ${quote.clientName}`,
+      details: `${quote.subject} • Total : ${new Intl.NumberFormat("fr-DZ").format(totalAmount)} DA`,
+      link: "/dashboard/facturation",
+    });
+
     revalidatePath("/dashboard/facturation");
     return { success: true, quoteId: quote.id };
   } catch (error) {
@@ -120,6 +129,14 @@ export async function createInvoiceAction(data: {
       },
     });
 
+    await logActivity({
+      action: "CREATE",
+      module: "Facturation",
+      targetLabel: `${invoice.docType} ${number} — ${invoice.clientName}`,
+      details: `${invoice.subject} • Total : ${new Intl.NumberFormat("fr-DZ").format(totalAmount)} DA • Versé : ${new Intl.NumberFormat("fr-DZ").format(paidAmount)} DA`,
+      link: "/dashboard/facturation",
+    });
+
     revalidatePath("/dashboard/facturation");
     revalidatePath("/dashboard/finances");
     revalidatePath("/dashboard");
@@ -166,6 +183,14 @@ export async function convertQuoteToInvoiceAction(quoteId: string) {
       data: { status: "CONVERTI" },
     });
 
+    await logActivity({
+      action: "UPDATE",
+      module: "Facturation",
+      targetLabel: `Devis ${quote.number} converti en ${number}`,
+      details: `Client : ${quote.clientName} • Montant : ${new Intl.NumberFormat("fr-DZ").format(quote.totalAmount)} DA`,
+      link: "/dashboard/facturation",
+    });
+
     revalidatePath("/dashboard/facturation");
     revalidatePath("/dashboard/finances");
     return { success: true };
@@ -175,7 +200,10 @@ export async function convertQuoteToInvoiceAction(quoteId: string) {
   }
 }
 
-export async function recordInvoicePaymentAction(invoiceId: string, additionalAmount: number) {
+export async function recordInvoicePaymentAction(
+  invoiceId: string,
+  additionalAmount: number
+) {
   try {
     const session = await auth();
     const agencyId = session?.user?.agencyId;
@@ -202,6 +230,14 @@ export async function recordInvoicePaymentAction(invoiceId: string, additionalAm
       },
     });
 
+    await logActivity({
+      action: "PAYMENT",
+      module: "Facturation",
+      targetLabel: `Encaissement ${invoice.number} — ${invoice.clientName}`,
+      details: `+${new Intl.NumberFormat("fr-DZ").format(amountToAdd)} DA • Statut : ${newStatus}`,
+      link: "/dashboard/facturation",
+    });
+
     revalidatePath("/dashboard/facturation");
     revalidatePath("/dashboard/finances");
     revalidatePath("/dashboard");
@@ -212,7 +248,11 @@ export async function recordInvoicePaymentAction(invoiceId: string, additionalAm
   }
 }
 
-export async function addCashExpenseAction(data: { amount: number; category: string; description: string }) {
+export async function addCashExpenseAction(data: {
+  amount: number;
+  category: string;
+  description: string;
+}) {
   try {
     const session = await auth();
     const agencyId = session?.user?.agencyId;
@@ -230,6 +270,14 @@ export async function addCashExpenseAction(data: { amount: number; category: str
         description: data.description.trim(),
         agencyId,
       },
+    });
+
+    await logActivity({
+      action: "PAYMENT",
+      module: "Caisse",
+      targetLabel: `Sortie de caisse : -${new Intl.NumberFormat("fr-DZ").format(amount)} DA`,
+      details: `${data.category || "CAISSE_JOUR"} — ${data.description.trim()}`,
+      link: "/dashboard/facturation",
     });
 
     revalidatePath("/dashboard/facturation");

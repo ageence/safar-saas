@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/audit-log";
 
 export async function createClient(formData: FormData) {
   const session = await auth();
@@ -12,14 +13,27 @@ export async function createClient(formData: FormData) {
     throw new Error("Non autorisé");
   }
 
+  const firstName = String(formData.get("firstName") || "").trim();
+  const lastName = String(formData.get("lastName") || "").trim();
+  const phone = String(formData.get("phone") || "").trim();
+  const source = String(formData.get("source") || "AGENCE").trim();
+
   await prisma.client.create({
     data: {
-      firstName: formData.get("firstName") as string,
-      lastName: formData.get("lastName") as string,
-      phone: formData.get("phone") as string,
-      source: formData.get("source") as string,
-      agencyId: agencyId,
+      firstName,
+      lastName,
+      phone,
+      source,
+      agencyId,
     },
+  });
+
+  await logActivity({
+    action: "CREATE",
+    module: "Clients",
+    targetLabel: `Nouveau client : ${firstName} ${lastName}`,
+    details: `Tél : ${phone} • Source : ${source}`,
+    link: "/dashboard/clients",
   });
 
   revalidatePath("/dashboard/clients");
@@ -50,7 +64,10 @@ export async function updateClientBookingAction(data: {
     const phone = data.phone.trim();
 
     if (!firstName || !lastName || !phone) {
-      return { success: false, error: "Nom, prénom et téléphone sont obligatoires." };
+      return {
+        success: false,
+        error: "Nom, prénom et téléphone sont obligatoires.",
+      };
     }
 
     await prisma.client.updateMany({
@@ -74,13 +91,24 @@ export async function updateClientBookingAction(data: {
       });
     }
 
+    await logActivity({
+      action: "UPDATE",
+      module: "Clients",
+      targetLabel: `Fiche client modifiée : ${firstName} ${lastName}`,
+      details: `Tél : ${phone}${data.bookingStatus ? ` • Statut : ${data.bookingStatus}` : ""}`,
+      link: "/dashboard/clients",
+    });
+
     revalidatePath("/dashboard/clients");
     revalidatePath("/dashboard/crm");
     revalidatePath("/dashboard");
     return { success: true };
   } catch (err: any) {
     console.error("updateClientBookingAction error:", err);
-    return { success: false, error: err?.message || "Erreur lors de la modification." };
+    return {
+      success: false,
+      error: err?.message || "Erreur lors de la modification.",
+    };
   }
 }
 
@@ -96,6 +124,18 @@ export async function deleteClientBookingAction(data: {
       return { success: false, error: "Non autorisé" };
     }
 
+    const existingBooking = await prisma.booking.findFirst({
+      where: { id: data.bookingId, agencyId },
+      include: {
+        client: { select: { firstName: true, lastName: true } },
+        offer: { select: { title: true } },
+      },
+    });
+
+    const fullName = existingBooking?.client
+      ? `${existingBooking.client.firstName} ${existingBooking.client.lastName}`
+      : "Client";
+
     if (data.deleteClientAlso && data.clientId) {
       await prisma.client.deleteMany({
         where: { id: data.clientId, agencyId },
@@ -106,12 +146,27 @@ export async function deleteClientBookingAction(data: {
       });
     }
 
+    await logActivity({
+      action: "DELETE",
+      module: "Clients",
+      targetLabel: data.deleteClientAlso
+        ? `Suppression définitive client : ${fullName}`
+        : `Suppression réservation : ${fullName}`,
+      details: existingBooking?.offer?.title
+        ? `Voyage : ${existingBooking.offer.title}`
+        : undefined,
+      link: "/dashboard/clients",
+    });
+
     revalidatePath("/dashboard/clients");
     revalidatePath("/dashboard/crm");
     revalidatePath("/dashboard");
     return { success: true };
   } catch (err: any) {
     console.error("deleteClientBookingAction error:", err);
-    return { success: false, error: err?.message || "Erreur lors de la suppression." };
+    return {
+      success: false,
+      error: err?.message || "Erreur lors de la suppression.",
+    };
   }
 }

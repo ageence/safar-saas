@@ -3,6 +3,7 @@
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/audit-log";
 
 export async function addClientInteractionAction(data: {
   clientId: string;
@@ -34,6 +35,14 @@ export async function addClientInteractionAction(data: {
       },
     });
 
+    await logActivity({
+      action: "CREATE",
+      module: "CRM",
+      targetLabel: `${data.type || "APPEL"} — ${client.firstName} ${client.lastName}`,
+      details: data.summary.trim().slice(0, 140),
+      link: "/dashboard/crm",
+    });
+
     revalidatePath("/dashboard/crm");
     revalidatePath("/dashboard/clients");
     return { success: true };
@@ -55,7 +64,10 @@ export async function createClientReminderAction(data: {
     if (!agencyId) return { success: false, error: "Non autorisé." };
 
     if (!data.clientId || !data.title.trim() || !data.dueAt) {
-      return { success: false, error: "Client, objet et date de rappel sont obligatoires." };
+      return {
+        success: false,
+        error: "Client, objet et date de rappel sont obligatoires.",
+      };
     }
 
     const parsedDate = new Date(data.dueAt);
@@ -79,6 +91,14 @@ export async function createClientReminderAction(data: {
       },
     });
 
+    await logActivity({
+      action: "CREATE",
+      module: "CRM",
+      targetLabel: `Rappel planifié : ${data.title.trim()}`,
+      details: `Client : ${client.firstName} ${client.lastName} • Priorité : ${data.priority || "NORMALE"}`,
+      link: "/dashboard/crm",
+    });
+
     revalidatePath("/dashboard/crm");
     revalidatePath("/dashboard/clients");
     revalidatePath("/dashboard");
@@ -89,7 +109,10 @@ export async function createClientReminderAction(data: {
   }
 }
 
-export async function toggleReminderDoneAction(reminderId: string, isDone: boolean) {
+export async function toggleReminderDoneAction(
+  reminderId: string,
+  isDone: boolean
+) {
   try {
     const session = await auth();
     const agencyId = session?.user?.agencyId;
@@ -97,6 +120,7 @@ export async function toggleReminderDoneAction(reminderId: string, isDone: boole
 
     const reminder = await prisma.clientReminder.findFirst({
       where: { id: reminderId, agencyId },
+      include: { client: { select: { firstName: true, lastName: true } } },
     });
     if (!reminder) return { success: false, error: "Rappel introuvable." };
 
@@ -106,6 +130,14 @@ export async function toggleReminderDoneAction(reminderId: string, isDone: boole
         isDone,
         doneAt: isDone ? new Date() : null,
       },
+    });
+
+    await logActivity({
+      action: "UPDATE",
+      module: "CRM",
+      targetLabel: `Rappel ${isDone ? "terminé" : "réouvert"} : ${reminder.title}`,
+      details: `Client : ${reminder.client?.firstName || ""} ${reminder.client?.lastName || ""}`.trim(),
+      link: "/dashboard/crm",
     });
 
     revalidatePath("/dashboard/crm");
