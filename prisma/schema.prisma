@@ -14,43 +14,70 @@ enum Role {
 }
 
 model Agency {
-  id           String            @id @default(cuid())
-  name         String
-  slug         String            @unique
-  phone        String?
-  address      String?
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  id                 String                @id @default(cuid())
+  name               String
+  slug               String                @unique
+  phone              String?
+  address            String?
 
-  users        User[]
-  clients      Client[]
-  offers       Offer[]
-  bookings     Booking[]
-  visas        VisaApplication[]
-  payments     Payment[]
-  expenses     Expense[]
-  omraPrograms OmraProgram[]
-  quotes       Quote[]
-  invoices     Invoice[]
-  debts        Debt[]
-  clientNotes     ClientNote[]
-  clientReminders ClientReminder[]
-  b2bListings   B2bListing[]
-  b2bOrders     B2bOrder[]
+  // Abonnement SaaS
+  licenseKey         String?               @unique
+  subscriptionPlan   String                @default("STANDARD")
+  subscriptionStatus String                @default("ACTIVE") // ACTIVE, SUSPENDED, EXPIRED
+  subscriptionStart  DateTime              @default(now())
+  subscriptionEnd    DateTime?
+
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  users              User[]
+  clients            Client[]
+  offers             Offer[]
+  bookings           Booking[]
+  visas              VisaApplication[]
+  payments           Payment[]
+  expenses           Expense[]
+  omraPrograms       OmraProgram[]
+  quotes             Quote[]
+  invoices           Invoice[]
+  debts              Debt[]
+  clientNotes        ClientNote[]
+  clientReminders    ClientReminder[]
+  b2bListings        B2bListing[]
+  b2bOrders          B2bOrder[]
+  subscriptionLogs   SubscriptionHistory[]
+}
+
+model SubscriptionHistory {
+  id          String   @id @default(cuid())
+  action      String   // CREATION, RENOUVELLEMENT, MODIFICATION_DUREE, SUSPENSION, REACTIVATION
+  durationDays Int     @default(0)
+  startDate   DateTime
+  endDate     DateTime
+  note        String?
+
+  agencyId    String
+  agency      Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  password  String   
-  name      String
-  role      Role     @default(EMPLOYEE)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String    @id @default(cuid())
+  name        String
+  email       String    @unique
+  password    String    // Toujours hashé avec bcrypt
+  role        String    @default("AGENCY_ADMIN") // AGENCY_ADMIN, ADMIN, EMPLOYEE, STAFF
+  permissions String    @default("[\"*\"]") // JSON array des clés de modules autorisés
+  isActive    Boolean   @default(true)
+  lastSeenAt  DateTime?
+  lastLoginAt DateTime?
 
-  agencyId  String?  
-  agency    Agency?  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  agencyId    String?
+  agency      Agency?   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
 
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
 
 model Client {
