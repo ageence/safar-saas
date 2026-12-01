@@ -9,11 +9,17 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, UserPlus, Save, User, Loader2 } from "lucide-react";
+import { PlusCircle, UserPlus, Save, User, Loader2, PlaneTakeoff } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
 import { createClientAction } from "./actions";
 
-export function AddClientDialog() {
+export function AddClientDialog({
+  offers = [],
+  onCreated,
+}: {
+  offers?: { id: string; title: string; destination?: string | null; price?: number }[];
+  onCreated?: (hasBooking: boolean) => void;
+}) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -24,6 +30,7 @@ export function AddClientDialog() {
   const [phone, setPhone] = useState("");
   const [passport, setPassport] = useState("");
   const [source, setSource] = useState("AGENCE");
+  const [offerId, setOfferId] = useState("");
 
   const { t, lang } = useLanguage();
   const isAr = lang === "ar";
@@ -34,6 +41,7 @@ export function AddClientDialog() {
     setPhone("");
     setPassport("");
     setSource("AGENCE");
+    setOfferId("");
     setErrorMsg("");
   };
 
@@ -48,13 +56,16 @@ export function AddClientDialog() {
       phone,
       passport,
       source,
+      offerId: offerId || undefined,
     });
 
     setSubmitting(false);
 
     if (res.success) {
+      const hasBooking = Boolean(res.bookingId);
       resetForm();
       setIsOpen(false);
+      onCreated?.(hasBooking);
       router.refresh();
     } else {
       setErrorMsg(
@@ -106,7 +117,7 @@ export function AddClientDialog() {
 
         <form
           onSubmit={handleSubmit}
-          className={`p-8 space-y-5 max-h-[70vh] overflow-y-auto ${
+          className={`p-8 space-y-5 max-h-[72vh] overflow-y-auto ${
             isAr ? "text-right" : "text-left"
           }`}
         >
@@ -199,6 +210,37 @@ export function AddClientDialog() {
               </select>
             </div>
           </div>
+
+          {/* ASSOCIER UN VOYAGE (OPTIONNEL) */}
+          {offers.length > 0 && (
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <PlaneTakeoff className="w-3.5 h-3.5 text-amber-500" />
+                {isAr
+                  ? "ربط برحلة مباشرة (اختياري)"
+                  : "Associer à un voyage / dossier (optionnel)"}
+              </label>
+              <select
+                value={offerId}
+                onChange={(e) => setOfferId(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-4 text-slate-800 dark:text-white font-bold focus:ring-2 focus:ring-emerald-500 outline-none transition-all cursor-pointer"
+              >
+                <option value="">
+                  {isAr
+                    ? "بدون حجز رحلة الآن (حفظ الزبون فقط)"
+                    : "Sans réservation voyage pour l'instant (client seul)"}
+                </option>
+                {offers.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.title}
+                    {o.price
+                      ? ` — ${new Intl.NumberFormat("fr-DZ").format(o.price)} DA`
+                      : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <Button
             type="submit"

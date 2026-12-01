@@ -5,13 +5,20 @@ import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/audit-log";
 
+function revalidateClientPaths() {
+  revalidatePath("/dashboard/clients");
+  revalidatePath("/dashboard/crm");
+  revalidatePath("/dashboard/visas");
+  revalidatePath("/dashboard/omra");
+  revalidatePath("/dashboard/dettes");
+  revalidatePath("/dashboard/facturation");
+  revalidatePath("/dashboard");
+}
+
 export async function createClient(formData: FormData) {
   const session = await auth();
   const agencyId = session?.user?.agencyId;
-
-  if (!agencyId) {
-    throw new Error("Non autorisé");
-  }
+  if (!agencyId) throw new Error("Non autorisé");
 
   const firstName = String(formData.get("firstName") || "").trim();
   const lastName = String(formData.get("lastName") || "").trim();
@@ -38,13 +45,7 @@ export async function createClient(formData: FormData) {
     link: "/dashboard/clients",
   });
 
-  revalidatePath("/dashboard/clients");
-  revalidatePath("/dashboard/crm");
-  revalidatePath("/dashboard/visas");
-  revalidatePath("/dashboard/omra");
-  revalidatePath("/dashboard/dettes");
-  revalidatePath("/dashboard/facturation");
-  revalidatePath("/dashboard");
+  revalidateClientPaths();
 }
 
 export async function createClientAction(data: {
@@ -54,6 +55,7 @@ export async function createClientAction(data: {
   passport?: string;
   email?: string;
   source?: string;
+  offerId?: string;
 }) {
   try {
     const session = await auth();
@@ -74,7 +76,7 @@ export async function createClientAction(data: {
       };
     }
 
-    const created = await prisma.client.create({
+    const createdClient = await prisma.client.create({
       data: {
         firstName,
         lastName,
@@ -86,28 +88,102 @@ export async function createClientAction(data: {
       },
     });
 
+    let createdBookingId: string | null = null;
+    let offerTitle = "";
+
+    if (data.offerId) {
+      const offer = await prisma.offer.findFirst({
+        where: { id: data.offerId, agencyId },
+        select: { id: true, title: true },
+      });
+      if (offer) {
+        const booking = await prisma.booking.create({
+          data: {
+            clientId: createdClient.id,
+            offerId: offer.id,
+            agencyId,
+            status: "EN_ATTENTE",
+          },
+        });
+        createdBookingId = booking.id;
+        offerTitle = offer.title;
+      }
+    }
+
     await logActivity({
       action: "CREATE",
       module: "Clients",
       targetLabel: `Nouveau client : ${firstName} ${lastName}`,
-      details: `Tél : ${phone}${data.passport?.trim() ? ` • Passeport : ${data.passport.trim()}` : ""} • Source : ${source}`,
-      link: "/dashboard/clients",
+      details: `Tél : ${phone}${data.passport?.trim() ? ` • Passeport : ${data.passport.trim()}` : ""}${offerTitle ? ` • Voyage : ${offerTitle}` : ""} • Source : ${source}`,
+      link: createdBookingId
+        ? `/dashboard/clients/${createdBookingId}`
+        : "/dashboard/clients",
     });
 
-    revalidatePath("/dashboard/clients");
-    revalidatePath("/dashboard/crm");
-    revalidatePath("/dashboard/visas");
-    revalidatePath("/dashboard/omra");
-    revalidatePath("/dashboard/dettes");
-    revalidatePath("/dashboard/facturation");
-    revalidatePath("/dashboard");
+    revalidateClientPaths();
 
-    return { success: true, clientId: created.id };
+    return {
+      success: true,
+      clientId: createdClient.id,
+      bookingId: createdBookingId,
+    };
   } catch (err: any) {
     console.error("createClientAction error:", err);
     return {
       success: false,
       error: err?.message || "Erreur lors de l'ajout du client.",
+    };
+  }
+}
+
+export async function createBookingForClientAction(data: {
+  clientId: string;
+  offerId: string;
+}) {
+  try {
+    const session = await auth();
+    const agencyId = session?.user?.agencyId;
+    if (!agencyId) return { success: false, error: "Non autorisé." };
+
+    const [client, offer] = await Promise.all([
+      prisma.client.findFirst({
+        where: { id: data.clientId, agencyId },
+        select: { id: true, firstName: true, lastName: true },
+      }),
+      prisma.offer.findFirst({
+        where: { id: data.offerId, agencyId },
+        select: { id: true, title: true },
+      }),
+    ]);
+
+    if (!client || !offer) {
+      return { success: false, error: "Client ou voyage introuvable." };
+    }
+
+    const booking = await prisma.booking.create({
+      data: {
+        clientId: client.id,
+        offerId: offer.id,
+        agencyId,
+        status: "EN_ATTENTE",
+      },
+    });
+
+    await logActivity({
+      action: "CREATE",
+      module: "Clients",
+      targetLabel: `Nouvelle réservation : ${client.firstName} ${client.lastName}`,
+      details: `Voyage : ${offer.title}`,
+      link: `/dashboard/clients/${booking.id}`,
+    });
+
+    revalidateClientPaths();
+    return { success: true, bookingId: booking.id };
+  } catch (err: any) {
+    console.error("createBookingForClientAction error:", err);
+    return {
+      success: false,
+      error: err?.message || "Erreur lors de la création de la réservation.",
     };
   }
 }
@@ -172,9 +248,7 @@ export async function updateClientBookingAction(data: {
       link: "/dashboard/clients",
     });
 
-    revalidatePath("/dashboard/clients");
-    revalidatePath("/dashboard/crm");
-    revalidatePath("/dashboard");
+    revalidateClientPaths();
     return { success: true };
   } catch (err: any) {
     console.error("updateClientBookingAction error:", err);
@@ -186,7 +260,7 @@ export async function updateClientBookingAction(data: {
 }
 
 export async function deleteClientBookingAction(data: {
-  bookingId: string;
+  bookingId?: string;
   clientId?: string;
   deleteClientAlso?: boolean;
 }) {
@@ -197,23 +271,36 @@ export async function deleteClientBookingAction(data: {
       return { success: false, error: "Non autorisé" };
     }
 
-    const existingBooking = await prisma.booking.findFirst({
-      where: { id: data.bookingId, agencyId },
-      include: {
-        client: { select: { firstName: true, lastName: true } },
-        offer: { select: { title: true } },
-      },
-    });
+    let fullName = "Client";
+    let offerTitle: string | undefined;
 
-    const fullName = existingBooking?.client
-      ? `${existingBooking.client.firstName} ${existingBooking.client.lastName}`
-      : "Client";
+    if (data.bookingId) {
+      const existingBooking = await prisma.booking.findFirst({
+        where: { id: data.bookingId, agencyId },
+        include: {
+          client: { select: { firstName: true, lastName: true } },
+          offer: { select: { title: true } },
+        },
+      });
+      if (existingBooking?.client) {
+        fullName = `${existingBooking.client.firstName} ${existingBooking.client.lastName}`;
+      }
+      offerTitle = existingBooking?.offer?.title;
+    } else if (data.clientId) {
+      const existingClient = await prisma.client.findFirst({
+        where: { id: data.clientId, agencyId },
+        select: { firstName: true, lastName: true },
+      });
+      if (existingClient) {
+        fullName = `${existingClient.firstName} ${existingClient.lastName}`;
+      }
+    }
 
     if (data.deleteClientAlso && data.clientId) {
       await prisma.client.deleteMany({
         where: { id: data.clientId, agencyId },
       });
-    } else {
+    } else if (data.bookingId) {
       await prisma.booking.deleteMany({
         where: { id: data.bookingId, agencyId },
       });
@@ -225,15 +312,11 @@ export async function deleteClientBookingAction(data: {
       targetLabel: data.deleteClientAlso
         ? `Suppression définitive client : ${fullName}`
         : `Suppression réservation : ${fullName}`,
-      details: existingBooking?.offer?.title
-        ? `Voyage : ${existingBooking.offer.title}`
-        : undefined,
+      details: offerTitle ? `Voyage : ${offerTitle}` : undefined,
       link: "/dashboard/clients",
     });
 
-    revalidatePath("/dashboard/clients");
-    revalidatePath("/dashboard/crm");
-    revalidatePath("/dashboard");
+    revalidateClientPaths();
     return { success: true };
   } catch (err: any) {
     console.error("deleteClientBookingAction error:", err);
