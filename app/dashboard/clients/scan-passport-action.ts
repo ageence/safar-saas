@@ -36,7 +36,6 @@ function normalizeDate(val: unknown): string {
   if (!trimmed) return "";
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
 
-  // Supporte aussi DD/MM/YYYY ou DD-MM-YYYY
   const dmy = trimmed.match(/^(\d{2})[\/.-](\d{2})[\/.-](\d{4})$/);
   if (dmy) {
     return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
@@ -47,13 +46,10 @@ function normalizeDate(val: unknown): string {
   return d.toISOString().split("T")[0];
 }
 
-function formatProviderError(status: number, bodyText: string): string {
+function formatGroqError(status: number, bodyText: string): string {
   try {
     const parsed = JSON.parse(bodyText);
-    const msg =
-      parsed?.error?.message ||
-      parsed?.message ||
-      bodyText.slice(0, 140);
+    const msg = parsed?.error?.message || bodyText.slice(0, 140);
     return `HTTP ${status}: ${String(msg).slice(0, 140)}`;
   } catch {
     return `HTTP ${status}: ${bodyText.slice(0, 140)}`;
@@ -73,18 +69,25 @@ export async function extractPassportDataAction(
       return { success: false, error: "Non autorisé." };
     }
 
-    const match = base64DataUrl.match(
-      /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/
-    );
-    if (!match) {
+    if (!base64DataUrl.startsWith("data:image/")) {
       return { success: false, error: "Format d'image invalide." };
     }
 
-    const mimeType = match[1];
-    const base64Data = match[2];
+    const groqKey =
+      process.env.GROQ_API_KEY ||
+      process.env.GROQ_KEY ||
+      process.env.NEXT_PUBLIC_GROQ_API_KEY;
 
-    const prompt = `Extrais les informations de ce passeport (lis la page photo et la zone MRZ en bas).
-Réponds UNIQUEMENT avec un objet JSON valide sans aucun texte autour :
+    if (!groqKey) {
+      return {
+        success: false,
+        error:
+          "Variable GROQ_API_KEY introuvable sur Vercel (vérifiez son nom exact dans Environment Variables).",
+      };
+    }
+
+    const prompt = `Extrais les informations de ce passeport (page identité + zone MRZ en bas).
+Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour :
 {
   "firstName": "Prénom(s)",
   "lastName": "Nom de famille",
@@ -93,130 +96,17 @@ Réponds UNIQUEMENT avec un objet JSON valide sans aucun texte autour :
   "birthDate": "YYYY-MM-DD",
   "passportExpiry": "YYYY-MM-DD"
 }
-Si un champ est illisible, mets une chaîne vide "".`;
+Si un champ est illisible, mets "".`;
 
-    const geminiKey =
-      process.env.GEMINI_API_KEY ||
-      process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
-      process.env.GOOGLE_API_KEY;
-    const openaiKey = process.env.OPENAI_API_KEY;
-    const groqKey = process.env.GROQ_API_KEY;
+    const groqModels = [
+      "meta-llama/llama-4-scout-17b-16e-instruct",
+      "meta-llama/llama-4-maverick-17b-128e-instruct",
+    ];
 
     const errors: string[] = [];
     let rawText = "";
 
-    // 1) Tentative Gemini Vision
-    if (geminiKey) {
-      const geminiModels = [
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-        "gemini-2.0-flash",
-      ];
-
-      for (const model of geminiModels) {
-        try {
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
-              geminiKey
-            )}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [
-                  {
-                    parts: [
-                      { text: prompt },
-                      {
-                        inlineData: {
-                          mimeType,
-                          data: base64Data,
-                        },
-                      },
-                    ],
-                  },
-                ],
-                safetySettings: [
-                  { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
-                  { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
-                  { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
-                  { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" },
-                ],
-                generationConfig: {
-                  temperature: 0.1,
-                },
-              }),
-            }
-          );
-
-          if (res.ok) {
-            const json = await res.json();
-            const text =
-              json?.candidates?.[0]?.content?.parts
-                ?.map((p: any) => p?.text || "")
-                .join("\n")
-                .trim() || "";
-            if (text) {
-              rawText = text;
-              break;
-            }
-            const finishReason =
-              json?.candidates?.[0]?.finishReason || "EMPTY_RESPONSE";
-            errors.push(`Gemini(${model}): ${finishReason}`);
-          } else {
-            const errBody = await res.text();
-            errors.push(
-              `Gemini(${model}) ${formatProviderError(res.status, errBody)}`
-            );
-            // Clé invalide : inutile de tester les autres modèles Gemini
-            if (res.status === 400 || res.status === 401 || res.status === 403) {
-              break;
-            }
-          }
-        } catch (e: any) {
-          errors.push(`Gemini(${model}): ${e?.message || "Erreur réseau"}`);
-        }
-      }
-    }
-
-    // 2) Fallback OpenAI Vision si Gemini n'a rien renvoyé
-    if (!rawText && openaiKey) {
-      try {
-        const res = await fetch("https://api.openai.com/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${openaiKey}`,
-          },
-          body: JSON.stringify({
-            model: "gpt-4o-mini",
-            temperature: 0.1,
-            messages: [
-              {
-                role: "user",
-                content: [
-                  { type: "text", text: prompt },
-                  { type: "image_url", image_url: { url: base64DataUrl } },
-                ],
-              },
-            ],
-          }),
-        });
-
-        if (res.ok) {
-          const json = await res.json();
-          rawText = json?.choices?.[0]?.message?.content || "";
-        } else {
-          const errBody = await res.text();
-          errors.push(`OpenAI ${formatProviderError(res.status, errBody)}`);
-        }
-      } catch (e: any) {
-        errors.push(`OpenAI: ${e?.message || "Erreur réseau"}`);
-      }
-    }
-
-    // 3) Fallback Groq Vision si configuré
-    if (!rawText && groqKey) {
+    for (const model of groqModels) {
       try {
         const res = await fetch(
           "https://api.groq.com/openai/v1/chat/completions",
@@ -227,8 +117,9 @@ Si un champ est illisible, mets une chaîne vide "".`;
               Authorization: `Bearer ${groqKey}`,
             },
             body: JSON.stringify({
-              model: "meta-llama/llama-4-scout-17b-16e-instruct",
+              model,
               temperature: 0.1,
+              max_tokens: 512,
               messages: [
                 {
                   role: "user",
@@ -244,36 +135,33 @@ Si un champ est illisible, mets une chaîne vide "".`;
 
         if (res.ok) {
           const json = await res.json();
-          rawText = json?.choices?.[0]?.message?.content || "";
+          const text = json?.choices?.[0]?.message?.content || "";
+          if (text) {
+            rawText = text;
+            break;
+          }
+          errors.push(`Groq(${model}): réponse vide`);
         } else {
           const errBody = await res.text();
-          errors.push(`Groq ${formatProviderError(res.status, errBody)}`);
+          errors.push(`Groq(${model}) ${formatGroqError(res.status, errBody)}`);
+          if (res.status === 401 || res.status === 403) break;
         }
       } catch (e: any) {
-        errors.push(`Groq: ${e?.message || "Erreur réseau"}`);
+        errors.push(`Groq(${model}): ${e?.message || "Erreur réseau"}`);
       }
     }
 
-    if (!geminiKey && !openaiKey && !groqKey) {
-      return {
-        success: false,
-        error:
-          "Aucune clé IA configurée sur Vercel (GEMINI_API_KEY, OPENAI_API_KEY ou GROQ_API_KEY).",
-      };
-    }
-
     if (!rawText) {
-      const detail = errors[0] || "Aucune réponse IA.";
-      console.error("Passport OCR all providers failed:", errors);
+      console.error("Groq Passport OCR failed:", errors);
       return {
         success: false,
-        error: `OCR indisponible (${detail}). Vérifiez votre clé API ou remplissez manuellement.`,
+        error: `Groq OCR : ${errors.join(" | ")}`,
       };
     }
 
     const parsed = extractJsonObject(rawText);
     if (!parsed) {
-      console.error("Passport OCR unparseable output:", rawText);
+      console.error("Groq Passport OCR unparseable output:", rawText);
       return {
         success: false,
         error:
