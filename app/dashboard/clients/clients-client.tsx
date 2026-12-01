@@ -21,6 +21,7 @@ import {
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { AddClientDialog } from "./add-client-dialog";
+import { ScanPassportDialog } from "./scan-passport-dialog";
 import {
   updateClientBookingAction,
   deleteClientBookingAction,
@@ -360,13 +361,20 @@ export default function ClientsClient({
           </div>
         </div>
 
-        <AddClientDialog
-          offers={offers}
-          onCreated={(hasBooking) => {
-            setActiveTab(hasBooking ? "bookings" : "clients");
-          }}
-        />
-      </div>
+  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+          <ScanPassportDialog
+            offers={offers}
+            onCreated={(hasBooking) => {
+              setActiveTab(hasBooking ? "bookings" : "clients");
+            }}
+          />
+          <AddClientDialog
+            offers={offers}
+            onCreated={(hasBooking) => {
+              setActiveTab(hasBooking ? "bookings" : "clients");
+            }}
+          />
+        </div>
 
       {/* ONGLETS TOUS LES CLIENTS / RÉSERVATIONS VOYAGES */}
       <div className="flex flex-wrap gap-2">
