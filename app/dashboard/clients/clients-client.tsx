@@ -35,7 +35,12 @@ export default function ClientsClient({
 }: {
   bookings: any[];
   clients?: any[];
-  offers?: { id: string; title: string; destination?: string | null; price?: number }[];
+  offers?: {
+    id: string;
+    title: string;
+    destination?: string | null;
+    price?: number;
+  }[];
 }) {
   const router = useRouter();
   const { t, lang } = useLanguage();
@@ -45,14 +50,26 @@ export default function ClientsClient({
 
   const lbl = {
     tabClients: isAr ? "كل الزبائن" : isEn ? "All Clients" : "Tous les Clients",
-    tabBookings: isAr ? "حجوزات الرحلات" : isEn ? "Trip Bookings" : "Réservations Voyages",
+    tabBookings: isAr
+      ? "حجوزات الرحلات"
+      : isEn
+      ? "Trip Bookings"
+      : "Réservations Voyages",
     searchPlaceholder: isAr
       ? "ابحث بالاسم، الهاتف، الجواز أو الرحلة..."
       : isEn
       ? "Search by name, phone, passport or trip..."
       : "Rechercher par nom, téléphone, passeport ou voyage...",
-    allStatuses: isAr ? "كل الحالات" : isEn ? "All statuses" : "Tous les statuts",
-    allSources: isAr ? "كل المصادر" : isEn ? "All sources" : "Toutes les sources",
+    allStatuses: isAr
+      ? "كل الحالات"
+      : isEn
+      ? "All statuses"
+      : "Tous les statuts",
+    allSources: isAr
+      ? "كل المصادر"
+      : isEn
+      ? "All sources"
+      : "Toutes les sources",
     sortNewest: isAr ? "الأحدث أولاً" : isEn ? "Newest first" : "Plus récents",
     sortOldest: isAr ? "الأقدم أولاً" : isEn ? "Oldest first" : "Plus anciens",
     sortNameAsc: isAr ? "الاسم (أ - ي)" : isEn ? "Name (A → Z)" : "Nom (A → Z)",
@@ -68,14 +85,26 @@ export default function ClientsClient({
       ? "No matching clients found."
       : "Aucun résultat ne correspond à votre recherche.",
     bookTrip: isAr ? "+ حجز رحلة" : isEn ? "+ Book Trip" : "+ Réserver",
-    bookModalTitle: isAr ? "ربط الزبون برحلة" : isEn ? "Assign Trip to Client" : "Associer un voyage",
-    chooseTrip: isAr ? "اختر الرحلة *" : isEn ? "Select Trip *" : "Choisir le voyage *",
+    bookModalTitle: isAr
+      ? "ربط الزبون برحلة"
+      : isEn
+      ? "Assign Trip to Client"
+      : "Associer un voyage",
+    chooseTrip: isAr
+      ? "اختر الرحلة *"
+      : isEn
+      ? "Select Trip *"
+      : "Choisir le voyage *",
     noOffers: isAr
       ? "أنشئ رحلة أولاً في قسم الرحلات."
       : isEn
       ? "Create a trip first in the Trips module."
       : "Créez d'abord une offre dans le module Voyages.",
-    createDossier: isAr ? "إنشاء الملف" : isEn ? "Create File" : "Créer le dossier",
+    createDossier: isAr
+      ? "إنشاء الملف"
+      : isEn
+      ? "Create File"
+      : "Créer le dossier",
     edit: isAr ? "تعديل" : isEn ? "Edit" : "Modifier",
     del: isAr ? "حذف" : isEn ? "Delete" : "Supprimer",
     editTitle: isAr
@@ -90,12 +119,20 @@ export default function ClientsClient({
     passport: isAr ? "رقم الجواز" : isEn ? "Passport No." : "N° Passeport",
     nationality: isAr ? "الجنسية" : isEn ? "Nationality" : "Nationalité",
     source: isAr ? "المصدر" : isEn ? "Source" : "Source",
-    status: isAr ? "حالة الحجز" : isEn ? "Booking Status" : "Statut réservation",
+    status: isAr
+      ? "حالة الحجز"
+      : isEn
+      ? "Booking Status"
+      : "Statut réservation",
     notes: isAr ? "ملاحظات" : isEn ? "Notes" : "Notes",
     save: isAr ? "حفظ التعديلات" : isEn ? "Save Changes" : "Enregistrer",
     cancel: isAr ? "إلغاء" : isEn ? "Cancel" : "Annuler",
     saving: isAr ? "جاري الحفظ..." : isEn ? "Saving..." : "Enregistrement...",
-    deleteTitle: isAr ? "تأكيد الحذف" : isEn ? "Confirm Deletion" : "Confirmer la suppression",
+    deleteTitle: isAr
+      ? "تأكيد الحذف"
+      : isEn
+      ? "Confirm Deletion"
+      : "Confirmer la suppression",
     deleteBookingDesc: isAr
       ? "هل أنت متأكد من حذف هذا الحجز؟"
       : isEn
@@ -114,16 +151,15 @@ export default function ClientsClient({
     deleting: isAr ? "جاري الحذف..." : isEn ? "Deleting..." : "Suppression...",
   };
 
-  // Onglet actif : Tous les Clients par défaut pour voir tout ajout immédiatement
   const [activeTab, setActiveTab] = useState<"clients" | "bookings">("clients");
 
-  // Recherche, filtre & tri
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [sourceFilter, setSourceFilter] = useState("ALL");
-  const [sortBy, setSortBy] = useState<"NEWEST" | "OLDEST" | "NAME_ASC">("NEWEST");
+  const [sortBy, setSortBy] = useState<"NEWEST" | "OLDEST" | "NAME_ASC">(
+    "NEWEST"
+  );
 
-  // Map dernier booking par clientId pour accès direct au dossier depuis l'onglet Clients
   const latestBookingByClient = useMemo(() => {
     const map: Record<string, any> = {};
     for (const b of bookings) {
@@ -143,8 +179,11 @@ export default function ClientsClient({
       }
       if (!q) return true;
       const fullName = `${c.firstName || ""} ${c.lastName || ""}`.toLowerCase();
-      const reverseName = `${c.lastName || ""} ${c.firstName || ""}`.toLowerCase();
-      const linkedTrip = (latestBookingByClient[c.id]?.offer?.title || "").toLowerCase();
+      const reverseName =
+        `${c.lastName || ""} ${c.firstName || ""}`.toLowerCase();
+      const linkedTrip = (
+        latestBookingByClient[c.id]?.offer?.title || ""
+      ).toLowerCase();
       return (
         fullName.includes(q) ||
         reverseName.includes(q) ||
@@ -158,7 +197,9 @@ export default function ClientsClient({
 
     return [...list].sort((a, b) => {
       if (sortBy === "OLDEST") {
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        return (
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        );
       }
       if (sortBy === "NAME_ASC") {
         const na = `${a.firstName || ""} ${a.lastName || ""}`.toLowerCase();
@@ -173,12 +214,17 @@ export default function ClientsClient({
     const q = searchQuery.trim().toLowerCase();
 
     const list = bookings.filter((b) => {
-      if (statusFilter !== "ALL" && (b.status || "EN_ATTENTE") !== statusFilter) {
+      if (
+        statusFilter !== "ALL" &&
+        (b.status || "EN_ATTENTE") !== statusFilter
+      ) {
         return false;
       }
       if (!q) return true;
-      const fullName = `${b.client?.firstName || ""} ${b.client?.lastName || ""}`.toLowerCase();
-      const reverseName = `${b.client?.lastName || ""} ${b.client?.firstName || ""}`.toLowerCase();
+      const fullName =
+        `${b.client?.firstName || ""} ${b.client?.lastName || ""}`.toLowerCase();
+      const reverseName =
+        `${b.client?.lastName || ""} ${b.client?.firstName || ""}`.toLowerCase();
       return (
         fullName.includes(q) ||
         reverseName.includes(q) ||
@@ -192,11 +238,15 @@ export default function ClientsClient({
 
     return [...list].sort((a, b) => {
       if (sortBy === "OLDEST") {
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        return (
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        );
       }
       if (sortBy === "NAME_ASC") {
-        const na = `${a.client?.firstName || ""} ${a.client?.lastName || ""}`.toLowerCase();
-        const nb = `${b.client?.firstName || ""} ${b.client?.lastName || ""}`.toLowerCase();
+        const na =
+          `${a.client?.firstName || ""} ${a.client?.lastName || ""}`.toLowerCase();
+        const nb =
+          `${b.client?.firstName || ""} ${b.client?.lastName || ""}`.toLowerCase();
         return na.localeCompare(nb);
       }
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -209,7 +259,6 @@ export default function ClientsClient({
     sourceFilter !== "ALL" ||
     sortBy !== "NEWEST";
 
-  // Modales Modifier / Supprimer / Associer Voyage
   const [editTarget, setEditTarget] = useState<{
     client: any;
     bookingId?: string;
@@ -361,7 +410,7 @@ export default function ClientsClient({
           </div>
         </div>
 
-  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
           <ScanPassportDialog
             offers={offers}
             onCreated={(hasBooking) => {
@@ -375,6 +424,7 @@ export default function ClientsClient({
             }}
           />
         </div>
+      </div>
 
       {/* ONGLETS TOUS LES CLIENTS / RÉSERVATIONS VOYAGES */}
       <div className="flex flex-wrap gap-2">
@@ -452,6 +502,7 @@ export default function ClientsClient({
             >
               <option value="ALL">{lbl.allSources}</option>
               <option value="AGENCE">AGENCE</option>
+              <option value="SCAN_PASSEPORT">SCAN_PASSEPORT</option>
               <option value="FACEBOOK">FACEBOOK</option>
               <option value="INSTAGRAM">INSTAGRAM</option>
               <option value="TIKTOK">TIKTOK</option>
@@ -589,12 +640,16 @@ export default function ClientsClient({
                           }`}
                           dir="ltr"
                         >
-                          {new Date(client.createdAt).toLocaleDateString("fr-FR")}
+                          {new Date(client.createdAt).toLocaleDateString(
+                            "fr-FR"
+                          )}
                         </td>
                         <td className="py-4 px-2 text-center">
                           <div className="inline-flex items-center justify-center gap-1.5">
                             {latestBooking ? (
-                              <Link href={`/dashboard/clients/${latestBooking.id}`}>
+                              <Link
+                                href={`/dashboard/clients/${latestBooking.id}`}
+                              >
                                 <button className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl hover:border-cyan-500 hover:text-cyan-500 shadow-sm transition-all inline-flex items-center gap-1.5">
                                   <Eye className="w-4 h-4" />
                                   <span>{t("openFile")}</span>
@@ -616,7 +671,9 @@ export default function ClientsClient({
 
                             <button
                               type="button"
-                              onClick={() => openEditClient(client, latestBooking)}
+                              onClick={() =>
+                                openEditClient(client, latestBooking)
+                              }
                               title={lbl.edit}
                               className="p-2 bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-400 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-500/25 transition-all"
                             >
@@ -705,7 +762,8 @@ export default function ClientsClient({
                             {booking.client?.lastName?.charAt(0)}
                           </div>
                           <span className="font-extrabold text-slate-800 dark:text-slate-200 transition-colors">
-                            {booking.client?.firstName} {booking.client?.lastName}
+                            {booking.client?.firstName}{" "}
+                            {booking.client?.lastName}
                           </span>
                         </div>
                       </td>
@@ -739,7 +797,9 @@ export default function ClientsClient({
                         }`}
                         dir="ltr"
                       >
-                        {new Date(booking.createdAt).toLocaleDateString("fr-FR")}
+                        {new Date(booking.createdAt).toLocaleDateString(
+                          "fr-FR"
+                        )}
                       </td>
                       <td className="py-4 px-2 text-center">
                         <div className="inline-flex items-center justify-center gap-1.5">
@@ -752,7 +812,9 @@ export default function ClientsClient({
 
                           <button
                             type="button"
-                            onClick={() => openEditClient(booking.client, booking)}
+                            onClick={() =>
+                              openEditClient(booking.client, booking)
+                            }
                             title={lbl.edit}
                             className="p-2 bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-400 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-500/25 transition-all"
                           >
@@ -883,7 +945,9 @@ export default function ClientsClient({
                   <input
                     required
                     value={form.firstName}
-                    onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, firstName: e.target.value })
+                    }
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -894,7 +958,9 @@ export default function ClientsClient({
                   <input
                     required
                     value={form.lastName}
-                    onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, lastName: e.target.value })
+                    }
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -908,7 +974,9 @@ export default function ClientsClient({
                   <input
                     required
                     value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, phone: e.target.value })
+                    }
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -919,7 +987,9 @@ export default function ClientsClient({
                   <input
                     type="email"
                     value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, email: e.target.value })
+                    }
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -932,7 +1002,9 @@ export default function ClientsClient({
                   </label>
                   <input
                     value={form.passport}
-                    onChange={(e) => setForm({ ...form, passport: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, passport: e.target.value })
+                    }
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -942,7 +1014,9 @@ export default function ClientsClient({
                   </label>
                   <input
                     value={form.nationality}
-                    onChange={(e) => setForm({ ...form, nationality: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, nationality: e.target.value })
+                    }
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
@@ -955,7 +1029,9 @@ export default function ClientsClient({
                   </label>
                   <input
                     value={form.source}
-                    onChange={(e) => setForm({ ...form, source: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, source: e.target.value })
+                    }
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
                   />
                 </div>
