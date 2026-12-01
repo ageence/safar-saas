@@ -14,20 +14,50 @@ export interface ExtractedPassportData {
   passportExpiry: string;
 }
 
-function cleanJsonResponse(raw: string): string {
-  return raw
+function extractJsonObject(raw: string): Record<string, unknown> | null {
+  const cleaned = raw
     .replace(/```json/gi, "")
     .replace(/```/g, "")
     .trim();
+
+  const match = cleaned.match(/\{[\s\S]*\}/);
+  if (!match) return null;
+
+  try {
+    return JSON.parse(match[0]);
+  } catch {
+    return null;
+  }
 }
 
 function normalizeDate(val: unknown): string {
   if (typeof val !== "string") return "";
   const trimmed = val.trim();
+  if (!trimmed) return "";
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+
+  // Supporte aussi DD/MM/YYYY ou DD-MM-YYYY
+  const dmy = trimmed.match(/^(\d{2})[\/.-](\d{2})[\/.-](\d{4})$/);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  }
+
   const d = new Date(trimmed);
   if (Number.isNaN(d.getTime())) return "";
   return d.toISOString().split("T")[0];
+}
+
+function formatProviderError(status: number, bodyText: string): string {
+  try {
+    const parsed = JSON.parse(bodyText);
+    const msg =
+      parsed?.error?.message ||
+      parsed?.message ||
+      bodyText.slice(0, 140);
+    return `HTTP ${status}: ${String(msg).slice(0, 140)}`;
+  } catch {
+    return `HTTP ${status}: ${bodyText.slice(0, 140)}`;
+  }
 }
 
 export async function extractPassportDataAction(
@@ -43,7 +73,9 @@ export async function extractPassportDataAction(
       return { success: false, error: "Non autorisé." };
     }
 
-    const match = base64DataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+    const match = base64DataUrl.match(
+      /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/
+    );
     if (!match) {
       return { success: false, error: "Format d'image invalide." };
     }
@@ -51,120 +83,203 @@ export async function extractPassportDataAction(
     const mimeType = match[1];
     const base64Data = match[2];
 
-    const prompt = `Tu es un lecteur OCR expert de passeports (y compris passeports biométriques algériens et internationaux + zone MRZ en bas).
-Extrais les informations exactes de cette image de passeport et réponds UNIQUEMENT avec un objet JSON valide (sans texte autour) avec exactement ces clés :
+    const prompt = `Extrais les informations de ce passeport (lis la page photo et la zone MRZ en bas).
+Réponds UNIQUEMENT avec un objet JSON valide sans aucun texte autour :
 {
-  "firstName": "Prénom(s) en majuscules propres",
-  "lastName": "Nom de famille en majuscules propres",
+  "firstName": "Prénom(s)",
+  "lastName": "Nom de famille",
   "passport": "Numéro de passeport sans espaces",
-  "nationality": "Nationalité (ex: Algérienne, Française...)",
-  "birthDate": "YYYY-MM-DD ou vide si illisible",
-  "passportExpiry": "YYYY-MM-DD ou vide si illisible"
-}`;
+  "nationality": "Nationalité",
+  "birthDate": "YYYY-MM-DD",
+  "passportExpiry": "YYYY-MM-DD"
+}
+Si un champ est illisible, mets une chaîne vide "".`;
 
     const geminiKey =
       process.env.GEMINI_API_KEY ||
       process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
       process.env.GOOGLE_API_KEY;
-
     const openaiKey = process.env.OPENAI_API_KEY;
+    const groqKey = process.env.GROQ_API_KEY;
 
+    const errors: string[] = [];
     let rawText = "";
 
+    // 1) Tentative Gemini Vision
     if (geminiKey) {
-      const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
-      let lastErr = "";
+      const geminiModels = [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
+      ];
 
-      for (const model of models) {
+      for (const model of geminiModels) {
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+              geminiKey
+            )}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [
+                  {
+                    parts: [
+                      { text: prompt },
+                      {
+                        inlineData: {
+                          mimeType,
+                          data: base64Data,
+                        },
+                      },
+                    ],
+                  },
+                ],
+                safetySettings: [
+                  { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
+                  { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
+                  { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
+                  { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" },
+                ],
+                generationConfig: {
+                  temperature: 0.1,
+                },
+              }),
+            }
+          );
+
+          if (res.ok) {
+            const json = await res.json();
+            const text =
+              json?.candidates?.[0]?.content?.parts
+                ?.map((p: any) => p?.text || "")
+                .join("\n")
+                .trim() || "";
+            if (text) {
+              rawText = text;
+              break;
+            }
+            const finishReason =
+              json?.candidates?.[0]?.finishReason || "EMPTY_RESPONSE";
+            errors.push(`Gemini(${model}): ${finishReason}`);
+          } else {
+            const errBody = await res.text();
+            errors.push(
+              `Gemini(${model}) ${formatProviderError(res.status, errBody)}`
+            );
+            // Clé invalide : inutile de tester les autres modèles Gemini
+            if (res.status === 400 || res.status === 401 || res.status === 403) {
+              break;
+            }
+          }
+        } catch (e: any) {
+          errors.push(`Gemini(${model}): ${e?.message || "Erreur réseau"}`);
+        }
+      }
+    }
+
+    // 2) Fallback OpenAI Vision si Gemini n'a rien renvoyé
+    if (!rawText && openaiKey) {
+      try {
+        const res = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${openaiKey}`,
+          },
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            temperature: 0.1,
+            messages: [
+              {
+                role: "user",
+                content: [
+                  { type: "text", text: prompt },
+                  { type: "image_url", image_url: { url: base64DataUrl } },
+                ],
+              },
+            ],
+          }),
+        });
+
+        if (res.ok) {
+          const json = await res.json();
+          rawText = json?.choices?.[0]?.message?.content || "";
+        } else {
+          const errBody = await res.text();
+          errors.push(`OpenAI ${formatProviderError(res.status, errBody)}`);
+        }
+      } catch (e: any) {
+        errors.push(`OpenAI: ${e?.message || "Erreur réseau"}`);
+      }
+    }
+
+    // 3) Fallback Groq Vision si configuré
+    if (!rawText && groqKey) {
+      try {
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
-            geminiKey
-          )}`,
+          "https://api.groq.com/openai/v1/chat/completions",
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${groqKey}`,
+            },
             body: JSON.stringify({
-              contents: [
+              model: "meta-llama/llama-4-scout-17b-16e-instruct",
+              temperature: 0.1,
+              messages: [
                 {
-                  parts: [
-                    { text: prompt },
-                    {
-                      inline_data: {
-                        mime_type: mimeType,
-                        data: base64Data,
-                      },
-                    },
+                  role: "user",
+                  content: [
+                    { type: "text", text: prompt },
+                    { type: "image_url", image_url: { url: base64DataUrl } },
                   ],
                 },
               ],
-              generationConfig: {
-                temperature: 0.1,
-                responseMimeType: "application/json",
-              },
             }),
           }
         );
 
         if (res.ok) {
           const json = await res.json();
-          rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-          if (rawText) break;
+          rawText = json?.choices?.[0]?.message?.content || "";
         } else {
-          lastErr = await res.text();
+          const errBody = await res.text();
+          errors.push(`Groq ${formatProviderError(res.status, errBody)}`);
         }
+      } catch (e: any) {
+        errors.push(`Groq: ${e?.message || "Erreur réseau"}`);
       }
+    }
 
-      if (!rawText) {
-        console.error("Gemini OCR error:", lastErr);
-        return {
-          success: false,
-          error:
-            "Impossible de lire le passeport automatiquement. Vérifiez la netteté de la photo ou remplissez les champs manuellement.",
-        };
-      }
-    } else if (openaiKey) {
-      const res = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${openaiKey}`,
-        },
-        body: JSON.stringify({
-          model: "gpt-4o-mini",
-          temperature: 0.1,
-          messages: [
-            {
-              role: "user",
-              content: [
-                { type: "text", text: prompt },
-                {
-                  type: "image_url",
-                  image_url: { url: base64DataUrl },
-                },
-              ],
-            },
-          ],
-        }),
-      });
-
-      if (!res.ok) {
-        return {
-          success: false,
-          error: "Erreur OCR IA. Veuillez réessayer avec une photo plus nette.",
-        };
-      }
-
-      const json = await res.json();
-      rawText = json?.choices?.[0]?.message?.content || "";
-    } else {
+    if (!geminiKey && !openaiKey && !groqKey) {
       return {
         success: false,
         error:
-          "Clé API IA manquante (GEMINI_API_KEY ou OPENAI_API_KEY non configurée sur Vercel).",
+          "Aucune clé IA configurée sur Vercel (GEMINI_API_KEY, OPENAI_API_KEY ou GROQ_API_KEY).",
       };
     }
 
-    const parsed = JSON.parse(cleanJsonResponse(rawText));
+    if (!rawText) {
+      const detail = errors[0] || "Aucune réponse IA.";
+      console.error("Passport OCR all providers failed:", errors);
+      return {
+        success: false,
+        error: `OCR indisponible (${detail}). Vérifiez votre clé API ou remplissez manuellement.`,
+      };
+    }
+
+    const parsed = extractJsonObject(rawText);
+    if (!parsed) {
+      console.error("Passport OCR unparseable output:", rawText);
+      return {
+        success: false,
+        error:
+          "Photo trop floue ou passeport non reconnu. Essayez une photo plus nette.",
+      };
+    }
 
     return {
       success: true,
@@ -181,7 +296,7 @@ Extrais les informations exactes de cette image de passeport et réponds UNIQUEM
     console.error("extractPassportDataAction error:", err);
     return {
       success: false,
-      error: "Lecture OCR impossible sur cette image. Essayez une photo plus claire.",
+      error: `Erreur OCR : ${err?.message || "échec inattendu"}`,
     };
   }
 }
@@ -221,7 +336,8 @@ export async function saveScannedClientAction(data: {
         : null;
 
     const parsedExpiry =
-      data.passportExpiry && !Number.isNaN(new Date(data.passportExpiry).getTime())
+      data.passportExpiry &&
+      !Number.isNaN(new Date(data.passportExpiry).getTime())
         ? new Date(data.passportExpiry)
         : null;
 
@@ -266,7 +382,9 @@ export async function saveScannedClientAction(data: {
       action: "CREATE",
       module: "Clients",
       targetLabel: `Client scanné (OCR) : ${firstName} ${lastName}`,
-      details: `Passeport : ${data.passport?.trim() || "—"} • Tél : ${phone}${offerTitle ? ` • Voyage : ${offerTitle}` : ""}`,
+      details: `Passeport : ${data.passport?.trim() || "—"} • Tél : ${phone}${
+        offerTitle ? ` • Voyage : ${offerTitle}` : ""
+      }`,
       link: createdBookingId
         ? `/dashboard/clients/${createdBookingId}`
         : "/dashboard/clients",
