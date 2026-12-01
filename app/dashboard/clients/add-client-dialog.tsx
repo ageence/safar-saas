@@ -1,71 +1,196 @@
 "use client";
 
 import { useState } from "react";
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useRouter } from "next/navigation";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, UserPlus, Save, User } from "lucide-react";
+import { PlusCircle, UserPlus, Save, User, Loader2 } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
+import { createClientAction } from "./actions";
 
 export function AddClientDialog() {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const [lastName, setLastName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [passport, setPassport] = useState("");
+  const [source, setSource] = useState("AGENCE");
+
   const { t, lang } = useLanguage();
-  const isAr = lang === 'ar';
+  const isAr = lang === "ar";
+
+  const resetForm = () => {
+    setLastName("");
+    setFirstName("");
+    setPhone("");
+    setPassport("");
+    setSource("AGENCE");
+    setErrorMsg("");
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg("");
+    setSubmitting(true);
+
+    const res = await createClientAction({
+      firstName,
+      lastName,
+      phone,
+      passport,
+      source,
+    });
+
+    setSubmitting(false);
+
+    if (res.success) {
+      resetForm();
+      setIsOpen(false);
+      router.refresh();
+    } else {
+      setErrorMsg(
+        res.error ||
+          (isAr ? "حدث خطأ أثناء إضافة الزبون." : "Erreur lors de l'ajout du client.")
+      );
+    }
+  };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      {/* LE BOUTON QUI OUVRE LE POP-UP */}
-      <DialogTrigger className="w-full sm:w-auto px-5 py-3 bg-slate-900 hover:bg-emerald-600 text-white font-bold rounded-xl shadow-lg flex items-center justify-center transition-all hover:scale-105 gap-2">
-        <PlusCircle className="w-5 h-5" /> 
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        setIsOpen(open);
+        if (!open) setErrorMsg("");
+      }}
+    >
+      <DialogTrigger className="w-full sm:w-auto px-5 py-3 bg-slate-900 dark:bg-emerald-500 hover:bg-emerald-600 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-bold rounded-xl shadow-lg flex items-center justify-center transition-all hover:scale-105 gap-2">
+        <PlusCircle className="w-5 h-5" />
         <span>{t("addClient")}</span>
       </DialogTrigger>
-      
-      {/* LE POP-UP LUI-MÊME */}
-      <DialogContent 
-        dir={isAr ? "rtl" : "ltr"} 
-        className="sm:max-w-[600px] bg-white/95 backdrop-blur-3xl border border-white shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] rounded-[2.5rem] p-0 overflow-hidden"
+
+      <DialogContent
+        dir={isAr ? "rtl" : "ltr"}
+        className="sm:max-w-[600px] bg-white dark:bg-slate-900 border border-white dark:border-slate-800 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.25)] rounded-[2.5rem] p-0 overflow-hidden"
       >
-        <div className={`bg-gradient-to-r from-emerald-50 to-cyan-50 p-8 border-b border-white/50 flex items-center gap-5 relative overflow-hidden ${isAr ? 'text-right' : 'text-left'}`}>
-          <div className={`absolute top-0 w-32 h-32 bg-emerald-400/20 rounded-full blur-[30px] ${isAr ? 'left-0' : 'right-0'}`}></div>
-          <div className="p-4 bg-white rounded-2xl shadow-sm border border-emerald-50 relative z-10 flex-shrink-0">
+        <div
+          className={`bg-gradient-to-r from-emerald-50 to-cyan-50 dark:from-emerald-950/40 dark:to-cyan-950/30 p-8 border-b border-white/50 dark:border-slate-800 flex items-center gap-5 relative overflow-hidden ${
+            isAr ? "text-right" : "text-left"
+          }`}
+        >
+          <div
+            className={`absolute top-0 w-32 h-32 bg-emerald-400/20 rounded-full blur-[30px] ${
+              isAr ? "left-0" : "right-0"
+            }`}
+          ></div>
+          <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-emerald-50 dark:border-emerald-900/40 relative z-10 flex-shrink-0">
             <UserPlus className="h-7 w-7 text-emerald-500" />
           </div>
           <div className="relative z-10 w-full">
-            <DialogTitle className="text-3xl font-black text-slate-800 tracking-tighter">{t("addClient")}</DialogTitle>
-            <p className="text-sm font-bold text-slate-500 mt-1">{t("clientsDesc")}</p>
+            <DialogTitle className="text-3xl font-black text-slate-800 dark:text-white tracking-tighter">
+              {t("addClient")}
+            </DialogTitle>
+            <p className="text-sm font-bold text-slate-500 dark:text-slate-400 mt-1">
+              {t("clientsDesc")}
+            </p>
           </div>
         </div>
 
-        {/* FORMULAIRE D'AJOUT DE CLIENT */}
-        <form className={`p-8 space-y-5 max-h-[70vh] overflow-y-auto ${isAr ? 'text-right' : 'text-left'}`} action="/api/clients" method="POST">
-          
-          <div className="grid grid-cols-2 gap-5">
+        <form
+          onSubmit={handleSubmit}
+          className={`p-8 space-y-5 max-h-[70vh] overflow-y-auto ${
+            isAr ? "text-right" : "text-left"
+          }`}
+        >
+          {errorMsg && (
+            <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs font-bold">
+              {errorMsg}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t("lastName")}</label>
+              <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                {t("lastName")}
+              </label>
               <div className="relative">
-                <input required name="lastName" className={`w-full bg-slate-50 border border-slate-200 rounded-2xl py-4 text-slate-800 font-bold focus:ring-2 focus:ring-emerald-500 outline-none transition-all hover:bg-white ${isAr ? 'pr-12 pl-4' : 'pl-12 pr-4'}`} placeholder="..." />
-                <User className={`absolute top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 ${isAr ? 'right-4' : 'left-4'}`} />
+                <input
+                  required
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  className={`w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl py-4 text-slate-800 dark:text-white font-bold focus:ring-2 focus:ring-emerald-500 outline-none transition-all ${
+                    isAr ? "pr-12 pl-4" : "pl-12 pr-4"
+                  }`}
+                  placeholder="..."
+                />
+                <User
+                  className={`absolute top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 ${
+                    isAr ? "right-4" : "left-4"
+                  }`}
+                />
               </div>
             </div>
+
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t("firstName")}</label>
-              <input required name="firstName" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 text-slate-800 font-bold focus:ring-2 focus:ring-emerald-500 outline-none transition-all hover:bg-white" placeholder="..." />
+              <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                {t("firstName")}
+              </label>
+              <input
+                required
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-4 text-slate-800 dark:text-white font-bold focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
+                placeholder="..."
+              />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t("phone")}</label>
-            {/* L'input du téléphone reste en LTR pour que le numéro s'écrive correctement */}
-            <input required name="phone" dir="ltr" className={`w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 text-slate-800 font-bold focus:ring-2 focus:ring-emerald-500 outline-none transition-all hover:bg-white ${isAr ? 'text-right' : 'text-left'}`} placeholder="+213 555 55 55 55" />
+            <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              {t("phone")}
+            </label>
+            <input
+              required
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              dir="ltr"
+              className={`w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-4 text-slate-800 dark:text-white font-bold focus:ring-2 focus:ring-emerald-500 outline-none transition-all ${
+                isAr ? "text-right" : "text-left"
+              }`}
+              placeholder="+213 555 55 55 55"
+            />
           </div>
 
-          <div className="grid grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t("passport")}</label>
-              <input name="passport" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 text-slate-800 font-bold focus:ring-2 focus:ring-emerald-500 outline-none transition-all hover:bg-white" placeholder="..." />
+              <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                {t("passport")}
+              </label>
+              <input
+                value={passport}
+                onChange={(e) => setPassport(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-4 text-slate-800 dark:text-white font-bold focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
+                placeholder="..."
+              />
             </div>
+
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t("source")}</label>
-              <select name="source" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 text-slate-800 font-bold focus:ring-2 focus:ring-emerald-500 outline-none transition-all hover:bg-white cursor-pointer">
+              <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                {t("source")}
+              </label>
+              <select
+                value={source}
+                onChange={(e) => setSource(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-4 text-slate-800 dark:text-white font-bold focus:ring-2 focus:ring-emerald-500 outline-none transition-all cursor-pointer"
+              >
                 <option value="AGENCE">Agence (Sur place)</option>
                 <option value="FACEBOOK">Facebook</option>
                 <option value="INSTAGRAM">Instagram</option>
@@ -75,8 +200,23 @@ export function AddClientDialog() {
             </div>
           </div>
 
-          <Button type="submit" className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black h-14 rounded-2xl text-lg mt-6 shadow-[0_10px_20px_rgba(0,0,0,0.1)] hover:shadow-[0_15px_30px_rgba(0,0,0,0.15)] hover:-translate-y-1 transition-all flex justify-center items-center gap-2">
-            <Save className="w-5 h-5" /> {t("addClient")}
+          <Button
+            type="submit"
+            disabled={submitting}
+            className="w-full bg-slate-900 dark:bg-emerald-500 hover:bg-slate-800 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-black h-14 rounded-2xl text-lg mt-6 shadow-lg transition-all flex justify-center items-center gap-2"
+          >
+            {submitting ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              <Save className="w-5 h-5" />
+            )}
+            <span>
+              {submitting
+                ? isAr
+                  ? "جاري الحفظ..."
+                  : "Enregistrement..."
+                : t("addClient")}
+            </span>
           </Button>
         </form>
       </DialogContent>
