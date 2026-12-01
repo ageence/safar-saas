@@ -56,6 +56,59 @@ function formatGroqError(status: number, bodyText: string): string {
   }
 }
 
+async function discoverGroqVisionModels(groqKey: string): Promise<{
+  candidates: string[];
+  allChatModels: string[];
+}> {
+  const manualOverride = process.env.GROQ_VISION_MODEL?.trim();
+  const excludedRegex =
+    /whisper|tts|playai|orpheus|guard|embed|moderation|compound|allam/i;
+  const visionPriorityRegex =
+    /vision|vl|pixtral|llama-4|scout|maverick|multimodal|omni|gemma-?3|gemma-?4|llama-3\.2/i;
+
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/models", {
+      headers: { Authorization: `Bearer ${groqKey}` },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      return {
+        candidates: manualOverride ? [manualOverride] : [],
+        allChatModels: [],
+      };
+    }
+
+    const json = await res.json();
+    const rawList: string[] = Array.isArray(json?.data)
+      ? json.data
+          .map((m: { id?: string }) => (typeof m?.id === "string" ? m.id : ""))
+          .filter((id: string) => id.length > 0 && !excludedRegex.test(id))
+      : [];
+
+    const visionFirst = rawList.filter((id) => visionPriorityRegex.test(id));
+    const others = rawList.filter((id) => !visionPriorityRegex.test(id));
+
+    const merged = Array.from(
+      new Set([
+        ...(manualOverride ? [manualOverride] : []),
+        ...visionFirst,
+        ...others.slice(0, 3),
+      ])
+    ).slice(0, 6);
+
+    return {
+      candidates: merged,
+      allChatModels: rawList,
+    };
+  } catch {
+    return {
+      candidates: manualOverride ? [manualOverride] : [],
+      allChatModels: [],
+    };
+  }
+}
+
 export async function extractPassportDataAction(
   base64DataUrl: string
 ): Promise<{
@@ -81,8 +134,7 @@ export async function extractPassportDataAction(
     if (!groqKey) {
       return {
         success: false,
-        error:
-          "Variable GROQ_API_KEY introuvable sur Vercel (vérifiez son nom exact dans Environment Variables).",
+        error: "Variable GROQ_API_KEY introuvable sur Vercel.",
       };
     }
 
@@ -98,15 +150,20 @@ Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour :
 }
 Si un champ est illisible, mets "".`;
 
-    const groqModels = [
-      "meta-llama/llama-4-scout-17b-16e-instruct",
-      "meta-llama/llama-4-maverick-17b-128e-instruct",
-    ];
+    const { candidates, allChatModels } = await discoverGroqVisionModels(groqKey);
+
+    if (candidates.length === 0) {
+      return {
+        success: false,
+        error:
+          "Aucun modèle actif retourné par ton compte Groq (vérifie la validité de GROQ_API_KEY).",
+      };
+    }
 
     const errors: string[] = [];
     let rawText = "";
 
-    for (const model of groqModels) {
+    for (const model of candidates) {
       try {
         const res = await fetch(
           "https://api.groq.com/openai/v1/chat/completions",
@@ -140,22 +197,22 @@ Si un champ est illisible, mets "".`;
             rawText = text;
             break;
           }
-          errors.push(`Groq(${model}): réponse vide`);
+          errors.push(`${model}: réponse vide`);
         } else {
           const errBody = await res.text();
-          errors.push(`Groq(${model}) ${formatGroqError(res.status, errBody)}`);
+          errors.push(`${model} ${formatGroqError(res.status, errBody)}`);
           if (res.status === 401 || res.status === 403) break;
         }
       } catch (e: any) {
-        errors.push(`Groq(${model}): ${e?.message || "Erreur réseau"}`);
+        errors.push(`${model}: ${e?.message || "Erreur réseau"}`);
       }
     }
 
     if (!rawText) {
-      console.error("Groq Passport OCR failed:", errors);
+      console.error("Groq Passport OCR failed:", { errors, allChatModels });
       return {
         success: false,
-        error: `Groq OCR : ${errors.join(" | ")}`,
+        error: `Aucun modèle Vision compatible trouvé sur ta clé Groq. Modèles disponibles : ${allChatModels.slice(0, 8).join(", ") || "aucun"}. Détail : ${errors[0] || ""}`,
       };
     }
 
