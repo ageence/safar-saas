@@ -33,17 +33,17 @@ export default async function EquipePage() {
 
   let members: {
     id: string;
-    name: string;
-    email: string;
+    name: string | null;
+    email: string | null;
     role: any;
   }[] = [];
   let metaMap: Record<string, UserMetaRecord> = {};
   let auditLogs: AuditLogRecord[] = [];
+  let loadError = "";
 
   try {
     members = await prisma.user.findMany({
       where: { agencyId },
-      orderBy: { createdAt: "asc" },
       select: {
         id: true,
         name: true,
@@ -51,8 +51,9 @@ export default async function EquipePage() {
         role: true,
       },
     });
-  } catch (err) {
+  } catch (err: any) {
     console.error("EquipePage prisma.user error:", err);
+    loadError = err?.message || "Failed to load team members.";
   }
 
   try {
@@ -81,31 +82,45 @@ export default async function EquipePage() {
 
   const now = Date.now();
 
-  const formattedMembers = members.map((m) => {
-    const roleStr = String(m.role || "EMPLOYEE");
-    const isAdmin = isAdminRole(roleStr);
-    const meta = metaMap[m.id];
-    const lastSeenAt = meta?.lastSeenAt || null;
-    const lastSeenMs = lastSeenAt ? new Date(lastSeenAt).getTime() : NaN;
-    const isOnline =
-      !Number.isNaN(lastSeenMs) && now - lastSeenMs < 2 * 60 * 1000;
+  const formattedMembers = members
+    .map((m) => {
+      const roleStr = String(m.role || "EMPLOYEE");
+      const isAdmin = isAdminRole(roleStr);
+      const meta = metaMap[m.id];
+      const lastSeenAt = meta?.lastSeenAt || null;
+      const lastSeenMs = lastSeenAt ? new Date(lastSeenAt).getTime() : NaN;
+      const isOnline =
+        !Number.isNaN(lastSeenMs) && now - lastSeenMs < 2 * 60 * 1000;
 
-    return {
-      id: m.id,
-      name: m.name || "Utilisateur",
-      email: m.email || "",
-      role: roleStr,
-      isAdmin,
-      permissions: isAdmin ? ["*"] : meta?.permissions || [],
-      visiblePassword: isAdmin
-        ? ""
-        : safeDecryptPassword(meta?.encryptedPassword),
-      isActive: meta ? meta.isActive : true,
-      isOnline,
-      lastSeenAt,
-      lastLoginAt: meta?.lastLoginAt || null,
-    };
-  });
+      return {
+        id: m.id,
+        name: m.name || "Utilisateur",
+        email: m.email || "",
+        role: roleStr,
+        isAdmin,
+        permissions: isAdmin ? ["*"] : meta?.permissions || [],
+        visiblePassword: isAdmin
+          ? ""
+          : safeDecryptPassword(meta?.encryptedPassword),
+        isActive: meta ? meta.isActive : true,
+        isOnline,
+        lastSeenAt,
+        lastLoginAt: meta?.lastLoginAt || null,
+      };
+    })
+    .sort((a, b) => {
+      if (a.isAdmin !== b.isAdmin) return a.isAdmin ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
 
-  return <TeamClient members={formattedMembers} auditLogs={auditLogs} />;
+  return (
+    <>
+      {loadError && (
+        <div className="max-w-7xl mx-auto mb-4 p-4 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 text-xs font-bold">
+          Erreur chargement équipe : {loadError}
+        </div>
+      )}
+      <TeamClient members={formattedMembers} auditLogs={auditLogs} />
+    </>
+  );
 }
