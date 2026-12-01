@@ -67,7 +67,7 @@ model User {
   name        String
   email       String    @unique
   password    String    // Toujours hashé avec bcrypt
-  role        String    @default("AGENCY_ADMIN") // AGENCY_ADMIN, ADMIN, EMPLOYEE, STAFF
+  role        Role      @default(AGENCY_ADMIN)
   permissions String    @default("[\"*\"]") // JSON array des clés de modules autorisés
   isActive    Boolean   @default(true)
   lastSeenAt  DateTime?
