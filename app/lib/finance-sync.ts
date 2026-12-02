@@ -64,12 +64,28 @@ export async function getAgencyLinkedFinancials(agencyId: string) {
       }),
     ]);
 
+  // Somme réelle des versements par bookingId et par visaId depuis la table Payment
+  const paidByBookingId = new Map<string, number>();
+  const paidByVisaId = new Map<string, number>();
+
+  for (const p of payments as any[]) {
+    const amt = Number(p.amount) || 0;
+    if (amt <= 0) continue;
+    if (p.bookingId) {
+      paidByBookingId.set(p.bookingId, (paidByBookingId.get(p.bookingId) || 0) + amt);
+    }
+    if (p.visaId) {
+      paidByVisaId.set(p.visaId, (paidByVisaId.get(p.visaId) || 0) + amt);
+    }
+  }
+
   const partialItems: LinkedBalanceItem[] = [];
 
   // 1. Réservations Voyages (Booking)
   for (const b of bookings as any[]) {
     const total = Number(b.totalPrice ?? b.offer?.price ?? 0) || 0;
-    const paid = Number(b.paidAmount ?? b.deposit ?? 0) || 0;
+    const paidFromPayments = paidByBookingId.get(b.id) || 0;
+    const paid = paidFromPayments > 0 ? paidFromPayments : Number(b.paidAmount ?? b.deposit ?? 0) || 0;
     const remaining = Math.max(0, total - paid);
     if (remaining > 0) {
       partialItems.push({
@@ -115,7 +131,8 @@ export async function getAgencyLinkedFinancials(agencyId: string) {
   // 3. Dossiers Visa (VisaApplication)
   for (const v of visas as any[]) {
     const total = Number(v.price ?? v.totalAmount ?? 0) || 0;
-    const paid = Number(v.paidAmount ?? 0) || 0;
+    const paidFromPayments = paidByVisaId.get(v.id) || 0;
+    const paid = paidFromPayments > 0 ? paidFromPayments : Number(v.paidAmount ?? 0) || 0;
     const remaining = Math.max(0, total - paid);
     if (remaining > 0) {
       partialItems.push({
