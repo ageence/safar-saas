@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { MapPin, Phone, Globe, ChevronRight, CheckCircle2, User, FileText, Send, Building2 } from "lucide-react";
-import { submitVisaApplication } from "./actions"; // 🟢 Connexion au backend Prisma
+import { submitVisaApplication } from "./actions";
+import { formatAgencyAddress } from "@/lib/agency-address";
 
 // Dictionnaire Multilingue
 const dict = {
@@ -48,16 +49,14 @@ export default function VisaFormClient({ agency }: { agency: any }) {
   
   const t = dict[lang];
   const isAr = lang === "ar";
+  const cleanAddress = formatAgencyAddress(agency?.address);
 
-  // 🟢 LA FONCTION QUI ENVOIE LES DONNÉES À PRISMA
+  // LA FONCTION QUI ENVOIE LES DONNÉES À PRISMA
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
     
-    // Récupération des données du formulaire
     const formData = new FormData(e.currentTarget);
-    
-    // Appel du fichier actions.ts
     const result = await submitVisaApplication(agency.id, formData);
     
     setIsSubmitting(false);
@@ -84,7 +83,7 @@ export default function VisaFormClient({ agency }: { agency: any }) {
             <h1 className="text-2xl font-black text-slate-800 tracking-tight">{agency.name || "Agence de Voyage"}</h1>
             <div className="flex flex-wrap items-center gap-4 mt-2 text-sm font-medium text-slate-500">
               <span className="flex items-center gap-1.5 bg-slate-100 px-3 py-1 rounded-full">
-                <MapPin className="w-4 h-4 text-indigo-500" /> {agency.address || "Adresse non définie"}
+                <MapPin className="w-4 h-4 text-indigo-500" /> {cleanAddress || "Adresse non définie"}
               </span>
               <span className="flex items-center gap-1.5 bg-slate-100 px-3 py-1 rounded-full">
                 <Phone className="w-4 h-4 text-emerald-500" /> {agency.phone || "Téléphone non défini"}
@@ -139,7 +138,6 @@ export default function VisaFormClient({ agency }: { agency: any }) {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* 🟢 Le nom (name) de chaque input est CRUCIAL, c'est ce que Prisma récupère */}
                 <div className="space-y-2">
                   <label className="text-sm font-bold text-slate-700 ml-1">{t.firstName}</label>
                   <input required name="firstName" type="text" className={`w-full bg-white border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 rounded-2xl px-5 py-4 outline-none transition-all font-medium text-slate-800 placeholder-slate-400 ${isAr ? 'text-right' : 'text-left'}`} placeholder={t.firstName} />

@@ -2,12 +2,14 @@
 import { useState } from "react";
 import { MapPin, Phone, CheckCircle2, User, Send, Building2 } from "lucide-react";
 import { submitVisaApplication } from "./actions";
+import { formatAgencyAddress } from "@/lib/agency-address";
 
 export default function VisaFormClient({ agency }: { agency: any }) {
   const [lang, setLang] = useState<"fr" | "en" | "ar">("fr");
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isAr = lang === "ar";
+  const cleanAddress = formatAgencyAddress(agency?.address);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -26,7 +28,7 @@ export default function VisaFormClient({ agency }: { agency: any }) {
           <div>
             <h1 className="text-2xl font-black text-slate-800">{agency.name}</h1>
             <div className="flex gap-4 mt-2 text-sm text-slate-500">
-              <span className="flex items-center gap-1"><MapPin className="w-4 h-4 text-indigo-500" /> {agency.address || "Adresse non définie"}</span>
+              <span className="flex items-center gap-1"><MapPin className="w-4 h-4 text-indigo-500" /> {cleanAddress || "Adresse non définie"}</span>
               <span className="flex items-center gap-1"><Phone className="w-4 h-4 text-emerald-500" /> {agency.phone || "Téléphone non défini"}</span>
             </div>
           </div>
