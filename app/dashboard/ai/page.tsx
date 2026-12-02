@@ -11,6 +11,9 @@ export default async function SafarAIPage() {
       return <div className="p-10 text-center font-bold">Non autorisé.</div>;
     }
 
+    const userKey = session?.user?.id || session?.user?.email || "user";
+    const chatStorageKey = `safar_ai_history_${agencyId}_${userKey}`;
+
     // 🛑 EXTRACTION SÉCURISÉE : UNIQUEMENT DES CHIFFRES SIMPLES (0 CRASH)
     const offers = await prisma.offer.findMany({
       where: { agencyId },
@@ -61,7 +64,14 @@ export default async function SafarAIPage() {
     if (topOffer) insights.push({ type: "SUCCESS", color: "text-emerald-500", bg: "bg-emerald-50", titleKey: "Tendance", text: `L'offre '${topOffer.title}' cartonne.` });
     if (insights.length === 0) insights.push({ type: "INFO", color: "text-cyan-500", bg: "bg-cyan-50", titleKey: "Info", text: "Analyse en cours..." });
 
-    return <SafarAIClient insights={insights} offers={sortedOffers} metrics={metrics} />;
+    return (
+      <SafarAIClient
+        insights={insights}
+        offers={sortedOffers}
+        metrics={metrics}
+        chatStorageKey={chatStorageKey}
+      />
+    );
     
   } catch (error) {
     console.error("Erreur Serveur Page AI:", error);

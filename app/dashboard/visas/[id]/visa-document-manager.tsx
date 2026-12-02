@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Download, Eye, X, FileText, Loader2, UploadCloud, Video, Trash2 } from "lucide-react";
-import { useLanguage } from "@/components/language-provider"; // 🟢 MOTEUR DE TRADUCTION
+import { useLanguage } from "@/components/language-provider";
 
 export function VisaDocumentManager({ 
   visaId, 
@@ -15,11 +16,16 @@ export function VisaDocumentManager({
   onUpload: (formData: FormData) => Promise<void>,
   onDelete: (docId: string, visaId: string) => Promise<void>
 }) {
-  const { t } = useLanguage(); // 🟢 INITIALISATION
+  const { t } = useLanguage();
   
+  const [mounted, setMounted] = useState(false);
   const [preview, setPreview] = useState<{ url: string, type: string, name: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleUpload = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -35,7 +41,7 @@ export function VisaDocumentManager({
     }
 
     if (file.size > 4.5 * 1024 * 1024) {
-      alert(t("alertFileTooBig")); // 🟢 TRADUIT
+      alert(t("alertFileTooBig"));
       setUploading(false);
       form.reset();
       return;
@@ -73,13 +79,13 @@ export function VisaDocumentManager({
       }
     } catch (error: any) {
       console.error("Upload Error: ", error);
-      alert(t("errorConnection")); // 🟢 TRADUIT
+      alert(t("errorConnection"));
       setUploading(false);
     }
   };
 
   const handleDelete = async (docId: string) => {
-    if (confirm(t("confirmDeleteDoc"))) { // 🟢 TRADUIT
+    if (confirm(t("confirmDeleteDoc"))) {
       setDeletingId(docId);
       await onDelete(docId, visaId);
       setDeletingId(null);
@@ -128,10 +134,10 @@ export function VisaDocumentManager({
                   <span className="truncate">{doc.name}</span>
                 </span>
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                  <button onClick={() => setPreview({ url: doc.fileUrl, type, name: doc.name })} className="text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg font-bold hover:bg-indigo-100 flex items-center gap-1 transition-all"><Eye className="w-4 h-4" /> {t("preview")}</button>
+                  <button type="button" onClick={() => setPreview({ url: doc.fileUrl, type, name: doc.name })} className="text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg font-bold hover:bg-indigo-100 flex items-center gap-1 transition-all"><Eye className="w-4 h-4" /> {t("preview")}</button>
                   <a href={doc.fileUrl} download={doc.name} className="text-cyan-600 bg-cyan-50 px-3 py-1.5 rounded-lg font-bold hover:bg-cyan-100 flex items-center gap-1 transition-all"><Download className="w-4 h-4" /> {t("download")}</a>
                   
-                  <button onClick={() => handleDelete(doc.id)} disabled={deletingId === doc.id} className="text-rose-500 bg-rose-50 p-2 rounded-lg hover:bg-rose-100 font-bold flex items-center transition-all ml-1">
+                  <button type="button" onClick={() => handleDelete(doc.id)} disabled={deletingId === doc.id} className="text-rose-500 bg-rose-50 p-2 rounded-lg hover:bg-rose-100 font-bold flex items-center transition-all ml-1">
                     {deletingId === doc.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
                   </button>
                 </div>
@@ -151,51 +157,55 @@ export function VisaDocumentManager({
         </button>
       </form>
 
-      {/* MODAL APERÇU INTACT (Avec le key={preview.url} pour fixer la vidéo) */}
-      {preview && (
-        <div 
-          className="fixed inset-0 z-[1000] bg-black/95 flex flex-col items-center justify-center p-4 sm:p-12" 
-          onClick={() => setPreview(null)}
-        >
-          <button 
-            onClick={() => setPreview(null)} 
-            className="absolute top-4 right-4 sm:top-8 sm:right-8 p-3 bg-white/10 hover:bg-rose-500 text-white rounded-full transition-all z-50"
-          >
-            <X className="w-8 h-8" />
-          </button>
-          
+      {/* MODAL APERÇU VIA PORTAL (ZÉRO CLIGNOTEMENT) */}
+      {mounted &&
+        preview &&
+        createPortal(
           <div 
-            className="w-full h-full flex flex-col items-center justify-center" 
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[99999] bg-black/95 flex flex-col items-center justify-center p-4 sm:p-12" 
+            onClick={() => setPreview(null)}
           >
-            <h3 className="text-white font-bold text-xl mb-4 text-center z-50">{preview.name}</h3>
+            <button 
+              type="button"
+              onClick={() => setPreview(null)} 
+              className="absolute top-4 right-4 sm:top-8 sm:right-8 p-3 bg-white/10 hover:bg-rose-500 text-white rounded-full transition-colors z-50 cursor-pointer"
+            >
+              <X className="w-8 h-8" />
+            </button>
             
-            <div className="w-full flex-1 max-h-[80vh] flex items-center justify-center relative overflow-hidden">
-              {preview.type === "pdf" && (
-                 <iframe key={preview.url} src={preview.url} className="w-full h-full bg-white rounded-xl shadow-2xl" />
-              )}
-              {preview.type === "video" && (
-                 <video 
-                    key={preview.url} 
-                    src={preview.url} 
-                    controls 
-                    playsInline 
-                    autoPlay
-                    className="max-w-full max-h-full object-contain rounded-xl shadow-2xl bg-black" 
-                 />
-              )}
-              {preview.type === "image" && (
-                 <img 
-                    key={preview.url} 
-                    src={preview.url} 
-                    alt={preview.name} 
-                    className="max-w-full max-h-full object-contain rounded-xl shadow-2xl" 
-                 />
-              )}
+            <div 
+              className="w-full h-full flex flex-col items-center justify-center" 
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-white font-bold text-xl mb-4 text-center z-50">{preview.name}</h3>
+              
+              <div className="w-full flex-1 max-h-[80vh] flex items-center justify-center relative overflow-hidden">
+                {preview.type === "pdf" && (
+                   <iframe key={preview.url} src={preview.url} className="w-full h-full bg-white rounded-xl shadow-2xl" />
+                )}
+                {preview.type === "video" && (
+                   <video 
+                      key={preview.url} 
+                      src={preview.url} 
+                      controls 
+                      playsInline 
+                      autoPlay
+                      className="max-w-full max-h-full object-contain rounded-xl shadow-2xl bg-black" 
+                   />
+                )}
+                {preview.type === "image" && (
+                   <img 
+                      key={preview.url} 
+                      src={preview.url} 
+                      alt={preview.name} 
+                      className="max-w-full max-h-full object-contain rounded-xl shadow-2xl" 
+                   />
+                )}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
