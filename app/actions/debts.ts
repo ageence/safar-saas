@@ -15,6 +15,40 @@ function revalidateAllFinancePaths() {
   revalidatePath("/dashboard");
 }
 
+async function safeCreatePayment(data: {
+  amount: number;
+  method: string;
+  reference?: string | null;
+  agencyId: string;
+  bookingId?: string | null;
+  visaId?: string | null;
+  clientId?: string | null;
+}) {
+  try {
+    await prisma.payment.create({ data });
+  } catch {
+    const { clientId: _ignored, ...fallbackData } = data;
+    await prisma.payment.create({ data: fallbackData });
+  }
+}
+
+async function safeLogActivity(payload: Parameters<typeof logActivity>[0]) {
+  try {
+    await logActivity(payload);
+  } catch (err) {
+    console.error("safeLogActivity error:", err);
+  }
+}
+
+function buildCandidateIds(rawId: string): string[] {
+  const trimmed = String(rawId || "").trim();
+  const stripped = trimmed.replace(
+    /^(booking|voyage|omra|visa|invoice|facture)[-_:/]/i,
+    ""
+  );
+  return Array.from(new Set([trimmed, stripped].filter(Boolean)));
+}
+
 export async function createDebtAction(data: {
   direction: "CLIENT_OWES" | "AGENCY_OWES";
   partyName: string;
@@ -87,17 +121,15 @@ export async function createDebtAction(data: {
     });
 
     if (paidAmount > 0) {
-      await prisma.payment.create({
-        data: {
-          amount: paidAmount,
-          method: "ESPECES",
-          agencyId,
-          clientId: linkedClientId,
-        },
+      await safeCreatePayment({
+        amount: paidAmount,
+        method: "ESPECES",
+        agencyId,
+        clientId: linkedClientId,
       });
     }
 
-    await logActivity({
+    await safeLogActivity({
       action: "CREATE",
       module: "Dettes",
       targetLabel: `Dette (${data.direction === "CLIENT_OWES" ? "Client doit" : "Agence doit"}) : ${data.partyName.trim()}`,
@@ -107,11 +139,11 @@ export async function createDebtAction(data: {
 
     revalidateAllFinancePaths();
     return { success: true };
-  } catch (error) {
+  } catch (error: any) {
     console.error("createDebtAction error:", error);
     return {
       success: false,
-      error: "Erreur lors de l'enregistrement de la dette.",
+      error: error?.message || "Erreur lors de l'enregistrement de la dette.",
     };
   }
 }
@@ -138,16 +170,14 @@ export async function addDebtPaymentAction(debtId: string, amount: number) {
       data: { paidAmount: newPaid, status: newStatus },
     });
 
-    await prisma.payment.create({
-      data: {
-        amount: addVal,
-        method: "ESPECES",
-        agencyId,
-        clientId: debt.clientId || null,
-      },
+    await safeCreatePayment({
+      amount: addVal,
+      method: "ESPECES",
+      agencyId,
+      clientId: debt.clientId || null,
     });
 
-    await logActivity({
+    await safeLogActivity({
       action: "PAYMENT",
       module: "Dettes",
       targetLabel: `Versement dette : ${debt.partyName} (${debt.label})`,
@@ -157,14 +187,17 @@ export async function addDebtPaymentAction(debtId: string, amount: number) {
 
     revalidateAllFinancePaths();
     return { success: true };
-  } catch (error) {
+  } catch (error: any) {
     console.error("addDebtPaymentAction error:", error);
-    return { success: false, error: "Erreur lors de l'ajout du versement." };
+    return {
+      success: false,
+      error: error?.message || "Erreur lors de l'ajout du versement.",
+    };
   }
 }
 
 export async function payLinkedItemAction(
-  source: "BOOKING" | "OMRA" | "VISA" | "INVOICE",
+  source: string,
   rawId: string,
   amount: number
 ) {
@@ -174,13 +207,33 @@ export async function payLinkedItemAction(
     if (!agencyId) return { success: false, error: "Non autorisé." };
 
     const addVal = Number(amount) || 0;
-    if (addVal <= 0) return { success: false, error: "Montant invalide." };
+    if (!Number.isFinite(addVal) || addVal <= 0) {
+      return { success: false, error: "Montant invalide." };
+    }
 
-    let targetDesc = `${source} #${rawId.slice(-6)}`;
+    const candidateIds = buildCandidateIds(rawId);
+    if (candidateIds.length === 0) {
+      return { success: false, error: "Identifiant de dossier manquant." };
+    }
 
-    if (source === "INVOICE") {
+    const normalizedSource = String(source || "").trim().toUpperCase();
+    const isInvoice =
+      normalizedSource === "INVOICE" || normalizedSource === "FACTURE";
+    const isOmra =
+      normalizedSource === "OMRA" || normalizedSource === "OMRA_BOOKING";
+    const isBooking =
+      normalizedSource === "BOOKING" ||
+      normalizedSource === "VOYAGE" ||
+      normalizedSource === "RESERVATION" ||
+      normalizedSource === "OFFER";
+    const isVisa =
+      normalizedSource === "VISA" || normalizedSource === "VISA_APPLICATION";
+
+    let targetDesc = `${normalizedSource || "DOSSIER"} #${candidateIds[0].slice(-6)}`;
+
+    if (isInvoice) {
       const inv = await prisma.invoice.findFirst({
-        where: { id: rawId, agencyId },
+        where: { id: { in: candidateIds }, agencyId },
       });
       if (!inv) return { success: false, error: "Facture introuvable." };
 
@@ -193,20 +246,18 @@ export async function payLinkedItemAction(
         },
       });
 
-      await prisma.payment.create({
-        data: {
-          amount: addVal,
-          method: "ESPECES",
-          reference: inv.number,
-          agencyId,
-          clientId: inv.clientId || null,
-        },
+      await safeCreatePayment({
+        amount: addVal,
+        method: "ESPECES",
+        reference: inv.number,
+        agencyId,
+        clientId: inv.clientId || null,
       });
 
       targetDesc = `Facture ${inv.number} (${inv.clientName})`;
-    } else if (source === "OMRA") {
+    } else if (isOmra) {
       const ob = await prisma.omraBooking.findFirst({
-        where: { id: rawId, program: { agencyId } },
+        where: { id: { in: candidateIds }, program: { agencyId } },
         include: { client: true, program: true },
       });
       if (!ob) {
@@ -218,33 +269,29 @@ export async function payLinkedItemAction(
         data: { paidAmount: (ob.paidAmount || 0) + addVal },
       });
 
-      await prisma.payment.create({
-        data: {
-          amount: addVal,
-          method: "ESPECES",
-          reference: ob.program?.title || "OMRA",
-          agencyId,
-          clientId: ob.clientId,
-        },
+      await safeCreatePayment({
+        amount: addVal,
+        method: "ESPECES",
+        reference: ob.program?.title || "OMRA",
+        agencyId,
+        clientId: ob.clientId,
       });
 
       revalidatePath(`/dashboard/omra/${ob.programId}`);
       targetDesc = `Omra ${ob.program?.title || ""} (${ob.client?.firstName || ""} ${ob.client?.lastName || ""})`;
-    } else if (source === "BOOKING") {
+    } else if (isBooking) {
       const bk = await prisma.booking.findFirst({
-        where: { id: rawId, agencyId },
+        where: { id: { in: candidateIds }, agencyId },
         include: { client: true, offer: true, payments: true },
       });
       if (!bk) return { success: false, error: "Réservation introuvable." };
 
-      await prisma.payment.create({
-        data: {
-          amount: addVal,
-          method: "ESPECES",
-          agencyId,
-          bookingId: bk.id,
-          clientId: bk.clientId,
-        },
+      await safeCreatePayment({
+        amount: addVal,
+        method: "ESPECES",
+        agencyId,
+        bookingId: bk.id,
+        clientId: bk.clientId,
       });
 
       const prevPaid = bk.payments.reduce((s, p) => s + (p.amount || 0), 0);
@@ -258,28 +305,31 @@ export async function payLinkedItemAction(
 
       revalidatePath(`/dashboard/clients/${bk.id}`);
       targetDesc = `Voyage ${bk.offer?.title || ""} (${bk.client?.firstName || ""} ${bk.client?.lastName || ""})`;
-    } else if (source === "VISA") {
+    } else if (isVisa) {
       const vs = await prisma.visaApplication.findFirst({
-        where: { id: rawId, agencyId },
+        where: { id: { in: candidateIds }, agencyId },
         include: { client: true },
       });
       if (!vs) return { success: false, error: "Dossier Visa introuvable." };
 
-      await prisma.payment.create({
-        data: {
-          amount: addVal,
-          method: "ESPECES",
-          agencyId,
-          visaId: vs.id,
-          clientId: vs.clientId,
-        },
+      await safeCreatePayment({
+        amount: addVal,
+        method: "ESPECES",
+        agencyId,
+        visaId: vs.id,
+        clientId: vs.clientId,
       });
 
       revalidatePath(`/dashboard/visas/${vs.id}`);
       targetDesc = `Visa ${vs.country} (${vs.client?.firstName || ""} ${vs.client?.lastName || ""})`;
+    } else {
+      return {
+        success: false,
+        error: `Type de dossier non reconnu (${source || "vide"}).`,
+      };
     }
 
-    await logActivity({
+    await safeLogActivity({
       action: "PAYMENT",
       module: "Dettes",
       targetLabel: `Encaissement dossier partiel : ${targetDesc}`,
@@ -289,8 +339,11 @@ export async function payLinkedItemAction(
 
     revalidateAllFinancePaths();
     return { success: true };
-  } catch (error) {
+  } catch (error: any) {
     console.error("payLinkedItemAction error:", error);
-    return { success: false, error: "Erreur lors de l'encaissement." };
+    return {
+      success: false,
+      error: error?.message || "Erreur lors de l'encaissement.",
+    };
   }
 }

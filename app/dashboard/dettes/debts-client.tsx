@@ -45,6 +45,7 @@ export function DebtsClient({
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [payingKey, setPayingKey] = useState<string | null>(null);
 
   // Recherche, filtre & tri
   const [searchQuery, setSearchQuery] = useState("");
@@ -179,6 +180,8 @@ export function DebtsClient({
       setTotalAmount(0);
       setPaidAmount(0);
       router.refresh();
+    } else {
+      alert(res.error || "Erreur lors de l'enregistrement.");
     }
   };
 
@@ -230,12 +233,29 @@ export function DebtsClient({
   };
 
   const handleAddPayment = async (debtId: string, remaining: number) => {
-    const valStr = prompt(`Montant versé (Reste : ${remaining} DA) :`, String(remaining));
+    const valStr = prompt(
+      `Montant versé (Reste : ${remaining} DA) :`,
+      String(remaining)
+    );
     if (!valStr) return;
-    const val = Number(valStr);
-    if (!val || val <= 0) return;
-    await addDebtPaymentAction(debtId, val);
-    router.refresh();
+    const val = Number(valStr.replace(/\s+/g, "").replace(",", "."));
+    if (!Number.isFinite(val) || val <= 0) {
+      alert("Montant invalide.");
+      return;
+    }
+
+    const key = `debt-${debtId}`;
+    setPayingKey(key);
+    try {
+      const res = await addDebtPaymentAction(debtId, val);
+      if (!res?.success) {
+        alert(res?.error || "Erreur lors de l'ajout du versement.");
+        return;
+      }
+      router.refresh();
+    } finally {
+      setPayingKey(null);
+    }
   };
 
   const handlePayLinked = async (item: any) => {
@@ -244,10 +264,28 @@ export function DebtsClient({
       String(item.remaining)
     );
     if (!valStr) return;
-    const val = Number(valStr);
-    if (!val || val <= 0) return;
-    await payLinkedItemAction(item.source, item.rawId, val);
-    router.refresh();
+    const val = Number(valStr.replace(/\s+/g, "").replace(",", "."));
+    if (!Number.isFinite(val) || val <= 0) {
+      alert("Montant invalide.");
+      return;
+    }
+
+    const key = `linked-${item.id}`;
+    setPayingKey(key);
+    try {
+      const res = await payLinkedItemAction(
+        item.source,
+        item.rawId || item.id,
+        val
+      );
+      if (!res?.success) {
+        alert(res?.error || "Erreur lors de l'encaissement.");
+        return;
+      }
+      router.refresh();
+    } finally {
+      setPayingKey(null);
+    }
   };
 
   return (
@@ -396,74 +434,79 @@ export function DebtsClient({
           </p>
         ) : (
           <div className="space-y-3">
-            {filteredDebts.map((d) => (
-              <div
-                key={d.id}
-                className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-4"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full ${
-                        d.direction === "CLIENT_OWES"
-                          ? "bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400"
-                          : "bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400"
-                      }`}
-                    >
-                      {d.direction === "CLIENT_OWES" ? "Client doit" : "Agence doit"}
-                    </span>
-                    <span className="text-xs font-bold text-slate-400">{d.status}</span>
+            {filteredDebts.map((d) => {
+              const isBusy = payingKey === `debt-${d.id}`;
+              return (
+                <div
+                  key={d.id}
+                  className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-4"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                          d.direction === "CLIENT_OWES"
+                            ? "bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                            : "bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400"
+                        }`}
+                      >
+                        {d.direction === "CLIENT_OWES" ? "Client doit" : "Agence doit"}
+                      </span>
+                      <span className="text-xs font-bold text-slate-400">{d.status}</span>
+                    </div>
+                    <h3 className="font-black text-slate-900 dark:text-white text-base mt-1">
+                      {d.partyName} {d.partyPhone ? `(${d.partyPhone})` : ""} — {d.label}
+                    </h3>
+                    <p className="text-xs font-bold text-slate-500 mt-0.5">
+                      Total : {new Intl.NumberFormat("fr-DZ").format(d.totalAmount)} DA • Payé :{" "}
+                      <span className="text-emerald-600">
+                        {new Intl.NumberFormat("fr-DZ").format(d.paidAmount)} DA
+                      </span>{" "}
+                      - Reste :{" "}
+                      <span className="text-rose-600 font-black">
+                        {new Intl.NumberFormat("fr-DZ").format(d.remaining)} DA
+                      </span>
+                    </p>
                   </div>
-                  <h3 className="font-black text-slate-900 dark:text-white text-base mt-1">
-                    {d.partyName} {d.partyPhone ? `(${d.partyPhone})` : ""} — {d.label}
-                  </h3>
-                  <p className="text-xs font-bold text-slate-500 mt-0.5">
-                    Total : {new Intl.NumberFormat("fr-DZ").format(d.totalAmount)} DA • Payé :{" "}
-                    <span className="text-emerald-600">
-                      {new Intl.NumberFormat("fr-DZ").format(d.paidAmount)} DA
-                    </span>{" "}
-                    • Reste :{" "}
-                    <span className="text-rose-600 font-black">
-                      {new Intl.NumberFormat("fr-DZ").format(d.remaining)} DA
-                    </span>
-                  </p>
-                </div>
 
-                <div className="flex items-center gap-2">
-                  {d.remaining > 0 ? (
+                  <div className="flex items-center gap-2">
+                    {d.remaining > 0 ? (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleAddPayment(d.id, d.remaining)}
+                        className="px-4 py-2 bg-emerald-600 disabled:opacity-60 hover:bg-emerald-500 text-white rounded-xl text-xs font-black inline-flex items-center gap-1.5"
+                      >
+                        {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                        {isBusy ? "Enregistrement..." : "+ Ajouter Versement"}
+                      </button>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-600 bg-emerald-50 dark:bg-emerald-500/15 px-3 py-1.5 rounded-xl">
+                        <CheckCircle2 className="w-4 h-4" /> Soldée
+                      </span>
+                    )}
+
                     <button
                       type="button"
-                      onClick={() => handleAddPayment(d.id, d.remaining)}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black"
+                      onClick={() => openEditModal(d)}
+                      title="Modifier la dette"
+                      className="p-2 bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-400 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-500/25 transition-all"
                     >
-                      + Ajouter Versement
+                      <Pencil className="w-4 h-4" />
                     </button>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-600 bg-emerald-50 dark:bg-emerald-500/15 px-3 py-1.5 rounded-xl">
-                      <CheckCircle2 className="w-4 h-4" /> Soldée
-                    </span>
-                  )}
 
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(d)}
-                    title="Modifier la dette"
-                    className="p-2 bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-400 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-500/25 transition-all"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget(d)}
-                    title="Supprimer la dette"
-                    className="p-2 bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-500/25 transition-all"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(d)}
+                      title="Supprimer la dette"
+                      className="p-2 bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-500/25 transition-all"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -483,39 +526,44 @@ export function DebtsClient({
           </p>
         ) : (
           <div className="space-y-3">
-            {filteredPartialItems.map((item) => (
-              <div
-                key={item.id}
-                className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-4"
-              >
-                <div>
-                  <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
-                    {item.sourceLabel} • Reste à payer
-                  </span>
-                  <h3 className="font-black text-slate-900 dark:text-white text-base mt-1">
-                    {item.partyName} {item.partyPhone ? `(${item.partyPhone})` : ""} — {item.title}
-                  </h3>
-                  <p className="text-xs font-bold text-slate-500 mt-0.5">
-                    Total : {new Intl.NumberFormat("fr-DZ").format(item.totalAmount)} DA • Payé :{" "}
-                    <span className="text-emerald-600">
-                      {new Intl.NumberFormat("fr-DZ").format(item.paidAmount)} DA
-                    </span>{" "}
-                    • Reste :{" "}
-                    <span className="text-rose-600 font-black">
-                      {new Intl.NumberFormat("fr-DZ").format(item.remaining)} DA
-                    </span>
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handlePayLinked(item)}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black"
+            {filteredPartialItems.map((item) => {
+              const isBusy = payingKey === `linked-${item.id}`;
+              return (
+                <div
+                  key={item.id}
+                  className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-4"
                 >
-                  + Encaisser
-                </button>
-              </div>
-            ))}
+                  <div>
+                    <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
+                      {item.sourceLabel} • Reste à payer
+                    </span>
+                    <h3 className="font-black text-slate-900 dark:text-white text-base mt-1">
+                      {item.partyName} {item.partyPhone ? `(${item.partyPhone})` : ""} — {item.title}
+                    </h3>
+                    <p className="text-xs font-bold text-slate-500 mt-0.5">
+                      Total : {new Intl.NumberFormat("fr-DZ").format(item.totalAmount)} DA • Payé :{" "}
+                      <span className="text-emerald-600">
+                        {new Intl.NumberFormat("fr-DZ").format(item.paidAmount)} DA
+                      </span>{" "}
+                      - Reste :{" "}
+                      <span className="text-rose-600 font-black">
+                        {new Intl.NumberFormat("fr-DZ").format(item.remaining)} DA
+                      </span>
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => handlePayLinked(item)}
+                    className="px-4 py-2 bg-emerald-600 disabled:opacity-60 hover:bg-emerald-500 text-white rounded-xl text-xs font-black inline-flex items-center gap-1.5"
+                  >
+                    {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    {isBusy ? "Encaissement..." : "+ Encaisser"}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
