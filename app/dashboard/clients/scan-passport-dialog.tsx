@@ -11,7 +11,6 @@ import {
 import {
   ScanLine,
   Upload,
-  Camera,
   Loader2,
   CheckCircle2,
   AlertTriangle,
@@ -104,7 +103,6 @@ export function ScanPassportDialog({
   const isEn = String(lang) === "en";
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const [open, setOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -265,8 +263,8 @@ export function ScanPassportDialog({
             </DialogTitle>
             <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mt-0.5">
               {isAr
-                ? "صوّر أو ارفع جواز السفر لاستخراج بيانات الزبون تلقائياً"
-                : "Importez ou photographiez le passeport pour remplir la fiche client automatiquement"}
+                ? "ارفع صورة جواز السفر لاستخراج بيانات الزبون تلقائياً"
+                : "Importez la photo du passeport pour remplir la fiche client automatiquement"}
             </p>
           </div>
         </div>
@@ -280,40 +278,22 @@ export function ScanPassportDialog({
             onChange={handleFileSelected}
             className="hidden"
           />
-          <input
-            ref={cameraInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={handleFileSelected}
-            className="hidden"
-          />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button
-              type="button"
-              disabled={scanning}
-              onClick={() => fileInputRef.current?.click()}
-              className="p-4 rounded-2xl border-2 border-dashed border-amber-400/50 bg-amber-50/40 dark:bg-amber-500/5 hover:bg-amber-50 dark:hover:bg-amber-500/10 text-amber-700 dark:text-amber-300 font-black text-sm flex items-center justify-center gap-2.5 transition-colors"
-            >
-              <Upload className="w-5 h-5" />
-              <span>
-                {isAr ? "رفع صورة الجواز" : "Importer photo passeport"}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              disabled={scanning}
-              onClick={() => cameraInputRef.current?.click()}
-              className="p-4 rounded-2xl border-2 border-dashed border-cyan-400/50 bg-cyan-50/40 dark:bg-cyan-500/5 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 font-black text-sm flex items-center justify-center gap-2.5 transition-colors"
-            >
-              <Camera className="w-5 h-5" />
-              <span>
-                {isAr ? "تصوير بالكاميرا" : "Prendre une photo (Caméra)"}
-              </span>
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={scanning}
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full p-4 rounded-2xl border-2 border-dashed border-amber-400/50 bg-amber-50/40 dark:bg-amber-500/5 hover:bg-amber-50 dark:hover:bg-amber-500/10 text-amber-700 dark:text-amber-300 font-black text-sm flex items-center justify-center gap-2.5 transition-colors"
+          >
+            <Upload className="w-5 h-5" />
+            <span>
+              {isAr
+                ? "رفع صورة الجواز"
+                : isEn
+                ? "Import passport photo"
+                : "Importer photo passeport"}
+            </span>
+          </button>
 
           {previewUrl && (
             <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950 max-h-48 flex items-center justify-center">
