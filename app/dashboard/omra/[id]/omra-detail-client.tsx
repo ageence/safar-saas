@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -37,6 +37,10 @@ import {
   setPrincipalGuide,
   deleteGuideFromProgram,
 } from "@/app/actions/omra";
+import {
+  ScanPassportDialog,
+  type ScannedClientInfo,
+} from "@/app/dashboard/clients/scan-passport-dialog";
 
 type PassportValidity = "OK" | "LESS_THAN_6M" | "EXPIRED" | "MISSING";
 
@@ -163,6 +167,52 @@ export function OmraDetailClient({
   const [visaStatus, setVisaStatus] = useState("EN_ATTENTE");
   const [passportReady, setPassportReady] = useState(false);
 
+  // Synchronisation Scanner Passeport OCR -> Inscrire un Pèlerin
+  const [optimisticClients, setOptimisticClients] = useState<any[]>([]);
+  const [pendingScan, setPendingScan] = useState<ScannedClientInfo | null>(null);
+
+  const mergedClients = useMemo(() => {
+    const existingIds = new Set(clients.map((c) => c.id));
+    const extras = optimisticClients.filter((c) => c.id && !existingIds.has(c.id));
+    return [...extras, ...clients];
+  }, [clients, optimisticClients]);
+
+  useEffect(() => {
+    if (!pendingScan) return;
+    const matched = mergedClients.find((c) => {
+      if (pendingScan.id && c.id === pendingScan.id) return true;
+      if (
+        pendingScan.passport &&
+        c.passport &&
+        String(c.passport).toLowerCase() === pendingScan.passport.toLowerCase()
+      ) {
+        return true;
+      }
+      return (
+        String(c.phone || "").trim() === pendingScan.phone &&
+        String(c.lastName || "").toLowerCase() === pendingScan.lastName.toLowerCase()
+      );
+    });
+
+    if (matched) {
+      setClientId(matched.id);
+      setPassportReady(true);
+      setModal("pilgrim");
+      setPendingScan(null);
+    }
+  }, [mergedClients, pendingScan]);
+
+  const handleScannedClientSaved = (saved: ScannedClientInfo) => {
+    if (saved.id) {
+      setOptimisticClients((prev) => [saved, ...prev]);
+      setClientId(saved.id);
+      setPassportReady(true);
+      setModal("pilgrim");
+    } else {
+      setPendingScan(saved);
+    }
+  };
+
   // Form Chambre
   const [hotelName, setHotelName] = useState("");
   const [city, setCity] = useState("MAKKAH");
@@ -245,10 +295,10 @@ export function OmraDetailClient({
   // Vérif passeport du client sélectionné dans le modal d'ajout
   const selectedClientPassportCheck = useMemo(() => {
     if (!clientId) return null;
-    const found = clients.find((c) => c.id === clientId);
+    const found = mergedClients.find((c) => c.id === clientId);
     if (!found) return null;
     return getPassportValidity(found.passportExpiry, program.departureDate);
-  }, [clientId, clients, program.departureDate]);
+  }, [clientId, mergedClients, program.departureDate]);
 
   const triggerPrint = (mode: "manifest" | "badges" | "rooming" | "flight") => {
     setPrintMode(mode);
@@ -578,6 +628,11 @@ export function OmraDetailClient({
             >
               <Printer className="w-4 h-4" /> Manifeste
             </button>
+            <ScanPassportDialog
+              onClientSaved={handleScannedClientSaved}
+              triggerLabel="Scan Passeport"
+              triggerClassName="px-4 py-3 bg-amber-500 text-slate-950 font-black rounded-xl hover:bg-amber-400 transition-all flex items-center gap-2 text-sm shadow-lg"
+            />
             <button
               type="button"
               onClick={() => setModal("pilgrim")}
@@ -1291,7 +1346,7 @@ export function OmraDetailClient({
                     className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
                   >
                     <option value="">Sélectionner un client...</option>
-                    {clients.map((c) => (
+                    {mergedClients.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.firstName} {c.lastName} ({c.phone})
                       </option>

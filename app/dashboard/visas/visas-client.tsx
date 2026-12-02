@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
 import {
@@ -21,6 +21,10 @@ import {
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { AddVisaDialog } from "./add-visa-dialog";
+import {
+  ScanPassportDialog,
+  type ScannedClientInfo,
+} from "@/app/dashboard/clients/scan-passport-dialog";
 import {
   updateVisaApplicationAction,
   deleteVisaApplicationAction,
@@ -45,6 +49,52 @@ export default function VisasClient({
   const currentLang = String(lang);
   const isAr = currentLang === "ar";
   const isEn = currentLang === "en";
+
+  // Synchronisation Scanner OCR -> Nouveau Dossier Visa
+  const [addVisaOpen, setAddVisaOpen] = useState(false);
+  const [preselectedClientId, setPreselectedClientId] = useState("");
+  const [optimisticClients, setOptimisticClients] = useState<any[]>([]);
+  const [pendingScan, setPendingScan] = useState<ScannedClientInfo | null>(null);
+
+  const mergedClients = useMemo(() => {
+    const existingIds = new Set(clients.map((c) => c.id));
+    const extras = optimisticClients.filter((c) => c.id && !existingIds.has(c.id));
+    return [...extras, ...clients];
+  }, [clients, optimisticClients]);
+
+  useEffect(() => {
+    if (!pendingScan) return;
+    const matched = mergedClients.find((c) => {
+      if (pendingScan.id && c.id === pendingScan.id) return true;
+      if (
+        pendingScan.passport &&
+        c.passport &&
+        String(c.passport).toLowerCase() === pendingScan.passport.toLowerCase()
+      ) {
+        return true;
+      }
+      return (
+        String(c.phone || "").trim() === pendingScan.phone &&
+        String(c.lastName || "").toLowerCase() === pendingScan.lastName.toLowerCase()
+      );
+    });
+
+    if (matched) {
+      setPreselectedClientId(matched.id);
+      setAddVisaOpen(true);
+      setPendingScan(null);
+    }
+  }, [mergedClients, pendingScan]);
+
+  const handleScannedClientSaved = (saved: ScannedClientInfo) => {
+    if (saved.id) {
+      setOptimisticClients((prev) => [saved, ...prev]);
+      setPreselectedClientId(saved.id);
+      setAddVisaOpen(true);
+    } else {
+      setPendingScan(saved);
+    }
+  };
 
   const lbl = {
     searchPlaceholder: isAr
@@ -258,7 +308,7 @@ export default function VisasClient({
       className="space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700 w-full pb-10 dark:text-white transition-colors"
     >
       {/* HEADER VISAS */}
-      <div className="glass-promax dark:bg-slate-900 dark:border-slate-800 p-8 rounded-[2rem] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 transition-colors">
+      <div className="glass-promax dark:bg-slate-900 dark:border-slate-800 p-8 rounded-[2rem] flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 transition-colors">
         <div className="flex items-center gap-5">
           <div className="p-4 bg-gradient-to-tr from-indigo-500 to-purple-600 rounded-2xl shadow-lg shadow-indigo-500/20 text-white animate-float flex-shrink-0">
             <Globe className="h-8 w-8" />
@@ -273,14 +323,22 @@ export default function VisasClient({
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row flex-wrap items-center gap-3 w-full lg:w-auto">
+          <div className="w-full sm:w-auto">
+            <ScanPassportDialog onClientSaved={handleScannedClientSaved} />
+          </div>
           <Link href="/dashboard/visas/campagnes" className="w-full sm:w-auto">
             <button className="w-full sm:w-auto px-5 py-3 bg-gradient-to-r from-indigo-600 to-cyan-500 text-white font-bold rounded-xl shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/40 flex items-center justify-center gap-2 hover:-translate-y-0.5 transition-all border border-indigo-400/50">
               <Globe className="w-5 h-5" /> <span>{t("campaignsLinks")}</span>
             </button>
           </Link>
           <div className="w-full sm:w-auto">
-            <AddVisaDialog clients={clients} />
+            <AddVisaDialog
+              clients={mergedClients}
+              open={addVisaOpen}
+              onOpenChange={setAddVisaOpen}
+              preselectedClientId={preselectedClientId}
+            />
           </div>
         </div>
       </div>

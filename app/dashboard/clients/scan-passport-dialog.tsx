@@ -25,6 +25,17 @@ import {
   saveScannedClientAction,
 } from "./scan-passport-action";
 
+export type ScannedClientInfo = {
+  id?: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  passport?: string;
+  passportExpiry?: string;
+  birthDate?: string;
+  nationality?: string;
+};
+
 function compressImageToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -77,9 +88,15 @@ function getPassportExpiryWarning(expiryStr: string): string | null {
 export function ScanPassportDialog({
   offers = [],
   onCreated,
+  onClientSaved,
+  triggerLabel,
+  triggerClassName,
 }: {
   offers?: { id: string; title: string; price?: number }[];
   onCreated?: (hasBooking: boolean) => void;
+  onClientSaved?: (client: ScannedClientInfo) => void;
+  triggerLabel?: string;
+  triggerClassName?: string;
 }) {
   const router = useRouter();
   const { lang } = useLanguage();
@@ -175,9 +192,27 @@ export function ScanPassportDialog({
     setSaving(false);
     if (res.success) {
       const hasBooking = Boolean(res.bookingId);
+      const savedId =
+        (res as any)?.clientId ||
+        (res as any)?.client?.id ||
+        (res as any)?.id ||
+        undefined;
+
+      const savedClient: ScannedClientInfo = {
+        id: savedId ? String(savedId) : undefined,
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        phone: form.phone.trim(),
+        passport: form.passport.trim() || undefined,
+        passportExpiry: form.passportExpiry || undefined,
+        birthDate: form.birthDate || undefined,
+        nationality: form.nationality.trim() || undefined,
+      };
+
       resetAll();
       setOpen(false);
       onCreated?.(hasBooking);
+      onClientSaved?.(savedClient);
       router.refresh();
     } else {
       setErrorMsg(res.error || "Erreur lors de l'enregistrement.");
@@ -185,6 +220,12 @@ export function ScanPassportDialog({
   };
 
   const expiryWarning = getPassportExpiryWarning(form.passportExpiry);
+
+  const defaultLabel = isAr
+    ? "مسح جواز السفر (OCR)"
+    : isEn
+    ? "Scan Passport (OCR)"
+    : "Scanner Passeport (OCR)";
 
   return (
     <Dialog
@@ -194,15 +235,14 @@ export function ScanPassportDialog({
         if (!nextOpen) resetAll();
       }}
     >
-      <DialogTrigger className="w-full sm:w-auto px-5 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl shadow-md flex items-center justify-center gap-2 transition-colors">
+      <DialogTrigger
+        className={
+          triggerClassName ||
+          "w-full sm:w-auto px-5 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl shadow-md flex items-center justify-center gap-2 transition-colors"
+        }
+      >
         <ScanLine className="w-5 h-5" />
-        <span>
-          {isAr
-            ? "مسح جواز السفر (OCR)"
-            : isEn
-            ? "Scan Passport (OCR)"
-            : "Scanner Passeport (OCR)"}
-        </span>
+        <span>{triggerLabel || defaultLabel}</span>
       </DialogTrigger>
 
       <DialogContent
