@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { MapPin, Calendar, Users, CheckCircle2, Send, ChevronRight, Palmtree, Compass, CreditCard } from "lucide-react";
 import { submitBooking } from "./actions";
+import { formatAgencyAddress } from "@/lib/agency-address";
 
 const dict = {
   fr: {
@@ -35,6 +36,7 @@ export default function OffreClient({ offer, agency }: { offer: any, agency: any
   const t = dict[lang];
   const isAr = lang === "ar";
   const heroImage = offer.imageUrl || "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?q=80&w=2000&auto=format&fit=crop";
+  const cleanAddress = formatAgencyAddress(agency?.address);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -80,7 +82,9 @@ export default function OffreClient({ offer, agency }: { offer: any, agency: any
                   </div>
                   <div>
                     <h3 className="text-lg font-black text-white">{agency.name}</h3>
-                    <p className="text-sm text-slate-400 font-medium">{agency.address}</p>
+                    {cleanAddress && (
+                      <p className="text-sm text-slate-400 font-medium">{cleanAddress}</p>
+                    )}
                   </div>
                </div>
             </div>
