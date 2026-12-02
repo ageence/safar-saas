@@ -11,6 +11,7 @@ function revalidateAllFinancePaths() {
   revalidatePath("/dashboard/finances");
   revalidatePath("/dashboard/omra");
   revalidatePath("/dashboard/clients");
+  revalidatePath("/dashboard/visas");
   revalidatePath("/dashboard");
 }
 
@@ -91,6 +92,7 @@ export async function createDebtAction(data: {
           amount: paidAmount,
           method: "ESPECES",
           agencyId,
+          clientId: linkedClientId,
         },
       });
     }
@@ -141,6 +143,7 @@ export async function addDebtPaymentAction(debtId: string, amount: number) {
         amount: addVal,
         method: "ESPECES",
         agencyId,
+        clientId: debt.clientId || null,
       },
     });
 
@@ -180,6 +183,7 @@ export async function payLinkedItemAction(
         where: { id: rawId, agencyId },
       });
       if (!inv) return { success: false, error: "Facture introuvable." };
+
       const newPaid = (inv.paidAmount || 0) + addVal;
       await prisma.invoice.update({
         where: { id: inv.id },
@@ -188,31 +192,71 @@ export async function payLinkedItemAction(
           status: newPaid >= inv.totalAmount ? "PAYEE" : "PARTIELLE",
         },
       });
+
+      await prisma.payment.create({
+        data: {
+          amount: addVal,
+          method: "ESPECES",
+          reference: inv.number,
+          agencyId,
+          clientId: inv.clientId || null,
+        },
+      });
+
       targetDesc = `Facture ${inv.number} (${inv.clientName})`;
     } else if (source === "OMRA") {
       const ob = await prisma.omraBooking.findFirst({
         where: { id: rawId, program: { agencyId } },
         include: { client: true, program: true },
       });
-      if (!ob)
+      if (!ob) {
         return { success: false, error: "Inscription Omra introuvable." };
+      }
+
       await prisma.omraBooking.update({
         where: { id: ob.id },
         data: { paidAmount: (ob.paidAmount || 0) + addVal },
       });
+
+      await prisma.payment.create({
+        data: {
+          amount: addVal,
+          method: "ESPECES",
+          reference: ob.program?.title || "OMRA",
+          agencyId,
+          clientId: ob.clientId,
+        },
+      });
+
+      revalidatePath(`/dashboard/omra/${ob.programId}`);
       targetDesc = `Omra ${ob.program?.title || ""} (${ob.client?.firstName || ""} ${ob.client?.lastName || ""})`;
     } else if (source === "BOOKING") {
       const bk = await prisma.booking.findFirst({
         where: { id: rawId, agencyId },
-        include: { client: true, offer: true },
+        include: { client: true, offer: true, payments: true },
       });
       if (!bk) return { success: false, error: "Réservation introuvable." };
-      const currentPaid =
-        Number((bk as any).paidAmount ?? (bk as any).deposit ?? 0) || 0;
-      await prisma.booking.update({
-        where: { id: bk.id },
-        data: { paidAmount: currentPaid + addVal } as any,
+
+      await prisma.payment.create({
+        data: {
+          amount: addVal,
+          method: "ESPECES",
+          agencyId,
+          bookingId: bk.id,
+          clientId: bk.clientId,
+        },
       });
+
+      const prevPaid = bk.payments.reduce((s, p) => s + (p.amount || 0), 0);
+      const totalPrice = bk.offer?.price || 0;
+      if (totalPrice > 0 && prevPaid + addVal >= totalPrice) {
+        await prisma.booking.update({
+          where: { id: bk.id },
+          data: { status: "PAYE" },
+        });
+      }
+
+      revalidatePath(`/dashboard/clients/${bk.id}`);
       targetDesc = `Voyage ${bk.offer?.title || ""} (${bk.client?.firstName || ""} ${bk.client?.lastName || ""})`;
     } else if (source === "VISA") {
       const vs = await prisma.visaApplication.findFirst({
@@ -220,21 +264,20 @@ export async function payLinkedItemAction(
         include: { client: true },
       });
       if (!vs) return { success: false, error: "Dossier Visa introuvable." };
-      const currentPaid = Number((vs as any).paidAmount ?? 0) || 0;
-      await prisma.visaApplication.update({
-        where: { id: vs.id },
-        data: { paidAmount: currentPaid + addVal } as any,
+
+      await prisma.payment.create({
+        data: {
+          amount: addVal,
+          method: "ESPECES",
+          agencyId,
+          visaId: vs.id,
+          clientId: vs.clientId,
+        },
       });
+
+      revalidatePath(`/dashboard/visas/${vs.id}`);
       targetDesc = `Visa ${vs.country} (${vs.client?.firstName || ""} ${vs.client?.lastName || ""})`;
     }
-
-    await prisma.payment.create({
-      data: {
-        amount: addVal,
-        method: "ESPECES",
-        agencyId,
-      },
-    });
 
     await logActivity({
       action: "PAYMENT",
