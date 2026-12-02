@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import { notFound } from "next/navigation";
+import { formatAgencyAddress } from "@/lib/agency-address";
 import { OmraDetailClient } from "./omra-detail-client";
 
 export const instant = false;
@@ -36,7 +37,16 @@ export default async function OmraDashboardPage({
   const clients = await prisma.client.findMany({
     where: { agencyId: program.agencyId },
     orderBy: { createdAt: "desc" },
-    select: { id: true, firstName: true, lastName: true, phone: true, passport: true },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      phone: true,
+      passport: true,
+      passportExpiry: true,
+      birthDate: true,
+      nationality: true,
+    },
   });
 
   return (
@@ -44,7 +54,7 @@ export default async function OmraDashboardPage({
       agency={{
         name: program.agency.name,
         phone: program.agency.phone,
-        address: program.agency.address,
+        address: formatAgencyAddress(program.agency.address),
       }}
       program={{
         id: program.id,
@@ -77,6 +87,7 @@ export default async function OmraDashboardPage({
           id: bk.id,
           status: bk.status,
           relationType: bk.relationType,
+          seatNumber: bk.seatNumber ?? null,
           totalPrice: bk.totalPrice,
           paidAmount: bk.paidAmount,
           visaStatus: bk.visaStatus,
@@ -87,6 +98,13 @@ export default async function OmraDashboardPage({
             lastName: bk.client.lastName,
             phone: bk.client.phone,
             passport: bk.client.passport,
+            birthDate: bk.client.birthDate
+              ? bk.client.birthDate.toISOString()
+              : null,
+            passportExpiry: bk.client.passportExpiry
+              ? bk.client.passportExpiry.toISOString()
+              : null,
+            nationality: bk.client.nationality || null,
           },
           mahram: bk.mahram
             ? {
@@ -107,7 +125,13 @@ export default async function OmraDashboardPage({
           bus: bk.bus ? { id: bk.bus.id, name: bk.bus.name } : null,
         })),
       }}
-      clients={clients}
+      clients={clients.map((c) => ({
+        ...c,
+        passportExpiry: c.passportExpiry
+          ? c.passportExpiry.toISOString()
+          : null,
+        birthDate: c.birthDate ? c.birthDate.toISOString() : null,
+      }))}
     />
   );
 }
