@@ -2,7 +2,6 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { InventraPrintFooter } from "@/components/inventra-brand";
 import {
   FileSpreadsheet,
   Receipt,
@@ -27,6 +26,7 @@ import {
   addCashExpenseAction,
   type LineItem,
 } from "@/app/actions/billing";
+import { InventraPrintFooter } from "@/components/inventra-brand";
 
 function getCleanAgencyAddress(raw?: string | null): string {
   if (!raw) return "";
@@ -1134,6 +1134,8 @@ export function BillingClient({
             <div>Cachet & Signature de l&apos;Agence</div>
             <div>Signature du Client</div>
           </div>
+
+          <InventraPrintFooter />
         </div>
       )}
     </>

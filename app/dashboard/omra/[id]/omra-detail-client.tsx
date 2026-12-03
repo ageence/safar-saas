@@ -2052,6 +2052,8 @@ export function OmraDetailClient({
             </table>
           </div>
         )}
+
+        {printMode !== "badges" && <InventraPrintFooter />}
       </div>
     </>
   );

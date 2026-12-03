@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import { MapPin, Calendar, Users, CheckCircle2, Send, ChevronRight, Palmtree, Compass, CreditCard } from "lucide-react";
+import { MapPin, Calendar, Users, CheckCircle2, ChevronRight, Palmtree, Compass, CreditCard } from "lucide-react";
 import { submitBooking } from "./actions";
 import { formatAgencyAddress } from "@/lib/agency-address";
 import { InventraFooter } from "@/components/inventra-brand";
+
 const dict = {
   fr: {
     about: "L'Expérience", desc: "Plongez dans un séjour d'exception pensé pour votre confort absolu. Des paysages à couper le souffle et un service de qualité vous attendent. Réservez dès maintenant, les places s'envolent.",
@@ -47,7 +48,7 @@ export default function OffreClient({ offer, agency }: { offer: any, agency: any
   };
 
   return (
-    <div className="bg-[#0f172a] min-h-screen text-slate-100 font-sans" dir={isAr ? "rtl" : "ltr"}>
+    <div className="bg-[#0f172a] min-h-screen text-slate-100 font-sans flex flex-col" dir={isAr ? "rtl" : "ltr"}>
       
       <div className="relative w-full h-[65vh] md:h-[75vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
@@ -71,7 +72,7 @@ export default function OffreClient({ offer, agency }: { offer: any, agency: any
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 relative z-20 -mt-24 pb-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 relative z-20 -mt-24 pb-16 flex-1 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           
           <div className="lg:col-span-7 space-y-12">
@@ -152,6 +153,8 @@ export default function OffreClient({ offer, agency }: { offer: any, agency: any
           </div>
         </div>
       </div>
+
+      <InventraFooter variant="dark" />
     </div>
   );
 }

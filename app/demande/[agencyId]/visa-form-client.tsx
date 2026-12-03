@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { MapPin, Phone, CheckCircle2, User, Send, Building2 } from "lucide-react";
+import { MapPin, Phone, CheckCircle2, Send, Building2 } from "lucide-react";
 import { submitVisaApplication } from "./actions";
 import { formatAgencyAddress } from "@/lib/agency-address";
 import { InventraFooter } from "@/components/inventra-brand";
@@ -64,6 +64,8 @@ export default function VisaFormClient({ agency }: { agency: any }) {
           </form>
         )}
       </div>
+
+      <InventraFooter variant="light" />
     </div>
   );
 }

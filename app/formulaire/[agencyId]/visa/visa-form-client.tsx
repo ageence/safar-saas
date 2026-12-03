@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { MapPin, Phone, Globe, ChevronRight, CheckCircle2, User, FileText, Send, Building2 } from "lucide-react";
+import { MapPin, Phone, CheckCircle2, User, Send, Building2 } from "lucide-react";
 import { submitVisaApplication } from "./actions";
 import { formatAgencyAddress } from "@/lib/agency-address";
 import { InventraFooter } from "@/components/inventra-brand";
 
-// Dictionnaire Multilingue
 const dict = {
   fr: {
     apply: "Demande de Visa",
@@ -52,7 +51,6 @@ export default function VisaFormClient({ agency }: { agency: any }) {
   const isAr = lang === "ar";
   const cleanAddress = formatAgencyAddress(agency?.address);
 
-  // LA FONCTION QUI ENVOIE LES DONNÉES À PRISMA
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -75,7 +73,6 @@ export default function VisaFormClient({ agency }: { agency: any }) {
       {/* HEADER DE L'AGENCE & LANGUES */}
       <div className="flex flex-col md:flex-row justify-between items-center bg-white/80 backdrop-blur-xl p-6 rounded-[2rem] shadow-xl border border-white/40 mb-10">
         
-        {/* Infos Agence */}
         <div className={`flex items-center gap-5 ${isAr ? 'text-right' : 'text-left'} mb-6 md:mb-0`}>
           <div className="w-16 h-16 bg-gradient-to-br from-indigo-600 to-cyan-500 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-200">
             <Building2 className="w-8 h-8 text-white" />
@@ -93,7 +90,6 @@ export default function VisaFormClient({ agency }: { agency: any }) {
           </div>
         </div>
 
-        {/* Sélecteur de Langue */}
         <div className="flex bg-slate-100/80 p-1.5 rounded-2xl shadow-inner border border-slate-200/50">
           {(["fr", "en", "ar"] as const).map((l) => (
             <button
@@ -170,6 +166,7 @@ export default function VisaFormClient({ agency }: { agency: any }) {
         )}
       </div>
 
+      <InventraFooter variant="light" />
     </div>
   );
 }
