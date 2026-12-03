@@ -10,6 +10,7 @@ import {
   Sparkles,
   ExternalLink,
   ShieldCheck,
+  ChevronRight,
 } from "lucide-react";
 import { INVENTRA_BRAND, getInventraWhatsAppUrl } from "@/lib/brand";
 
@@ -49,7 +50,7 @@ function TikTokIcon({ className = "w-4 h-4" }: { className?: string }) {
 }
 
 /**
- * Badge discret pour la sidebar + Modal Support & Réseaux Inventra Tech
+ * Badge clair & doré pour la sidebar + Modal Support & Réseaux Inventra Tech
  */
 export function InventraSidebarBadge({ collapsed = false }: { collapsed?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -65,28 +66,28 @@ export function InventraSidebarBadge({ collapsed = false }: { collapsed?: boolea
         type="button"
         onClick={() => setOpen(true)}
         title="Support & À propos — Safar by Inventra Tech"
-        className={`w-full group rounded-2xl border border-amber-400/20 bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/30 hover:border-amber-400/50 transition-all text-left shadow-sm ${
+        className={`w-full group rounded-2xl border border-amber-200/90 dark:border-amber-500/30 bg-gradient-to-r from-amber-50 via-white to-orange-50/60 dark:from-[#0a1628] dark:via-[#0f1f38] dark:to-amber-950/30 hover:border-amber-400 dark:hover:border-amber-400/60 hover:shadow-md transition-all text-left shadow-sm ${
           collapsed ? "p-2.5 flex items-center justify-center" : "p-3.5"
         }`}
       >
         {collapsed ? (
-          <Sparkles className="w-5 h-5 text-amber-400 group-hover:scale-110 transition-transform" />
+          <Sparkles className="w-5 h-5 text-amber-500 group-hover:scale-110 transition-transform" />
         ) : (
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
-                <span className="text-[11px] font-black uppercase tracking-wider text-amber-400 truncate">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-white flex items-center justify-center shadow-sm shadow-amber-500/25 flex-shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <span className="block text-xs font-black uppercase tracking-wider text-slate-800 dark:text-amber-400 truncate">
                   {INVENTRA_BRAND.companyName}
                 </span>
+                <p className="text-[11px] font-bold text-amber-700/90 dark:text-slate-300 mt-0.5 truncate">
+                  Safar • Support &amp; Contact
+                </p>
               </div>
-              <p className="text-[11px] font-bold text-slate-300 mt-0.5 truncate">
-                Safar • Support & Contact
-              </p>
             </div>
-            <span className="px-2 py-0.5 rounded-lg bg-amber-400/15 text-amber-300 text-[10px] font-black flex-shrink-0">
-              {INVENTRA_BRAND.version}
-            </span>
+            <ChevronRight className="w-4 h-4 text-amber-500 group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
           </div>
         )}
       </button>
@@ -95,33 +96,33 @@ export function InventraSidebarBadge({ collapsed = false }: { collapsed?: boolea
         open &&
         createPortal(
           <div
-            className="fixed inset-0 z-[99999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-[99999] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={() => setOpen(false)}
           >
             <div
-              className="w-full max-w-md rounded-[2rem] bg-slate-950 border border-amber-400/30 text-white shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
+              className="w-full max-w-md rounded-[2rem] bg-white dark:bg-[#0a1628] border border-amber-200/80 dark:border-amber-500/30 text-slate-800 dark:text-white shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* EN-TÊTE OR & SOMBRE */}
-              <div className="relative p-6 border-b border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-amber-950/30">
+              {/* EN-TÊTE CLAIR & DORÉ */}
+              <div className="relative p-6 border-b border-amber-100 dark:border-slate-800 bg-gradient-to-br from-amber-50 via-white to-orange-50/70 dark:from-[#0f203b] dark:via-[#0a1628] dark:to-amber-950/20">
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="absolute top-5 right-5 p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 transition-colors"
+                  className="absolute top-5 right-5 p-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-500 dark:text-slate-300 transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
 
                 <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/25">
                     <ShieldCheck className="w-6 h-6" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-black tracking-tight text-white">
+                    <h3 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
                       {INVENTRA_BRAND.fullName}
                     </h3>
-                    <p className="text-xs font-bold text-amber-400 mt-0.5">
-                      {INVENTRA_BRAND.developedBy} • {INVENTRA_BRAND.version}
+                    <p className="text-xs font-bold text-amber-700 dark:text-amber-400 mt-0.5">
+                      {INVENTRA_BRAND.developedBy}
                     </p>
                   </div>
                 </div>
@@ -135,7 +136,7 @@ export function InventraSidebarBadge({ collapsed = false }: { collapsed?: boolea
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full py-3.5 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm flex items-center justify-center gap-2.5 transition-colors shadow-lg shadow-amber-500/15"
+                  className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-amber-500/20"
                 >
                   <MessageCircle className="w-5 h-5" />
                   <span>Contacter le Support WhatsApp</span>
@@ -144,26 +145,30 @@ export function InventraSidebarBadge({ collapsed = false }: { collapsed?: boolea
                 <div className="space-y-2.5">
                   <a
                     href={INVENTRA_BRAND.phoneHref}
-                    className="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-400/40 transition-colors"
+                    className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-[#040b16] border border-slate-200/80 dark:border-slate-800 hover:border-amber-400 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <Phone className="w-4 h-4 text-amber-400" />
-                      <span className="text-xs font-bold text-slate-400">Téléphone</span>
+                      <Phone className="w-4 h-4 text-amber-500" />
+                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                        Téléphone
+                      </span>
                     </div>
-                    <span className="text-sm font-black text-white" dir="ltr">
+                    <span className="text-sm font-black text-slate-900 dark:text-white" dir="ltr">
                       {INVENTRA_BRAND.phoneDisplay}
                     </span>
                   </a>
 
                   <a
                     href={INVENTRA_BRAND.emailHref}
-                    className="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-400/40 transition-colors"
+                    className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-[#040b16] border border-slate-200/80 dark:border-slate-800 hover:border-amber-400 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <Mail className="w-4 h-4 text-amber-400" />
-                      <span className="text-xs font-bold text-slate-400">Email</span>
+                      <Mail className="w-4 h-4 text-amber-500" />
+                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                        Email
+                      </span>
                     </div>
-                    <span className="text-sm font-bold text-white">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white">
                       {INVENTRA_BRAND.email}
                     </span>
                   </a>
@@ -171,7 +176,7 @@ export function InventraSidebarBadge({ collapsed = false }: { collapsed?: boolea
 
                 {/* RÉSEAUX SOCIAUX */}
                 <div>
-                  <p className="text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2.5">
+                  <p className="text-[11px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-2.5">
                     Suivez Inventra Tech
                   </p>
                   <div className="grid grid-cols-3 gap-2.5">
@@ -179,11 +184,11 @@ export function InventraSidebarBadge({ collapsed = false }: { collapsed?: boolea
                       href={INVENTRA_BRAND.facebookUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-400/50 flex flex-col items-center gap-1.5 text-slate-200 hover:text-amber-300 transition-colors"
+                      className="p-3 rounded-xl bg-slate-50 dark:bg-[#040b16] border border-slate-200/80 dark:border-slate-800 hover:border-amber-400 flex flex-col items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-amber-600 dark:hover:text-amber-300 transition-colors"
                     >
-                      <FacebookIcon className="w-5 h-5 text-amber-400" />
+                      <FacebookIcon className="w-5 h-5 text-amber-500" />
                       <span className="text-[11px] font-black">Facebook</span>
-                      <span className="text-[10px] text-slate-400 truncate max-w-full">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-full">
                         {INVENTRA_BRAND.facebookLabel}
                       </span>
                     </a>
@@ -192,11 +197,11 @@ export function InventraSidebarBadge({ collapsed = false }: { collapsed?: boolea
                       href={INVENTRA_BRAND.instagramUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-400/50 flex flex-col items-center gap-1.5 text-slate-200 hover:text-amber-300 transition-colors"
+                      className="p-3 rounded-xl bg-slate-50 dark:bg-[#040b16] border border-slate-200/80 dark:border-slate-800 hover:border-amber-400 flex flex-col items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-amber-600 dark:hover:text-amber-300 transition-colors"
                     >
-                      <InstagramIcon className="w-5 h-5 text-amber-400" />
+                      <InstagramIcon className="w-5 h-5 text-amber-500" />
                       <span className="text-[11px] font-black">Instagram</span>
-                      <span className="text-[10px] text-slate-400 truncate max-w-full">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-full">
                         @{INVENTRA_BRAND.instagramLabel}
                       </span>
                     </a>
@@ -205,18 +210,18 @@ export function InventraSidebarBadge({ collapsed = false }: { collapsed?: boolea
                       href={INVENTRA_BRAND.tiktokUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-400/50 flex flex-col items-center gap-1.5 text-slate-200 hover:text-amber-300 transition-colors"
+                      className="p-3 rounded-xl bg-slate-50 dark:bg-[#040b16] border border-slate-200/80 dark:border-slate-800 hover:border-amber-400 flex flex-col items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-amber-600 dark:hover:text-amber-300 transition-colors"
                     >
-                      <TikTokIcon className="w-5 h-5 text-amber-400" />
+                      <TikTokIcon className="w-5 h-5 text-amber-500" />
                       <span className="text-[11px] font-black">TikTok</span>
-                      <span className="text-[10px] text-slate-400 truncate max-w-full">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-full">
                         @{INVENTRA_BRAND.tiktokLabel}
                       </span>
                     </a>
                   </div>
                 </div>
 
-                <p className="text-center text-[11px] font-bold text-slate-500 pt-2 border-t border-slate-800/80">
+                <p className="text-center text-[11px] font-bold text-slate-400 dark:text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800/80">
                   {INVENTRA_BRAND.copyright}
                 </p>
               </div>
