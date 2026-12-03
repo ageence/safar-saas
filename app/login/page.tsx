@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Compass, Lock, Mail, Loader2, AlertCircle } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
+import { InventraFooter } from "@/components/inventra-brand";
 
 type LangCode = "fr" | "ar" | "en";
 type LoginErrorCode = "SUSPENDED" | "EXPIRED" | "DISABLED" | "INVALID";
@@ -28,9 +29,9 @@ const LOGIN_COPY: Record<
     loading: "Connexion...",
     errors: {
       SUSPENDED:
-        "Votre abonnement a été suspendu. Veuillez contacter le responsable au 0676346622.",
+        "Votre abonnement a été suspendu. Veuillez contacter Inventra Tech au +213 676 34 66 22.",
       EXPIRED:
-        "Votre abonnement a expiré. Veuillez contacter le responsable au 0676346622 pour renouveler.",
+        "Votre abonnement a expiré. Veuillez contacter Inventra Tech au +213 676 34 66 22 pour renouveler.",
       DISABLED: "Ce compte a été désactivé par l'administrateur.",
       INVALID: "Identifiant ou mot de passe incorrect.",
     },
@@ -43,9 +44,9 @@ const LOGIN_COPY: Record<
     loading: "جاري الدخول...",
     errors: {
       SUSPENDED:
-        "تم إيقاف اشتراكك مؤقتاً. يرجى الاتصال بالمسؤول على الرقم 0676346622.",
+        "تم إيقاف اشتراكك مؤقتاً. يرجى الاتصال بـ Inventra Tech على الرقم +213 676 34 66 22.",
       EXPIRED:
-        "انتهت صلاحية اشتراكك. يرجى الاتصال بالمسؤول على الرقم 0676346622 للتجديد.",
+        "انتهت صلاحية اشتراكك. يرجى الاتصال بـ Inventra Tech على الرقم +213 676 34 66 22 للتجديد.",
       DISABLED: "تم تعطيل هذا الحساب من طرف المدير.",
       INVALID: "اسم المستخدم أو كلمة المرور غير صحيحة.",
     },
@@ -58,9 +59,9 @@ const LOGIN_COPY: Record<
     loading: "Signing in...",
     errors: {
       SUSPENDED:
-        "Your subscription has been suspended. Please contact the administrator at 0676346622.",
+        "Your subscription has been suspended. Please contact Inventra Tech at +213 676 34 66 22.",
       EXPIRED:
-        "Your subscription has expired. Please contact the administrator at 0676346622 to renew.",
+        "Your subscription has expired. Please contact Inventra Tech at +213 676 34 66 22 to renew.",
       DISABLED: "This account has been disabled by the administrator.",
       INVALID: "Invalid username or password.",
     },
@@ -158,9 +159,9 @@ function LoginFormContent() {
   return (
     <div
       dir={dir}
-      className="min-h-screen bg-slate-950 flex items-center justify-center p-4"
+      className="min-h-screen bg-slate-950 flex flex-col items-center justify-between p-4 pt-10"
     >
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-[2.5rem] p-8 md:p-10 shadow-2xl space-y-6">
+      <div className="w-full max-w-md my-auto bg-slate-900 border border-amber-400/20 rounded-[2.5rem] p-8 md:p-10 shadow-2xl space-y-6">
         <div className="flex justify-end">
           <div className="flex bg-slate-950 border border-slate-800 p-1 rounded-xl text-xs font-black">
             {(["fr", "ar", "en"] as LangCode[]).map((code) => (
@@ -170,7 +171,7 @@ function LoginFormContent() {
                 onClick={() => handleSelectLang(code)}
                 className={`px-2.5 py-1 rounded-lg uppercase ${
                   lang === code
-                    ? "bg-cyan-500 text-slate-950"
+                    ? "bg-amber-400 text-slate-950"
                     : "text-slate-400 hover:text-white"
                 }`}
               >
@@ -181,13 +182,16 @@ function LoginFormContent() {
         </div>
 
         <div className="text-center space-y-2">
-          <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center mx-auto">
-            <Compass className="w-8 h-8 text-cyan-400" />
+          <div className="w-16 h-16 rounded-2xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-center mx-auto">
+            <Compass className="w-8 h-8 text-amber-400" />
           </div>
           <h1 className="text-3xl font-black text-white tracking-tight">
-            SAFAR<span className="text-cyan-400 font-light">.PRO</span>
+            SAFAR<span className="text-amber-400 font-light">.PRO</span>
           </h1>
-          <p className="text-slate-400 text-sm font-medium">{copy.title}</p>
+          <p className="text-[11px] font-black uppercase tracking-[0.22em] text-amber-400/90">
+            by Inventra Tech
+          </p>
+          <p className="text-slate-400 text-sm font-medium pt-1">{copy.title}</p>
         </div>
 
         {errorMsg && (
@@ -210,7 +214,7 @@ function LoginFormContent() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@safar.dz"
-                className="w-full ps-10 pe-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm focus:border-cyan-500 outline-none"
+                className="w-full ps-10 pe-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm focus:border-amber-400 outline-none"
               />
             </div>
           </div>
@@ -227,7 +231,7 @@ function LoginFormContent() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full ps-10 pe-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm focus:border-cyan-500 outline-none"
+                className="w-full ps-10 pe-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm focus:border-amber-400 outline-none"
               />
             </div>
           </div>
@@ -235,12 +239,16 @@ function LoginFormContent() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg"
+            className="w-full py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-500/15"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             {loading ? copy.loading : copy.submit}
           </button>
         </form>
+      </div>
+
+      <div className="w-full mt-6">
+        <InventraFooter variant="compact" />
       </div>
     </div>
   );

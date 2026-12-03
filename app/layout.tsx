@@ -15,8 +15,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Safar.Pro - CRM & Réservations",
-  description: "Système de gestion SaaS premium pour les agences de voyage et visas.",
+  title: "Safar by Inventra Tech — CRM & Gestion d'Agences de Voyage",
+  description:
+    "Système de gestion SaaS premium pour agences de voyage, Omra, visas et finances — Développé par Inventra Tech.",
+  authors: [{ name: "Inventra Tech" }],
+  creator: "Inventra Tech",
+  publisher: "Inventra Tech",
 };
 
 export default function RootLayout({
@@ -25,12 +29,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html
+      lang="fr"
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    >
       <body className="min-h-full flex flex-col">
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          <LanguageProvider>
-            {children}
-          </LanguageProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <LanguageProvider>{children}</LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

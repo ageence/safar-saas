@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { InventraPrintFooter } from "@/components/inventra-brand";
 import {
   FileSpreadsheet,
   Receipt,

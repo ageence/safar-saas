@@ -1,0 +1,396 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
+import {
+  Phone,
+  Mail,
+  MessageCircle,
+  X,
+  Sparkles,
+  ExternalLink,
+  ShieldCheck,
+} from "lucide-react";
+import { INVENTRA_BRAND, getInventraWhatsAppUrl } from "@/lib/brand";
+
+function FacebookIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.5c0-.9.3-1.6 1.6-1.6h1.7V4.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.5v3.2h2.7V22h3.3z" />
+    </svg>
+  );
+}
+
+function InstagramIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
+
+function TikTokIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+    </svg>
+  );
+}
+
+/**
+ * Badge discret pour la sidebar + Modal Support & Réseaux Inventra Tech
+ */
+export function InventraSidebarBadge({ collapsed = false }: { collapsed?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        title="Support & À propos — Safar by Inventra Tech"
+        className={`w-full group rounded-2xl border border-amber-400/20 bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/30 hover:border-amber-400/50 transition-all text-left shadow-sm ${
+          collapsed ? "p-2.5 flex items-center justify-center" : "p-3.5"
+        }`}
+      >
+        {collapsed ? (
+          <Sparkles className="w-5 h-5 text-amber-400 group-hover:scale-110 transition-transform" />
+        ) : (
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+                <span className="text-[11px] font-black uppercase tracking-wider text-amber-400 truncate">
+                  {INVENTRA_BRAND.companyName}
+                </span>
+              </div>
+              <p className="text-[11px] font-bold text-slate-300 mt-0.5 truncate">
+                Safar • Support & Contact
+              </p>
+            </div>
+            <span className="px-2 py-0.5 rounded-lg bg-amber-400/15 text-amber-300 text-[10px] font-black flex-shrink-0">
+              {INVENTRA_BRAND.version}
+            </span>
+          </div>
+        )}
+      </button>
+
+      {mounted &&
+        open &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[99999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setOpen(false)}
+          >
+            <div
+              className="w-full max-w-md rounded-[2rem] bg-slate-950 border border-amber-400/30 text-white shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* EN-TÊTE OR & SOMBRE */}
+              <div className="relative p-6 border-b border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-amber-950/30">
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="absolute top-5 right-5 p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                    <ShieldCheck className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-black tracking-tight text-white">
+                      {INVENTRA_BRAND.fullName}
+                    </h3>
+                    <p className="text-xs font-bold text-amber-400 mt-0.5">
+                      {INVENTRA_BRAND.developedBy} • {INVENTRA_BRAND.version}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* CONTACTS DIRECTS */}
+              <div className="p-6 space-y-4">
+                <a
+                  href={getInventraWhatsAppUrl(
+                    "Bonjour Inventra Tech, j'ai besoin d'assistance technique sur Safar."
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-3.5 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm flex items-center justify-center gap-2.5 transition-colors shadow-lg shadow-amber-500/15"
+                >
+                  <MessageCircle className="w-5 h-5" />
+                  <span>Contacter le Support WhatsApp</span>
+                </a>
+
+                <div className="space-y-2.5">
+                  <a
+                    href={INVENTRA_BRAND.phoneHref}
+                    className="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-400/40 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Phone className="w-4 h-4 text-amber-400" />
+                      <span className="text-xs font-bold text-slate-400">Téléphone</span>
+                    </div>
+                    <span className="text-sm font-black text-white" dir="ltr">
+                      {INVENTRA_BRAND.phoneDisplay}
+                    </span>
+                  </a>
+
+                  <a
+                    href={INVENTRA_BRAND.emailHref}
+                    className="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-400/40 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Mail className="w-4 h-4 text-amber-400" />
+                      <span className="text-xs font-bold text-slate-400">Email</span>
+                    </div>
+                    <span className="text-sm font-bold text-white">
+                      {INVENTRA_BRAND.email}
+                    </span>
+                  </a>
+                </div>
+
+                {/* RÉSEAUX SOCIAUX */}
+                <div>
+                  <p className="text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2.5">
+                    Suivez Inventra Tech
+                  </p>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <a
+                      href={INVENTRA_BRAND.facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-400/50 flex flex-col items-center gap-1.5 text-slate-200 hover:text-amber-300 transition-colors"
+                    >
+                      <FacebookIcon className="w-5 h-5 text-amber-400" />
+                      <span className="text-[11px] font-black">Facebook</span>
+                      <span className="text-[10px] text-slate-400 truncate max-w-full">
+                        {INVENTRA_BRAND.facebookLabel}
+                      </span>
+                    </a>
+
+                    <a
+                      href={INVENTRA_BRAND.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-400/50 flex flex-col items-center gap-1.5 text-slate-200 hover:text-amber-300 transition-colors"
+                    >
+                      <InstagramIcon className="w-5 h-5 text-amber-400" />
+                      <span className="text-[11px] font-black">Instagram</span>
+                      <span className="text-[10px] text-slate-400 truncate max-w-full">
+                        @{INVENTRA_BRAND.instagramLabel}
+                      </span>
+                    </a>
+
+                    <a
+                      href={INVENTRA_BRAND.tiktokUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-400/50 flex flex-col items-center gap-1.5 text-slate-200 hover:text-amber-300 transition-colors"
+                    >
+                      <TikTokIcon className="w-5 h-5 text-amber-400" />
+                      <span className="text-[11px] font-black">TikTok</span>
+                      <span className="text-[10px] text-slate-400 truncate max-w-full">
+                        @{INVENTRA_BRAND.tiktokLabel}
+                      </span>
+                    </a>
+                  </div>
+                </div>
+
+                <p className="text-center text-[11px] font-bold text-slate-500 pt-2 border-t border-slate-800/80">
+                  {INVENTRA_BRAND.copyright}
+                </p>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
+  );
+}
+
+/**
+ * Footer complet ou compact pour les pages publiques, login et page d'accueil
+ */
+export function InventraFooter({
+  variant = "dark",
+  showFullContact = true,
+}: {
+  variant?: "dark" | "light" | "compact";
+  showFullContact?: boolean;
+}) {
+  if (variant === "compact") {
+    return (
+      <footer className="w-full py-5 px-4 text-center space-y-2.5 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center justify-center gap-2 font-bold">
+          <span>Propulsé par</span>
+          <span className="text-amber-400 font-black">{INVENTRA_BRAND.fullName}</span>
+          <span>•</span>
+          <a
+            href={INVENTRA_BRAND.phoneHref}
+            className="hover:text-amber-300 transition-colors"
+            dir="ltr"
+          >
+            {INVENTRA_BRAND.phoneDisplay}
+          </a>
+        </div>
+        <div className="flex items-center justify-center gap-4">
+          <a
+            href={INVENTRA_BRAND.facebookUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 hover:text-amber-300 transition-colors font-bold"
+          >
+            <FacebookIcon className="w-3.5 h-3.5" /> {INVENTRA_BRAND.facebookLabel}
+          </a>
+          <a
+            href={INVENTRA_BRAND.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 hover:text-amber-300 transition-colors font-bold"
+          >
+            <InstagramIcon className="w-3.5 h-3.5" /> @{INVENTRA_BRAND.instagramLabel}
+          </a>
+          <a
+            href={INVENTRA_BRAND.tiktokUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 hover:text-amber-300 transition-colors font-bold"
+          >
+            <TikTokIcon className="w-3.5 h-3.5" /> @{INVENTRA_BRAND.tiktokLabel}
+          </a>
+        </div>
+        <p className="text-[11px] opacity-75">{INVENTRA_BRAND.copyright}</p>
+      </footer>
+    );
+  }
+
+  const isLight = variant === "light";
+
+  return (
+    <footer
+      className={`w-full mt-12 border-t ${
+        isLight
+          ? "border-slate-200/80 bg-white/70 text-slate-600"
+          : "border-amber-400/15 bg-slate-950/90 text-slate-300"
+      }`}
+    >
+      <div className="max-w-5xl mx-auto px-6 py-8 flex flex-col items-center text-center space-y-4">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-amber-400/30 bg-amber-400/10">
+          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+          <span
+            className={`text-xs font-black tracking-wide ${
+              isLight ? "text-slate-800" : "text-amber-300"
+            }`}
+          >
+            {INVENTRA_BRAND.fullName}
+          </span>
+        </div>
+
+        <p className="text-xs font-bold opacity-85">{INVENTRA_BRAND.developedBy}</p>
+
+        {showFullContact && (
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-bold">
+            <a
+              href={getInventraWhatsAppUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 hover:text-amber-500 transition-colors"
+              dir="ltr"
+            >
+              <Phone className="w-3.5 h-3.5 text-amber-500" />
+              {INVENTRA_BRAND.phoneDisplay}
+            </a>
+            <a
+              href={INVENTRA_BRAND.emailHref}
+              className="inline-flex items-center gap-1.5 hover:text-amber-500 transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5 text-amber-500" />
+              {INVENTRA_BRAND.email}
+            </a>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <a
+            href={INVENTRA_BRAND.facebookUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+              isLight
+                ? "bg-slate-50 border-slate-200 hover:border-amber-400 text-slate-700"
+                : "bg-slate-900 border-slate-800 hover:border-amber-400/50 text-slate-200"
+            }`}
+          >
+            <FacebookIcon className="w-3.5 h-3.5 text-amber-500" />
+            <span>Facebook : {INVENTRA_BRAND.facebookLabel}</span>
+            <ExternalLink className="w-3 h-3 opacity-50" />
+          </a>
+
+          <a
+            href={INVENTRA_BRAND.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+              isLight
+                ? "bg-slate-50 border-slate-200 hover:border-amber-400 text-slate-700"
+                : "bg-slate-900 border-slate-800 hover:border-amber-400/50 text-slate-200"
+            }`}
+          >
+            <InstagramIcon className="w-3.5 h-3.5 text-amber-500" />
+            <span>Instagram : {INVENTRA_BRAND.instagramLabel}</span>
+          </a>
+
+          <a
+            href={INVENTRA_BRAND.tiktokUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+              isLight
+                ? "bg-slate-50 border-slate-200 hover:border-amber-400 text-slate-700"
+                : "bg-slate-900 border-slate-800 hover:border-amber-400/50 text-slate-200"
+            }`}
+          >
+            <TikTokIcon className="w-3.5 h-3.5 text-amber-500" />
+            <span>TikTok : {INVENTRA_BRAND.tiktokLabel}</span>
+          </a>
+        </div>
+
+        <p className="text-[11px] font-semibold opacity-65 pt-2">
+          {INVENTRA_BRAND.copyright}
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+/**
+ * Signature discrète en bas de page pour tous les PDF / Impressions A4
+ */
+export function InventraPrintFooter() {
+  return (
+    <div className="mt-8 pt-2 border-t border-gray-300 text-center text-[9px] text-gray-500">
+      Édité via <strong>{INVENTRA_BRAND.fullName}</strong> • {INVENTRA_BRAND.phoneDisplay} •{" "}
+      {INVENTRA_BRAND.email} • IG/TikTok : @{INVENTRA_BRAND.instagramLabel}
+    </div>
+  );
+}

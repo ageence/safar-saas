@@ -26,6 +26,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useLanguage } from "@/components/language-provider";
+import { InventraSidebarBadge } from "@/components/inventra-brand";
 import {
   isAdminRole,
   hasModuleAccess,
@@ -248,7 +249,7 @@ export default function LayoutClient({
     },
   ];
 
-  // Filtrage strict par permissions : masque les items non autorisés et les groupes vides
+  // Filtrage strict par permissions
   const visibleGroups = navGroups
     .map((group) => ({
       ...group,
@@ -275,17 +276,22 @@ export default function LayoutClient({
         {/* SIDEBAR PC ÉLARGIE ET AÉRÉE */}
         <aside className="hidden md:flex print:hidden flex-col w-[328px] flex-shrink-0 h-full py-5 px-4">
           <div className="glass-promax dark:bg-[#040b16]/95 dark:border-[#0a1628] flex-1 flex flex-col relative z-20 transition-colors duration-500 shadow-2xl overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-40 bg-gradient-to-br from-cyan-100/50 dark:from-cyan-900/10 to-transparent rounded-t-[1.75rem] pointer-events-none"></div>
+            <div className="absolute top-0 left-0 w-full h-40 bg-gradient-to-br from-amber-100/40 dark:from-amber-900/10 to-transparent rounded-t-[1.75rem] pointer-events-none"></div>
 
-            {/* LOGO */}
+            {/* LOGO SAFAR BY INVENTRA TECH */}
             <div className="h-24 flex items-center px-7 relative z-10 flex-shrink-0">
               <div className="flex items-center gap-3.5">
-                <div className="p-2.5 bg-white dark:bg-[#0a1628] rounded-2xl shadow-[0_8px_15px_rgba(14,165,233,0.2)] dark:shadow-none border border-transparent dark:border-cyan-900/30">
-                  <Compass className="h-7 w-7 text-cyan-500 animate-[spin_12s_linear_infinite]" />
+                <div className="p-2.5 bg-white dark:bg-[#0a1628] rounded-2xl shadow-[0_8px_15px_rgba(245,158,11,0.18)] dark:shadow-none border border-amber-200/60 dark:border-amber-500/30">
+                  <Compass className="h-7 w-7 text-amber-500 animate-[spin_12s_linear_infinite]" />
                 </div>
-                <span className="font-extrabold text-2xl tracking-tighter text-slate-800 dark:text-white">
-                  SAFAR<span className="text-cyan-500 font-light">.PRO</span>
-                </span>
+                <div className="flex flex-col leading-none">
+                  <span className="font-extrabold text-2xl tracking-tighter text-slate-800 dark:text-white">
+                    SAFAR<span className="text-amber-500 font-light">.PRO</span>
+                  </span>
+                  <span className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400 mt-1">
+                    by Inventra Tech
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -341,10 +347,15 @@ export default function LayoutClient({
               ))}
             </nav>
 
+            {/* BADGE SUPPORT INVENTRA TECH */}
+            <div className="px-4 pt-2 relative z-10 flex-shrink-0">
+              <InventraSidebarBadge />
+            </div>
+
             {/* USER BOX */}
-            <div className="p-5 m-4 bg-white/60 dark:bg-cyan-950/20 rounded-2xl border border-white dark:border-cyan-900/30 shadow-sm relative z-10 flex-shrink-0">
-              <div className="flex items-center gap-3.5 mb-4">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-600 flex items-center justify-center text-white font-black shadow-lg shadow-cyan-500/30 flex-shrink-0">
+            <div className="p-4 m-4 mt-3 bg-white/60 dark:bg-cyan-950/20 rounded-2xl border border-white dark:border-cyan-900/30 shadow-sm relative z-10 flex-shrink-0">
+              <div className="flex items-center gap-3.5 mb-3.5">
+                <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-amber-500/20 flex-shrink-0">
                   {session?.user?.name?.charAt(0) || "U"}
                 </div>
                 <div className="flex flex-col overflow-hidden">
@@ -378,9 +389,17 @@ export default function LayoutClient({
         <main className="flex-1 flex flex-col h-full print:h-auto overflow-hidden print:overflow-visible relative">
           {/* HEADER MOBILE */}
           <header className="md:hidden print:hidden flex h-20 items-center justify-between px-6 glass-promax dark:bg-[#040b16]/90 dark:border-[#0a1628] m-4 relative z-50">
-            <span className="font-extrabold text-xl text-slate-800 dark:text-white flex items-center gap-2">
-              <Compass className="h-6 w-6 text-cyan-500" /> SAFAR.PRO
-            </span>
+            <div className="flex items-center gap-2.5">
+              <Compass className="h-6 w-6 text-amber-500" />
+              <div className="flex flex-col leading-none">
+                <span className="font-extrabold text-lg text-slate-800 dark:text-white">
+                  SAFAR<span className="text-amber-500 font-light">.PRO</span>
+                </span>
+                <span className="text-[9px] font-black uppercase tracking-[0.16em] text-amber-600 dark:text-amber-400 mt-0.5">
+                  by Inventra Tech
+                </span>
+              </div>
+            </div>
             <Sheet>
               <SheetTrigger className="p-2.5 bg-white dark:bg-[#0a1628] border border-transparent dark:border-[#172542] text-slate-800 dark:text-white rounded-xl shadow-sm">
                 <Menu className="h-6 w-6" />
@@ -390,11 +409,14 @@ export default function LayoutClient({
                 className="w-[85vw] bg-white/95 dark:bg-[#040b16] backdrop-blur-3xl border-none p-0 text-slate-800 dark:text-white m-2 h-[calc(100vh-16px)] rounded-3xl shadow-2xl overflow-y-auto no-scrollbar"
               >
                 <div className="p-7 pb-4">
-                  <span className="text-2xl font-extrabold text-cyan-600 dark:text-cyan-400">
-                    {t("menu")}
+                  <span className="text-2xl font-extrabold text-slate-900 dark:text-white block">
+                    SAFAR<span className="text-amber-500 font-light">.PRO</span>
+                  </span>
+                  <span className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400">
+                    by Inventra Tech
                   </span>
                 </div>
-                <nav className="px-4 pb-8 space-y-6">
+                <nav className="px-4 pb-6 space-y-6">
                   {visibleGroups.map((group) => (
                     <div key={group.id} className="space-y-2">
                       <p className="px-3 text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 dark:text-amber-400/80">
@@ -434,6 +456,10 @@ export default function LayoutClient({
                       </div>
                     </div>
                   ))}
+
+                  <div className="pt-2">
+                    <InventraSidebarBadge />
+                  </div>
                 </nav>
               </SheetContent>
             </Sheet>

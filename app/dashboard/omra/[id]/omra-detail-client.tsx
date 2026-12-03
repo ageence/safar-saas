@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { InventraPrintFooter } from "@/components/inventra-brand";
 import {
   Moon,
   Users,

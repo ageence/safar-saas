@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MapPin, Phone, Globe, ChevronRight, CheckCircle2, User, FileText, Send, Building2 } from "lucide-react";
 import { submitVisaApplication } from "./actions";
 import { formatAgencyAddress } from "@/lib/agency-address";
+import { InventraFooter } from "@/components/inventra-brand";
 
 // Dictionnaire Multilingue
 const dict = {

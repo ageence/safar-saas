@@ -3,7 +3,7 @@ import { useState } from "react";
 import { MapPin, Calendar, Users, CheckCircle2, Send, ChevronRight, Palmtree, Compass, CreditCard } from "lucide-react";
 import { submitBooking } from "./actions";
 import { formatAgencyAddress } from "@/lib/agency-address";
-
+import { InventraFooter } from "@/components/inventra-brand";
 const dict = {
   fr: {
     about: "L'Expérience", desc: "Plongez dans un séjour d'exception pensé pour votre confort absolu. Des paysages à couper le souffle et un service de qualité vous attendent. Réservez dès maintenant, les places s'envolent.",
