@@ -2,6 +2,7 @@
 import { useState, useRef } from "react";
 import { CheckCircle2, Send, UploadCloud, ArrowRight, ArrowLeft, ShieldCheck, FileImage, Briefcase, Globe2 } from "lucide-react";
 import { submitVisaApplication } from "./actions";
+import { InventraFooter } from "@/components/inventra-brand";
 
 const dict = {
   fr: {
@@ -90,7 +91,7 @@ export default function VisaFormClient({ agency, visaOffer }: { agency: any, vis
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 pb-20" dir={isAr ? "rtl" : "ltr"}>
+    <div className="max-w-4xl mx-auto px-4 pb-10" dir={isAr ? "rtl" : "ltr"}>
       
       <div className="flex justify-between items-center mb-10 mt-6">
         <div className="bg-white px-6 py-3 rounded-full shadow-lg border border-slate-200 font-black text-indigo-900 text-xl flex items-center gap-3">
@@ -233,6 +234,8 @@ export default function VisaFormClient({ agency, visaOffer }: { agency: any, vis
           </form>
         )}
       </div>
+
+      <InventraFooter variant="light" />
     </div>
   );
 }

@@ -5,8 +5,9 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { PrintButton } from "@/app/dashboard/clients/[id]/recu/print-button";
+import { InventraPrintFooter } from "@/components/inventra-brand";
 
-export const metadata = { title: "Reçu Visa - SAFAR PRO" };
+export const metadata = { title: "Reçu Visa - Safar by Inventra Tech" };
 
 export default async function VisaReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -93,8 +94,10 @@ export default async function VisaReceiptPage({ params }: { params: Promise<{ id
 
           <div className="mt-20 flex justify-between items-end">
             <div className="text-center"><p className="font-bold text-slate-500 mb-16">Signature du Client</p><div className="w-40 border-b border-slate-300 mx-auto"></div></div>
-            <div className="text-center"><p className="font-bold text-slate-500 mb-16">Cachet et Signature de l'Agence</p><div className="w-48 border-b border-slate-300 mx-auto"></div></div>
+            <div className="text-center"><p className="font-bold text-slate-500 mb-16">Cachet et Signature de l&apos;Agence</p><div className="w-48 border-b border-slate-300 mx-auto"></div></div>
           </div>
+
+          <InventraPrintFooter />
         </div>
       </div>
     </>

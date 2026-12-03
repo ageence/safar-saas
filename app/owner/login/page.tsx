@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { KeyRound, Lock, User, Loader2, AlertCircle, ShieldCheck } from "lucide-react";
 import { ownerLoginAction } from "@/app/actions/owner-licenses";
+import { InventraFooter } from "@/components/inventra-brand";
 
 export default function OwnerLoginPage() {
   const router = useRouter();
@@ -35,8 +36,8 @@ export default function OwnerLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-[2.5rem] p-8 md:p-10 shadow-2xl space-y-6">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-between p-4 pt-10">
+      <div className="w-full max-w-md my-auto bg-slate-900 border border-slate-800 rounded-[2.5rem] p-8 md:p-10 shadow-2xl space-y-6">
         <div className="text-center space-y-2">
           <div className="w-16 h-16 rounded-2xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-center mx-auto">
             <ShieldCheck className="w-8 h-8 text-amber-400" />
@@ -47,7 +48,10 @@ export default function OwnerLoginPage() {
           <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight">
             SAFAR<span className="text-amber-400 font-light">.PRO</span> LICENSES
           </h1>
-          <p className="text-slate-400 text-xs font-medium">
+          <p className="text-[11px] font-black uppercase tracking-[0.22em] text-amber-400/80">
+            by Inventra Tech
+          </p>
+          <p className="text-slate-400 text-xs font-medium pt-1">
             Gestion commerciale des agences clientes, clés de licence et abonnements.
           </p>
         </div>
@@ -112,6 +116,10 @@ export default function OwnerLoginPage() {
             )}
           </button>
         </form>
+      </div>
+
+      <div className="w-full mt-6">
+        <InventraFooter variant="compact" />
       </div>
     </div>
   );
