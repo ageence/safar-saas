@@ -23,7 +23,7 @@ import {
 import { INVENTRA_BRAND } from "@/lib/brand";
 
 type DocKind = "VOUCHER" | "ATTESTATION" | "CONTRAT";
-type PdfLang = "fr" | "en";
+type PdfLang = "fr" | "en" | "ar";
 
 type Companion = {
   id: string;
@@ -83,11 +83,20 @@ type ProgramOption = {
   endDate: string;
 };
 
-const DEFAULT_INCLUDED =
-  "• Billet d'avion Aller / Retour\n• Hébergement hôtelier selon la formule choisie\n• Transferts aéroport ↔ hôtel\n• Assistance de l'agence durant tout le séjour";
+const DEFAULT_INCLUDED_BY_LANG: Record<PdfLang, string> = {
+  fr: "• Billet d'avion Aller / Retour\n• Hébergement hôtelier selon la formule choisie\n• Transferts aéroport ↔ hôtel\n• Assistance de l'agence durant tout le séjour",
+  en: "• Round-trip flight ticket\n• Hotel accommodation according to the selected plan\n• Airport ↔ hotel transfers\n• Agency assistance throughout the stay",
+  ar: "• تذكرة طيران ذهاب وإياب\n• الإقامة الفندقية حسب الصيغة المختارة\n• التنقلات من وإلى المطار والفندق\n• مرافقة ومساعدة الوكالة طيلة فترة الإقامة",
+};
 
-const DEFAULT_TERMS =
-  "1. La réservation est définitivement confirmée après versement de l'acompte convenu.\n2. Le solde doit être réglé au plus tard 10 jours avant la date de départ.\n3. Le passeport du voyageur doit être valide au minimum 6 mois après la date de retour.\n4. En cas d'annulation par le client, les frais déjà engagés (billets, visas, hôtels non remboursables) restent à la charge du client.\n5. L'agence s'engage à fournir l'ensemble des prestations décrites ci-dessus.";
+const DEFAULT_TERMS_BY_LANG: Record<PdfLang, string> = {
+  fr: "1. La réservation est définitivement confirmée après versement de l'acompte convenu.\n2. Le solde doit être réglé au plus tard 10 jours avant la date de départ.\n3. Le passeport du voyageur doit être valide au minimum 6 mois après la date de retour.\n4. En cas d'annulation par le client, les frais déjà engagés (billets, visas, hôtels non remboursables) restent à la charge du client.\n5. L'agence s'engage à fournir l'ensemble des prestations décrites ci-dessus.",
+  en: "1. The booking is definitively confirmed upon receipt of the agreed deposit.\n2. The remaining balance must be paid no later than 10 days before departure.\n3. The traveler's passport must be valid for at least 6 months after the return date.\n4. In case of cancellation by the client, non-refundable costs already incurred (tickets, visas, hotels) remain the client's responsibility.\n5. The agency commits to delivering all services described above.",
+  ar: "1. يُعتبر الحجز مؤكداً بصفة نهائية بعد دفع التسبيق المتفق عليه.\n2. يجب تسديد المبلغ المتبقي في أجل أقصاه 10 أيام قبل تاريخ السفر.\n3. يجب أن يكون جواز سفر المسافر ساري المفعول لمدة لا تقل عن 6 أشهر بعد تاريخ العودة.\n4. في حالة الإلغاء من طرف الزبون، تبقى المصاريف المدفوعة غير القابلة للاسترجاع (التذاكر، التأشيرات، الفنادق) على عاتق الزبون.\n5. تلتزم الوكالة بتقديم جميع الخدمات المذكورة أعلاه.",
+};
+
+const ALL_DEFAULT_INCLUDED = Object.values(DEFAULT_INCLUDED_BY_LANG);
+const ALL_DEFAULT_TERMS = Object.values(DEFAULT_TERMS_BY_LANG);
 
 function escapeHtml(value: unknown): string {
   return String(value ?? "")
@@ -98,8 +107,9 @@ function escapeHtml(value: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
-function fmtDA(amount: number): string {
-  return `${new Intl.NumberFormat("fr-DZ").format(Math.round(amount || 0))} DA`;
+function fmtDA(amount: number, lang: PdfLang = "fr"): string {
+  const num = new Intl.NumberFormat("fr-DZ").format(Math.round(amount || 0));
+  return lang === "ar" ? `${num} د.ج` : `${num} DA`;
 }
 
 function fmtDate(iso?: string): string {
@@ -134,6 +144,18 @@ function toWhatsAppPhone(phone?: string | null): string | null {
     digits = `213${digits.slice(1)}`;
   }
   return digits;
+}
+
+function translateBoardBasis(board: string, lang: PdfLang): string {
+  if (lang === "fr") return board;
+  const map: Record<string, { en: string; ar: string }> = {
+    "Logement Seul (RO)": { en: "Room Only (RO)", ar: "إقامة فقط (RO)" },
+    "Petit-Déjeuner (BB)": { en: "Bed & Breakfast (BB)", ar: "إقامة مع فطور الصباح (BB)" },
+    "Demi-Pension (HB)": { en: "Half Board (HB)", ar: "نصف إقامة (HB)" },
+    "Pension Complète (FB)": { en: "Full Board (FB)", ar: "إقامة كاملة (FB)" },
+    "All Inclusive (AI)": { en: "All Inclusive (AI)", ar: "شامل كلياً (AI)" },
+  };
+  return map[board]?.[lang] || board;
 }
 
 function printHtmlDocumentWithImages(html: string) {
@@ -233,8 +255,8 @@ export function DocumentsGeneratorClient({
   // Financier & clauses (Contrat)
   const [totalAmount, setTotalAmount] = useState(0);
   const [paidAmount, setPaidAmount] = useState(0);
-  const [includedServices, setIncludedServices] = useState(DEFAULT_INCLUDED);
-  const [contractTerms, setContractTerms] = useState(DEFAULT_TERMS);
+  const [includedServices, setIncludedServices] = useState(DEFAULT_INCLUDED_BY_LANG.fr);
+  const [contractTerms, setContractTerms] = useState(DEFAULT_TERMS_BY_LANG.fr);
   const [specialNotes, setSpecialNotes] = useState("");
 
   // Historique sauvegardé
@@ -267,6 +289,17 @@ export function DocumentsGeneratorClient({
     setReference(generateReference(nextKind));
   };
 
+  const handleSwitchPdfLang = (nextLang: PdfLang) => {
+    setPdfLang(nextLang);
+    // Met à jour automatiquement les textes par défaut du contrat s'ils n'ont pas été personnalisés
+    if (ALL_DEFAULT_INCLUDED.includes(includedServices)) {
+      setIncludedServices(DEFAULT_INCLUDED_BY_LANG[nextLang]);
+    }
+    if (ALL_DEFAULT_TERMS.includes(contractTerms)) {
+      setContractTerms(DEFAULT_TERMS_BY_LANG[nextLang]);
+    }
+  };
+
   const handleSelectClient = (id: string) => {
     setSelectedClientId(id);
     const c = clients.find((item) => item.id === id);
@@ -294,7 +327,11 @@ export function DocumentsGeneratorClient({
   const addCompanion = () => {
     setCompanions((prev) => [
       ...prev,
-      { id: `cp-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, fullName: "", passport: "" },
+      {
+        id: `cp-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        fullName: "",
+        passport: "",
+      },
     ]);
   };
 
@@ -331,7 +368,7 @@ export function DocumentsGeneratorClient({
       hotelName ? `HOTEL: ${hotelName}` : "",
       checkIn ? `DATES: ${fmtDate(checkIn)} -> ${fmtDate(checkOut)}` : "",
       docKind === "CONTRAT" && totalAmount > 0
-        ? `TOTAL: ${fmtDA(totalAmount)} | PAYE: ${fmtDA(paidAmount)}`
+        ? `TOTAL: ${fmtDA(totalAmount, "fr")} | PAYE: ${fmtDA(paidAmount, "fr")}`
         : "",
       `EMIS LE: ${new Date().toLocaleDateString("fr-FR")}`,
       `SYSTEME: ${INVENTRA_BRAND.fullName}`,
@@ -394,7 +431,7 @@ export function DocumentsGeneratorClient({
 
   const handleLoadDoc = (doc: SavedDocRecord) => {
     setDocKind(doc.docKind);
-    setPdfLang(doc.pdfLang);
+    setPdfLang(doc.pdfLang || "fr");
     setReference(doc.reference);
     setClientName(doc.clientName);
     setClientPhone(doc.clientPhone);
@@ -415,8 +452,12 @@ export function DocumentsGeneratorClient({
     setFlightInfo(doc.flightInfo);
     setTotalAmount(doc.totalAmount || 0);
     setPaidAmount(doc.paidAmount || 0);
-    setIncludedServices(doc.includedServices || DEFAULT_INCLUDED);
-    setContractTerms(doc.contractTerms || DEFAULT_TERMS);
+    setIncludedServices(
+      doc.includedServices || DEFAULT_INCLUDED_BY_LANG[doc.pdfLang || "fr"]
+    );
+    setContractTerms(
+      doc.contractTerms || DEFAULT_TERMS_BY_LANG[doc.pdfLang || "fr"]
+    );
     setSpecialNotes(doc.specialNotes || "");
   };
 
@@ -424,10 +465,59 @@ export function DocumentsGeneratorClient({
     persistDocs(savedDocs.filter((d) => d.id !== id));
   };
 
-  // Envoi récapitulatif WhatsApp au client
+  // Envoi récapitulatif WhatsApp au client (adapté à FR / EN / AR)
   const whatsappUrl = useMemo(() => {
     const waPhone = toWhatsAppPhone(clientPhone);
     if (!waPhone) return null;
+
+    if (pdfLang === "ar") {
+      const titleDocAr =
+        docKind === "VOUCHER"
+          ? "وصل الحجز الفندقي (Voucher)"
+          : docKind === "ATTESTATION"
+          ? "شهادة تأكيد الحجز"
+          : "عقد السفر والخدمات";
+
+      const linesAr = [
+        `السلام عليكم ${clientName || ""}،`,
+        `${titleDocAr} الخاص بكم جاهز لدى وكالة *${agency.name}*.`,
+        `• المرجع : *${reference}*`,
+        destination ? `• الوجهة : ${destination}` : "",
+        hotelName ? `• الفندق : ${hotelName}` : "",
+        checkIn ? `• التواريخ : من ${fmtDate(checkIn)} إلى ${fmtDate(checkOut)}` : "",
+        docKind === "CONTRAT" && totalAmount > 0
+          ? `• المبلغ الإجمالي : ${fmtDA(totalAmount, "ar")} (المدفوع : ${fmtDA(paidAmount, "ar")} / المتبقي : ${fmtDA(remainingAmount, "ar")})`
+          : "",
+        `شكراً لثقتكم بنا!`,
+      ].filter(Boolean);
+
+      return `https://wa.me/${waPhone}?text=${encodeURIComponent(linesAr.join("\n"))}`;
+    }
+
+    if (pdfLang === "en") {
+      const titleDocEn =
+        docKind === "VOUCHER"
+          ? "Your Hotel Voucher"
+          : docKind === "ATTESTATION"
+          ? "Your Booking Confirmation Certificate"
+          : "Your Travel Service Contract";
+
+      const linesEn = [
+        `Hello ${clientName || ""},`,
+        `${titleDocEn} is ready at *${agency.name}*.`,
+        `• Reference: *${reference}*`,
+        destination ? `• Destination: ${destination}` : "",
+        hotelName ? `• Hotel: ${hotelName}` : "",
+        checkIn ? `• Dates: ${fmtDate(checkIn)} to ${fmtDate(checkOut)}` : "",
+        docKind === "CONTRAT" && totalAmount > 0
+          ? `• Total: ${fmtDA(totalAmount, "en")} (Paid: ${fmtDA(paidAmount, "en")} / Balance: ${fmtDA(remainingAmount, "en")})`
+          : "",
+        `Thank you for your trust!`,
+      ].filter(Boolean);
+
+      return `https://wa.me/${waPhone}?text=${encodeURIComponent(linesEn.join("\n"))}`;
+    }
+
     const titleDoc =
       docKind === "VOUCHER"
         ? "Votre Bon d'Échange Hôtel (Voucher)"
@@ -443,13 +533,14 @@ export function DocumentsGeneratorClient({
       hotelName ? `• Hôtel : ${hotelName}` : "",
       checkIn ? `• Dates : du ${fmtDate(checkIn)} au ${fmtDate(checkOut)}` : "",
       docKind === "CONTRAT" && totalAmount > 0
-        ? `• Montant total : ${fmtDA(totalAmount)} (Versé : ${fmtDA(paidAmount)} / Reste : ${fmtDA(remainingAmount)})`
+        ? `• Montant total : ${fmtDA(totalAmount, "fr")} (Versé : ${fmtDA(paidAmount, "fr")} / Reste : ${fmtDA(remainingAmount, "fr")})`
         : "",
       `Merci pour votre confiance !`,
     ].filter(Boolean);
 
     return `https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
   }, [
+    pdfLang,
     clientPhone,
     clientName,
     docKind,
@@ -464,15 +555,33 @@ export function DocumentsGeneratorClient({
     remainingAmount,
   ]);
 
-  // GÉNÉRATION PDF A4 ISOLÉE AVEC QR CODE DE VÉRIFICATION
+  // GÉNÉRATION PDF A4 ISOLÉE AVEC QR CODE (FR / EN / AR RTL)
   const handlePrintPdf = () => {
+    const isAr = pdfLang === "ar";
     const isEn = pdfLang === "en";
-    const todayStr = new Date().toLocaleDateString(isEn ? "en-GB" : "fr-FR");
+    const L = (fr: string, en: string, ar: string) =>
+      isAr ? ar : isEn ? en : fr;
+
+    const todayStr = new Date().toLocaleDateString(
+      isEn ? "en-GB" : "fr-FR"
+    );
 
     const titleMap: Record<DocKind, string> = {
-      VOUCHER: isEn ? "HOTEL VOUCHER / EXCHANGE ORDER" : "BON D'ÉCHANGE HÔTEL (VOUCHER)",
-      ATTESTATION: isEn ? "BOOKING CONFIRMATION CERTIFICATE" : "ATTESTATION DE RÉSERVATION",
-      CONTRAT: isEn ? "TRAVEL SERVICE CONTRACT" : "CONTRAT DE VOYAGE & PRESTATIONS",
+      VOUCHER: L(
+        "BON D'ÉCHANGE HÔTEL (VOUCHER)",
+        "HOTEL VOUCHER / EXCHANGE ORDER",
+        "وصل حجز فندقي (VOUCHER)"
+      ),
+      ATTESTATION: L(
+        "ATTESTATION DE RÉSERVATION",
+        "BOOKING CONFIRMATION CERTIFICATE",
+        "شهادة تأكيد الحجز"
+      ),
+      CONTRAT: L(
+        "CONTRAT DE VOYAGE & PRESTATIONS",
+        "TRAVEL SERVICE CONTRACT",
+        "عقد سفر وخدمات سياحية"
+      ),
     };
 
     const accentColor =
@@ -482,18 +591,20 @@ export function DocumentsGeneratorClient({
         ? "#059669"
         : "#b45309";
 
+    const translatedBoard = translateBoardBasis(boardBasis, pdfLang);
+
     const travelersList = [
       {
         name: clientName || "—",
         passport: clientPassport || "—",
-        role: isEn ? "Lead Traveler" : "Voyageur Principal",
+        role: L("Voyageur Principal", "Lead Traveler", "المسافر الرئيسي"),
       },
       ...companions
         .filter((c) => c.fullName.trim())
         .map((c) => ({
           name: c.fullName,
           passport: c.passport || "—",
-          role: isEn ? "Accompanying Guest" : "Accompagnant",
+          role: L("Accompagnant", "Accompanying Guest", "مرافق"),
         })),
     ];
 
@@ -502,8 +613,8 @@ export function DocumentsGeneratorClient({
         (tr, idx) => `
         <tr class="${idx % 2 === 1 ? "alt" : ""}">
           <td class="center bold" style="width:28px;">${idx + 1}</td>
-          <td class="bold upper">${escapeHtml(tr.name)}</td>
-          <td class="mono upper">${escapeHtml(tr.passport)}</td>
+          <td class="bold ${isAr ? "" : "upper"}">${escapeHtml(tr.name)}</td>
+          <td class="mono upper" dir="ltr">${escapeHtml(tr.passport)}</td>
           <td>${escapeHtml(tr.role)}</td>
         </tr>
       `
@@ -515,39 +626,51 @@ export function DocumentsGeneratorClient({
     if (docKind === "VOUCHER") {
       specificBodyHtml = `
         <div class="section-box">
-          <div class="section-title">${isEn ? "ACCOMMODATION & STAY DETAILS" : "DÉTAILS DE L'HÉBERGEMENT"}</div>
+          <div class="section-title">${L(
+            "DÉTAILS DE L'HÉBERGEMENT",
+            "ACCOMMODATION & STAY DETAILS",
+            "تفاصيل الإقامة الفندقية"
+          )}</div>
           <div class="info-grid">
-            <div><span class="lbl">${isEn ? "Hotel Name" : "Nom de l'Hôtel"} :</span><div class="val big">${escapeHtml(hotelName || "—")}</div></div>
-            <div><span class="lbl">${isEn ? "Confirmation / PNR" : "N° de Confirmation / PNR"} :</span><div class="val mono big">${escapeHtml(confirmationNo || reference)}</div></div>
-            <div><span class="lbl">${isEn ? "Destination / City" : "Ville / Destination"} :</span><div class="val">${escapeHtml(destination || "—")}</div></div>
-            <div><span class="lbl">${isEn ? "Hotel Address" : "Adresse de l'Hôtel"} :</span><div class="val">${escapeHtml(hotelAddress || "—")}</div></div>
+            <div><span class="lbl">${L("Nom de l'Hôtel", "Hotel Name", "اسم الفندق")} :</span><div class="val big">${escapeHtml(hotelName || "—")}</div></div>
+            <div><span class="lbl">${L("N° de Confirmation / PNR", "Confirmation / PNR", "رقم التأكيد / الحجز")} :</span><div class="val mono big" dir="ltr">${escapeHtml(confirmationNo || reference)}</div></div>
+            <div><span class="lbl">${L("Ville / Destination", "Destination / City", "المدينة / الوجهة")} :</span><div class="val">${escapeHtml(destination || "—")}</div></div>
+            <div><span class="lbl">${L("Adresse de l'Hôtel", "Hotel Address", "عنوان الفندق")} :</span><div class="val">${escapeHtml(hotelAddress || "—")}</div></div>
           </div>
           <div class="dates-bar">
-            <div><span class="lbl">CHECK-IN</span><div class="val big">${escapeHtml(fmtDate(checkIn))}</div></div>
-            <div><span class="lbl">CHECK-OUT</span><div class="val big">${escapeHtml(fmtDate(checkOut))}</div></div>
-            <div><span class="lbl">${isEn ? "NIGHTS" : "NUITÉES"}</span><div class="val big">${nights > 0 ? `${nights}` : "—"}</div></div>
-            <div><span class="lbl">${isEn ? "ROOMS / PAX" : "CHAMBRES / PAX"}</span><div class="val big">${roomCount} / ${totalTravelers}</div></div>
+            <div><span class="lbl">${L("CHECK-IN", "CHECK-IN", "تاريخ الدخول")}</span><div class="val big" dir="ltr">${escapeHtml(fmtDate(checkIn))}</div></div>
+            <div><span class="lbl">${L("CHECK-OUT", "CHECK-OUT", "تاريخ المغادرة")}</span><div class="val big" dir="ltr">${escapeHtml(fmtDate(checkOut))}</div></div>
+            <div><span class="lbl">${L("NUITÉES", "NIGHTS", "عدد الليالي")}</span><div class="val big">${nights > 0 ? `${nights}` : "—"}</div></div>
+            <div><span class="lbl">${L("CHAMBRES / PAX", "ROOMS / PAX", "الغرف / الأشخاص")}</span><div class="val big" dir="ltr">${roomCount} / ${totalTravelers}</div></div>
           </div>
           <div class="info-grid" style="margin-top:10px;">
-            <div><span class="lbl">${isEn ? "Room Type" : "Type de Chambre"} :</span><div class="val">${escapeHtml(roomType || "—")}</div></div>
-            <div><span class="lbl">${isEn ? "Board / Meal Plan" : "Formule / Pension"} :</span><div class="val">${escapeHtml(boardBasis || "—")}</div></div>
+            <div><span class="lbl">${L("Type de Chambre", "Room Type", "نوع الغرفة")} :</span><div class="val">${escapeHtml(roomType || "—")}</div></div>
+            <div><span class="lbl">${L("Formule / Pension", "Board / Meal Plan", "نظام الإقامة / الإطعام")} :</span><div class="val">${escapeHtml(translatedBoard || "—")}</div></div>
           </div>
           ${
             flightInfo
-              ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1;"><span class="lbl">${isEn ? "Flight / Transfer Info" : "Infos Vol / Transfert"} :</span> <strong style="margin-left:4px;">${escapeHtml(flightInfo)}</strong></div>`
+              ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1;"><span class="lbl">${L(
+                  "Infos Vol / Transfert",
+                  "Flight / Transfer Info",
+                  "معلومات الرحلة / النقل"
+                )} :</span> <strong>${escapeHtml(flightInfo)}</strong></div>`
               : ""
           }
         </div>
 
         <div class="section-box">
-          <div class="section-title">${isEn ? "GUEST LIST" : "LISTE DES OCCUPANTS / VOYAGEURS"}</div>
+          <div class="section-title">${L(
+            "LISTE DES OCCUPANTS / VOYAGEURS",
+            "GUEST LIST",
+            "قائمة النزلاء / المسافرين"
+          )}</div>
           <table>
             <thead>
               <tr>
-                <th class="center">N°</th>
-                <th>${isEn ? "Full Name" : "Nom & Prénom"}</th>
-                <th>${isEn ? "Passport No." : "N° Passeport"}</th>
-                <th>${isEn ? "Status" : "Statut"}</th>
+                <th class="center">${L("N°", "No.", "رقم")}</th>
+                <th>${L("Nom & Prénom", "Full Name", "الاسم واللقب")}</th>
+                <th>${L("N° Passeport", "Passport No.", "رقم جواز السفر")}</th>
+                <th>${L("Statut", "Status", "الصفة")}</th>
               </tr>
             </thead>
             <tbody>${travelersRowsHtml}</tbody>
@@ -556,136 +679,195 @@ export function DocumentsGeneratorClient({
 
         ${
           specialNotes
-            ? `<div class="note-box"><strong>${isEn ? "Special Remarks" : "Remarques Spéciales"} :</strong><br/>${escapeHtml(specialNotes).replace(/\n/g, "<br/>")}</div>`
+            ? `<div class="note-box"><strong>${L(
+                "Remarques Spéciales",
+                "Special Remarks",
+                "ملاحظات خاصة"
+              )} :</strong><br/>${escapeHtml(specialNotes).replace(/\n/g, "<br/>")}</div>`
             : ""
         }
 
         <div class="notice">
-          ${
-            isEn
-              ? "Please present this voucher upon check-in at the hotel reception. Accommodation services listed above are pre-booked through the issuing travel agency."
-              : "Veuillez présenter ce bon d'échange à la réception de l'hôtel lors de votre arrivée (check-in). Les prestations mentionnées ci-dessus sont réservées par l'agence émettrice."
-          }
+          ${L(
+            "Veuillez présenter ce bon d'échange à la réception de l'hôtel lors de votre arrivée (check-in). Les prestations mentionnées ci-dessus sont réservées par l'agence émettrice.",
+            "Please present this voucher upon check-in at the hotel reception. Accommodation services listed above are pre-booked through the issuing travel agency.",
+            "يرجى تقديم هذا الوصل لمكتب الاستقبال في الفندق عند الوصول (تسجيل الدخول). جميع الخدمات المذكورة أعلاه محجوزة ومؤكدة عن طريق الوكالة المصدرة."
+          )}
         </div>
       `;
     } else if (docKind === "ATTESTATION") {
       specificBodyHtml = `
         <div class="cert-intro">
-          ${
-            isEn
-              ? `We, <strong>${escapeHtml(agency.name)}</strong>, licensed travel agency, hereby certify that the traveler(s) listed below hold a confirmed travel & accommodation reservation with our agency for the itinerary detailed below.`
-              : `Nous soussignés, l'agence de tourisme et de voyages <strong>${escapeHtml(agency.name)}</strong>, attestons par la présente que le(s) voyageur(s) ci-dessous bénéficie(nt) d'une réservation confirmée au sein de notre agence selon les informations détaillées ci-après :`
-          }
+          ${L(
+            `Nous soussignés, l'agence de tourisme et de voyages <strong>${escapeHtml(agency.name)}</strong>, attestons par la présente que le(s) voyageur(s) ci-dessous bénéficie(nt) d'une réservation confirmée au sein de notre agence selon les informations détaillées ci-après :`,
+            `We, <strong>${escapeHtml(agency.name)}</strong>, licensed travel agency, hereby certify that the traveler(s) listed below hold a confirmed travel & accommodation reservation with our agency for the itinerary detailed below.`,
+            `نحن وكالة السياحة والأسفار <strong>${escapeHtml(agency.name)}</strong>، نشهد بموجب هذه الوثيقة أن المسافر(ين) المذكور(ين) أدناه يستفيد(ون) من حجز مؤكد لدى وكالتنا وفق التفاصيل المبينة أدناه :`
+          )}
         </div>
 
         <div class="section-box">
-          <div class="section-title">${isEn ? "TRAVELER INFORMATION" : "IDENTITÉ DU BÉNÉFICIAIRE"}</div>
+          <div class="section-title">${L(
+            "IDENTITÉ DU BÉNÉFICIAIRE",
+            "TRAVELER INFORMATION",
+            "معلومات المستفيد"
+          )}</div>
           <div class="info-grid">
-            <div><span class="lbl">${isEn ? "Full Name" : "Nom & Prénom"} :</span><div class="val big upper">${escapeHtml(clientName || "—")}</div></div>
-            <div><span class="lbl">${isEn ? "Passport Number" : "N° de Passeport"} :</span><div class="val mono big upper">${escapeHtml(clientPassport || "—")}</div></div>
-            <div><span class="lbl">${isEn ? "Nationality" : "Nationalité"} :</span><div class="val">${escapeHtml(clientNationality || "—")}</div></div>
-            <div><span class="lbl">${isEn ? "Date of Birth" : "Date de Naissance"} :</span><div class="val">${escapeHtml(fmtDate(clientBirthDate))}</div></div>
+            <div><span class="lbl">${L("Nom & Prénom", "Full Name", "الاسم واللقب")} :</span><div class="val big ${isAr ? "" : "upper"}">${escapeHtml(clientName || "—")}</div></div>
+            <div><span class="lbl">${L("N° de Passeport", "Passport Number", "رقم جواز السفر")} :</span><div class="val mono big upper" dir="ltr">${escapeHtml(clientPassport || "—")}</div></div>
+            <div><span class="lbl">${L("Nationalité", "Nationality", "الجنسية")} :</span><div class="val">${escapeHtml(clientNationality || "—")}</div></div>
+            <div><span class="lbl">${L("Date de Naissance", "Date of Birth", "تاريخ الميلاد")} :</span><div class="val" dir="ltr">${escapeHtml(fmtDate(clientBirthDate))}</div></div>
           </div>
           ${
             companions.filter((c) => c.fullName.trim()).length > 0
-              ? `<div style="margin-top:10px;"><div class="lbl" style="margin-bottom:4px;">${isEn ? "Accompanying Travelers" : "Voyageurs accompagnants"} :</div><table><thead><tr><th class="center">N°</th><th>${isEn ? "Full Name" : "Nom & Prénom"}</th><th>${isEn ? "Passport" : "Passeport"}</th><th>${isEn ? "Role" : "Statut"}</th></tr></thead><tbody>${travelersRowsHtml}</tbody></table></div>`
+              ? `<div style="margin-top:10px;"><div class="lbl" style="margin-bottom:4px;">${L(
+                  "Voyageurs accompagnants",
+                  "Accompanying Travelers",
+                  "المسافرون المرافقون"
+                )} :</div><table><thead><tr><th class="center">${L("N°", "No.", "رقم")}</th><th>${L(
+                  "Nom & Prénom",
+                  "Full Name",
+                  "الاسم واللقب"
+                )}</th><th>${L("Passeport", "Passport", "جواز السفر")}</th><th>${L(
+                  "Statut",
+                  "Role",
+                  "الصفة"
+                )}</th></tr></thead><tbody>${travelersRowsHtml}</tbody></table></div>`
               : ""
           }
         </div>
 
         <div class="section-box">
-          <div class="section-title">${isEn ? "RESERVATION SUMMARY" : "DÉTAILS DE LA RÉSERVATION"}</div>
+          <div class="section-title">${L(
+            "DÉTAILS DE LA RÉSERVATION",
+            "RESERVATION SUMMARY",
+            "تفاصيل الحجز"
+          )}</div>
           <div class="info-grid">
-            <div><span class="lbl">${isEn ? "Program / Purpose" : "Programme / Objet"} :</span><div class="val">${escapeHtml(programTitle || (isEn ? "Tourist Stay" : "Séjour Touristique"))}</div></div>
-            <div><span class="lbl">${isEn ? "Destination" : "Destination"} :</span><div class="val">${escapeHtml(destination || "—")}</div></div>
-            <div><span class="lbl">${isEn ? "Departure / Check-in" : "Date d'Arrivée / Départ"} :</span><div class="val">${escapeHtml(fmtDate(checkIn))}</div></div>
-            <div><span class="lbl">${isEn ? "Return / Check-out" : "Date de Retour"} :</span><div class="val">${escapeHtml(fmtDate(checkOut))}${nights > 0 ? ` (${nights} ${isEn ? "nights" : "nuits"})` : ""}</div></div>
-            <div><span class="lbl">${isEn ? "Confirmed Hotel" : "Hôtel / Hébergement"} :</span><div class="val">${escapeHtml(hotelName || "—")}${hotelAddress ? ` — ${escapeHtml(hotelAddress)}` : ""}</div></div>
-            <div><span class="lbl">${isEn ? "Flight / Booking Ref" : "Vol / Référence"} :</span><div class="val mono">${escapeHtml(flightInfo || confirmationNo || reference)}</div></div>
+            <div><span class="lbl">${L("Programme / Objet", "Program / Purpose", "البرنامج / الغرض")} :</span><div class="val">${escapeHtml(programTitle || L("Séjour Touristique", "Tourist Stay", "إقامة سياحية"))}</div></div>
+            <div><span class="lbl">${L("Destination", "Destination", "الوجهة")} :</span><div class="val">${escapeHtml(destination || "—")}</div></div>
+            <div><span class="lbl">${L("Date d'Arrivée / Départ", "Departure / Check-in", "تاريخ الذهاب / الوصول")} :</span><div class="val" dir="ltr">${escapeHtml(fmtDate(checkIn))}</div></div>
+            <div><span class="lbl">${L("Date de Retour", "Return / Check-out", "تاريخ العودة")} :</span><div class="val" dir="ltr">${escapeHtml(fmtDate(checkOut))}${nights > 0 ? ` (${nights} ${L("nuits", "nights", "ليالي")})` : ""}</div></div>
+            <div><span class="lbl">${L("Hôtel / Hébergement", "Confirmed Hotel", "الفندق / الإقامة")} :</span><div class="val">${escapeHtml(hotelName || "—")}${hotelAddress ? ` — ${escapeHtml(hotelAddress)}` : ""}</div></div>
+            <div><span class="lbl">${L("Vol / Référence", "Flight / Booking Ref", "الرحلة / رقم المرجع")} :</span><div class="val mono" dir="ltr">${escapeHtml(flightInfo || confirmationNo || reference)}</div></div>
           </div>
         </div>
 
         ${
           specialNotes
-            ? `<div class="note-box"><strong>${isEn ? "Additional Notes" : "Observations"} :</strong><br/>${escapeHtml(specialNotes).replace(/\n/g, "<br/>")}</div>`
+            ? `<div class="note-box"><strong>${L(
+                "Observations",
+                "Additional Notes",
+                "ملاحظات إضافية"
+              )} :</strong><br/>${escapeHtml(specialNotes).replace(/\n/g, "<br/>")}</div>`
             : ""
         }
 
         <div class="notice">
-          ${
-            isEn
-              ? "This certificate is issued at the request of the concerned party to serve and be valid where required (visa application, embassy, or employer)."
-              : "La présente attestation est délivrée à la demande de l'intéressé(e) pour servir et valoir ce que de droit (dossier consulaire, demande de visa ou justificatif administratif)."
-          }
+          ${L(
+            "La présente attestation est délivrée à la demande de l'intéressé(e) pour servir et valoir ce que de droit (dossier consulaire, demande de visa ou justificatif administratif).",
+            "This certificate is issued at the request of the concerned party to serve and be valid where required (visa application, embassy, or employer).",
+            "سُلمت هذه الشهادة بناءً على طلب المعني(ة) بالأمر للإدلاء بها لدى الجهات المختصة (ملف التأشيرة، القنصلية أو الإدارة)."
+          )}
         </div>
       `;
     } else {
       specificBodyHtml = `
         <div class="section-box">
-          <div class="section-title">${isEn ? "CONTRACTING PARTIES & TRAVELERS" : "IDENTIFICATION DU CLIENT & VOYAGEURS"}</div>
+          <div class="section-title">${L(
+            "IDENTIFICATION DU CLIENT & VOYAGEURS",
+            "CONTRACTING PARTIES & TRAVELERS",
+            "بيانات الزبون والمسافرين"
+          )}</div>
           <div class="info-grid">
-            <div><span class="lbl">${isEn ? "Client Full Name" : "Client Contractant"} :</span><div class="val big upper">${escapeHtml(clientName || "—")}</div></div>
-            <div><span class="lbl">${isEn ? "Phone" : "Téléphone"} :</span><div class="val">${escapeHtml(clientPhone || "—")}</div></div>
-            <div><span class="lbl">${isEn ? "Passport No." : "N° Passeport"} :</span><div class="val mono upper">${escapeHtml(clientPassport || "—")}</div></div>
-            <div><span class="lbl">${isEn ? "Travelers Count" : "Nombre de Voyageurs"} :</span><div class="val">${totalTravelers} PAX</div></div>
+            <div><span class="lbl">${L("Client Contractant", "Client Full Name", "الزبون المتعاقد")} :</span><div class="val big ${isAr ? "" : "upper"}">${escapeHtml(clientName || "—")}</div></div>
+            <div><span class="lbl">${L("Téléphone", "Phone", "رقم الهاتف")} :</span><div class="val" dir="ltr">${escapeHtml(clientPhone || "—")}</div></div>
+            <div><span class="lbl">${L("N° Passeport", "Passport No.", "رقم جواز السفر")} :</span><div class="val mono upper" dir="ltr">${escapeHtml(clientPassport || "—")}</div></div>
+            <div><span class="lbl">${L("Nombre de Voyageurs", "Travelers Count", "عدد المسافرين")} :</span><div class="val">${totalTravelers} ${L("PAX", "PAX", "مسافر")}</div></div>
           </div>
           ${
             companions.filter((c) => c.fullName.trim()).length > 0
-              ? `<div style="margin-top:8px;"><table><thead><tr><th class="center">N°</th><th>${isEn ? "Full Name" : "Nom & Prénom"}</th><th>${isEn ? "Passport" : "Passeport"}</th><th>${isEn ? "Role" : "Statut"}</th></tr></thead><tbody>${travelersRowsHtml}</tbody></table></div>`
+              ? `<div style="margin-top:8px;"><table><thead><tr><th class="center">${L("N°", "No.", "رقم")}</th><th>${L(
+                  "Nom & Prénom",
+                  "Full Name",
+                  "الاسم واللقب"
+                )}</th><th>${L("Passeport", "Passport", "جواز السفر")}</th><th>${L(
+                  "Statut",
+                  "Role",
+                  "الصفة"
+                )}</th></tr></thead><tbody>${travelersRowsHtml}</tbody></table></div>`
               : ""
           }
         </div>
 
         <div class="section-box">
-          <div class="section-title">${isEn ? "TRIP & FINANCIAL TERMS" : "PROGRAMME & CONDITIONS FINANCIÈRES"}</div>
+          <div class="section-title">${L(
+            "PROGRAMME & CONDITIONS FINANCIÈRES",
+            "TRIP & FINANCIAL TERMS",
+            "البرنامج والشروط المالية"
+          )}</div>
           <div class="info-grid">
-            <div><span class="lbl">${isEn ? "Program" : "Programme / Séjour"} :</span><div class="val">${escapeHtml(programTitle || "—")}</div></div>
-            <div><span class="lbl">${isEn ? "Destination" : "Destination"} :</span><div class="val">${escapeHtml(destination || "—")}</div></div>
-            <div><span class="lbl">${isEn ? "Dates" : "Dates du Séjour"} :</span><div class="val">${escapeHtml(fmtDate(checkIn))} → ${escapeHtml(fmtDate(checkOut))}</div></div>
-            <div><span class="lbl">${isEn ? "Hotel / Room" : "Hôtel / Chambre"} :</span><div class="val">${escapeHtml(hotelName || "—")} (${escapeHtml(roomType || "—")} • ${escapeHtml(boardBasis || "—")})</div></div>
+            <div><span class="lbl">${L("Programme / Séjour", "Program", "البرنامج / الرحلة")} :</span><div class="val">${escapeHtml(programTitle || "—")}</div></div>
+            <div><span class="lbl">${L("Destination", "Destination", "الوجهة")} :</span><div class="val">${escapeHtml(destination || "—")}</div></div>
+            <div><span class="lbl">${L("Dates du Séjour", "Dates", "تواريخ الإقامة")} :</span><div class="val" dir="ltr">${escapeHtml(fmtDate(checkIn))} → ${escapeHtml(fmtDate(checkOut))}</div></div>
+            <div><span class="lbl">${L("Hôtel / Chambre", "Hotel / Room", "الفندق / الغرفة")} :</span><div class="val">${escapeHtml(hotelName || "—")} (${escapeHtml(roomType || "—")} • ${escapeHtml(translatedBoard || "—")})</div></div>
           </div>
 
           <div class="finance-strip">
-            <div><span class="lbl">${isEn ? "TOTAL PRICE" : "MONTANT TOTAL"}</span><div class="val big">${escapeHtml(fmtDA(totalAmount))}</div></div>
-            <div><span class="lbl">${isEn ? "DEPOSIT PAID" : "ACOMPTE VERSÉ"}</span><div class="val big" style="color:#047857;">${escapeHtml(fmtDA(paidAmount))}</div></div>
-            <div><span class="lbl">${isEn ? "BALANCE DUE" : "RESTE À PAYER"}</span><div class="val big" style="color:${remainingAmount > 0 ? "#be123c" : "#047857"};">${escapeHtml(fmtDA(remainingAmount))}</div></div>
+            <div><span class="lbl">${L("MONTANT TOTAL", "TOTAL PRICE", "المبلغ الإجمالي")}</span><div class="val big">${escapeHtml(fmtDA(totalAmount, pdfLang))}</div></div>
+            <div><span class="lbl">${L("ACOMPTE VERSÉ", "DEPOSIT PAID", "التسبيق المدفوع")}</span><div class="val big" style="color:#047857;">${escapeHtml(fmtDA(paidAmount, pdfLang))}</div></div>
+            <div><span class="lbl">${L("RESTE À PAYER", "BALANCE DUE", "المبلغ المتبقي")}</span><div class="val big" style="color:${remainingAmount > 0 ? "#be123c" : "#047857"};">${escapeHtml(fmtDA(remainingAmount, pdfLang))}</div></div>
           </div>
         </div>
 
         ${
           includedServices
-            ? `<div class="section-box"><div class="section-title">${isEn ? "INCLUDED SERVICES" : "PRESTATIONS INCLUSES"}</div><div style="white-space:pre-line; font-size:10.5px;">${escapeHtml(includedServices)}</div></div>`
+            ? `<div class="section-box"><div class="section-title">${L(
+                "PRESTATIONS INCLUSES",
+                "INCLUDED SERVICES",
+                "الخدمات المشمولة في العرض"
+              )}</div><div style="white-space:pre-line; font-size:10.5px;">${escapeHtml(includedServices)}</div></div>`
             : ""
         }
 
         ${
           contractTerms
-            ? `<div class="section-box"><div class="section-title">${isEn ? "GENERAL TERMS & CANCELLATION POLICY" : "CONDITIONS GÉNÉRALES & ANNULATION"}</div><div style="white-space:pre-line; font-size:9.8px; color:#334155;">${escapeHtml(contractTerms)}</div></div>`
+            ? `<div class="section-box"><div class="section-title">${L(
+                "CONDITIONS GÉNÉRALES & ANNULATION",
+                "GENERAL TERMS & CANCELLATION POLICY",
+                "الشروط العامة وسياسة الإلغاء"
+              )}</div><div style="white-space:pre-line; font-size:10px; color:#334155;">${escapeHtml(contractTerms)}</div></div>`
             : ""
         }
       `;
     }
 
     const html = `<!DOCTYPE html>
-<html lang="${pdfLang}">
+<html lang="${pdfLang}" dir="${isAr ? "rtl" : "ltr"}">
 <head>
   <meta charset="utf-8" />
   <title>${escapeHtml(reference)} — ${escapeHtml(agency.name)}</title>
   <style>
     @page { size: A4; margin: 11mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #0f172a; background: #fff; font-size: 11px; line-height: 1.45; }
+    body {
+      margin: 0;
+      font-family: ${isAr ? "'Tahoma', 'Segoe UI', Arial, sans-serif" : "Arial, Helvetica, sans-serif"};
+      color: #0f172a;
+      background: #fff;
+      font-size: ${isAr ? "11.5px" : "11px"};
+      line-height: ${isAr ? "1.6" : "1.45"};
+    }
     .top-banner { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 3px solid ${accentColor}; padding-bottom: 12px; margin-bottom: 14px; }
     .agency-name { margin: 0; font-size: 20px; font-weight: 900; text-transform: uppercase; color: #0f172a; }
     .muted { color: #64748b; margin: 2px 0 0 0; font-size: 10.5px; }
     .doc-title { margin: 0; font-size: 14px; font-weight: 900; text-transform: uppercase; color: ${accentColor}; }
     .ref-pill { display: inline-block; margin-top: 4px; padding: 3px 8px; border-radius: 5px; background: #f1f5f9; border: 1px solid #cbd5e1; font-family: "Courier New", monospace; font-weight: 800; font-size: 11px; }
-    .qr-wrap { display: flex; align-items: center; gap: 10px; text-align: right; }
+    .qr-wrap { display: flex; align-items: center; gap: 10px; text-align: ${isAr ? "left" : "right"}; }
     .qr-img { width: 78px; height: 78px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px; background: #fff; }
     .section-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; page-break-inside: avoid; break-inside: avoid; }
-    .section-title { font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: ${accentColor}; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-bottom: 8px; }
+    .section-title { font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: ${isAr ? "0" : "0.06em"}; color: ${accentColor}; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-bottom: 8px; }
     .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
-    .lbl { font-size: 9.2px; font-weight: 800; text-transform: uppercase; color: #64748b; display: block; }
+    .lbl { font-size: 9.5px; font-weight: 800; text-transform: uppercase; color: #64748b; display: block; }
     .val { font-weight: 700; color: #0f172a; margin-top: 2px; }
     .val.big { font-size: 13px; font-weight: 900; }
     .mono { font-family: "Courier New", monospace; }
@@ -695,16 +877,16 @@ export function DocumentsGeneratorClient({
     .dates-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; margin-top: 10px; text-align: center; }
     .finance-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; margin-top: 10px; text-align: center; }
     table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-    th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; font-size: 10.5px; }
-    th { background: #f1f5f9; font-weight: 800; font-size: 9.5px; text-transform: uppercase; }
+    th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: ${isAr ? "right" : "left"}; font-size: 10.5px; }
+    th { background: #f1f5f9; font-weight: 800; font-size: 9.8px; text-transform: uppercase; }
     tr.alt { background: #f8fafc; }
-    .cert-intro { background: #f8fafc; border-left: 4px solid ${accentColor}; padding: 10px 12px; margin-bottom: 12px; font-size: 11px; }
+    .cert-intro { background: #f8fafc; border-${isAr ? "right" : "left"}: 4px solid ${accentColor}; padding: 10px 12px; margin-bottom: 12px; font-size: 11.5px; }
     .note-box { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-size: 10.5px; }
-    .notice { font-size: 10px; color: #475569; font-style: italic; margin-top: 8px; }
+    .notice { font-size: 10px; color: #475569; font-style: ${isAr ? "normal" : "italic"}; margin-top: 8px; }
     .signatures { display: flex; justify-content: space-between; margin-top: 26px; page-break-inside: avoid; break-inside: avoid; }
     .sig-box { width: 44%; text-align: center; }
     .sig-line { margin-top: 48px; border-top: 1px solid #94a3b8; padding-top: 4px; font-size: 9.5px; color: #64748b; }
-    .inventra-footer { margin-top: 20px; padding-top: 8px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 9px; color: #64748b; }
+    .inventra-footer { margin-top: 20px; padding-top: 8px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 9px; color: #64748b; direction: ltr; }
   </style>
 </head>
 <body>
@@ -712,14 +894,14 @@ export function DocumentsGeneratorClient({
     <div>
       <h1 class="agency-name">${escapeHtml(agency.name)}</h1>
       ${agency.address ? `<p class="muted">${escapeHtml(agency.address)}</p>` : ""}
-      ${agency.phone ? `<p class="muted">${isEn ? "Tel" : "Tél"} : ${escapeHtml(agency.phone)}</p>` : ""}
-      <p class="muted">${isEn ? "Issued on" : "Édité le"} ${escapeHtml(todayStr)}</p>
+      ${agency.phone ? `<p class="muted">${L("Tél", "Tel", "الهاتف")} : <span dir="ltr">${escapeHtml(agency.phone)}</span></p>` : ""}
+      <p class="muted">${L("Édité le", "Issued on", "صدر بتاريخ")} <span dir="ltr">${escapeHtml(todayStr)}</span></p>
     </div>
     <div class="qr-wrap">
       <div>
         <h2 class="doc-title">${escapeHtml(titleMap[docKind])}</h2>
-        <div class="ref-pill">${escapeHtml(reference)}</div>
-        <div class="muted" style="font-size:9px; margin-top:4px;">${isEn ? "Scan QR to verify" : "QR Code d'authenticité"}</div>
+        <div class="ref-pill" dir="ltr">${escapeHtml(reference)}</div>
+        <div class="muted" style="font-size:9px; margin-top:4px;">${L("QR Code d'authenticité", "Scan QR to verify", "رمز QR للتحقق من الأصالة")}</div>
       </div>
       <img class="qr-img" src="${escapeHtml(qrCodeUrl)}" alt="QR Verification" />
     </div>
@@ -729,18 +911,18 @@ export function DocumentsGeneratorClient({
 
   <div class="signatures">
     <div class="sig-box">
-      <div class="bold">${isEn ? "Agency Stamp & Signature" : "Cachet & Signature de l'Agence"}</div>
+      <div class="bold">${L("Cachet & Signature de l'Agence", "Agency Stamp & Signature", "ختم وتوقيع الوكالة")}</div>
       <div class="sig-line">${escapeHtml(agency.name)}</div>
     </div>
     ${
       docKind === "CONTRAT"
         ? `<div class="sig-box">
-            <div class="bold">${isEn ? "Client Signature (Read & Approved)" : "Signature du Client (Lu et approuvé)"}</div>
-            <div class="sig-line">${escapeHtml(clientName || (isEn ? "Client" : "Client"))}</div>
+            <div class="bold">${L("Signature du Client (Lu et approuvé)", "Client Signature (Read & Approved)", "توقيع الزبون (قرئ وصودق عليه)")}</div>
+            <div class="sig-line">${escapeHtml(clientName || L("Client", "Client", "الزبون"))}</div>
           </div>`
         : `<div class="sig-box">
-            <div class="bold">${isEn ? "Verification Code" : "Sceau Numérique"}</div>
-            <div class="sig-line">${escapeHtml(reference)} — ${escapeHtml(todayStr)}</div>
+            <div class="bold">${L("Sceau Numérique", "Verification Code", "الختم الرقمي")}</div>
+            <div class="sig-line" dir="ltr">${escapeHtml(reference)} — ${escapeHtml(todayStr)}</div>
           </div>`
     }
   </div>
@@ -770,7 +952,7 @@ export function DocumentsGeneratorClient({
               Vouchers Hôtel, Attestations &amp; Contrats PDF
             </h1>
             <p className="text-slate-400 text-sm font-medium mt-1">
-              Génère en 2 secondes des documents officiels prêts à imprimer ou envoyer sur WhatsApp, avec QR Code d&apos;authenticité.
+              Génère en 2 secondes des documents officiels en Français, Anglais ou Arabe avec QR Code d&apos;authenticité.
             </p>
           </div>
         </div>
@@ -808,8 +990,8 @@ export function DocumentsGeneratorClient({
         </div>
       </div>
 
-      {/* SÉLECTEUR DE TYPE DE DOCUMENT + LANGUE DU PDF */}
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+      {/* SÉLECTEUR DE TYPE DE DOCUMENT + LANGUE DU PDF (FR / EN / AR) */}
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 flex-1">
           {(
             [
@@ -859,34 +1041,32 @@ export function DocumentsGeneratorClient({
           })}
         </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-200 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 pt-2 xl:pt-0 border-t xl:border-t-0 border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-1.5 text-xs font-black text-slate-500">
             <Globe className="w-4 h-4 text-sky-500" />
             <span>Langue PDF :</span>
           </div>
           <div className="flex bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-black">
-            <button
-              type="button"
-              onClick={() => setPdfLang("fr")}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${
-                pdfLang === "fr"
-                  ? "bg-white dark:bg-slate-800 text-sky-600 shadow-sm"
-                  : "text-slate-500"
-              }`}
-            >
-              Français
-            </button>
-            <button
-              type="button"
-              onClick={() => setPdfLang("en")}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${
-                pdfLang === "en"
-                  ? "bg-white dark:bg-slate-800 text-sky-600 shadow-sm"
-                  : "text-slate-500"
-              }`}
-            >
-              English
-            </button>
+            {(
+              [
+                { code: "fr", label: "Français" },
+                { code: "en", label: "English" },
+                { code: "ar", label: "العربية" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.code}
+                type="button"
+                onClick={() => handleSwitchPdfLang(opt.code)}
+                className={`px-3 py-1.5 rounded-lg transition-colors ${
+                  pdfLang === opt.code
+                    ? "bg-white dark:bg-slate-800 text-sky-600 shadow-sm"
+                    : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
       </div>
@@ -931,7 +1111,7 @@ export function DocumentsGeneratorClient({
                   <option value="">Choisir un séjour / Omra (optionnel)...</option>
                   {programs.map((p) => (
                     <option key={p.id} value={p.id}>
-                      [{p.kind}] {p.title} {p.price > 0 ? `— ${fmtDA(p.price)}` : ""}
+                      [{p.kind}] {p.title} {p.price > 0 ? `— ${fmtDA(p.price, "fr")}` : ""}
                     </option>
                   ))}
                 </select>
@@ -1262,7 +1442,7 @@ export function DocumentsGeneratorClient({
                         remainingAmount > 0 ? "text-rose-600" : "text-emerald-600"
                       }`}
                     >
-                      {fmtDA(remainingAmount)}
+                      {fmtDA(remainingAmount, "fr")}
                     </span>
                   </div>
                 </div>
@@ -1273,6 +1453,7 @@ export function DocumentsGeneratorClient({
                   </label>
                   <textarea
                     rows={4}
+                    dir={pdfLang === "ar" ? "rtl" : "ltr"}
                     value={includedServices}
                     onChange={(e) => setIncludedServices(e.target.value)}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-medium leading-relaxed outline-none focus:border-amber-400"
@@ -1285,6 +1466,7 @@ export function DocumentsGeneratorClient({
                   </label>
                   <textarea
                     rows={5}
+                    dir={pdfLang === "ar" ? "rtl" : "ltr"}
                     value={contractTerms}
                     onChange={(e) => setContractTerms(e.target.value)}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-medium leading-relaxed outline-none focus:border-amber-400"
@@ -1300,6 +1482,7 @@ export function DocumentsGeneratorClient({
                 </label>
                 <textarea
                   rows={2}
+                  dir={pdfLang === "ar" ? "rtl" : "ltr"}
                   value={specialNotes}
                   onChange={(e) => setSpecialNotes(e.target.value)}
                   placeholder="Ex: Transfert privé inclus, chambre non-fumeur, arrivée tardive..."
@@ -1319,7 +1502,7 @@ export function DocumentsGeneratorClient({
                 <QrCode className="w-5 h-5 text-sky-500" /> Sceau d&apos;Authenticité QR
               </h3>
               <span className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[10px] font-black inline-flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" /> Prêt A4
+                <ShieldCheck className="w-3.5 h-3.5" /> {pdfLang.toUpperCase()} • A4
               </span>
             </div>
 
@@ -1397,6 +1580,9 @@ export function DocumentsGeneratorClient({
                         </span>
                         <span className="text-[10px] font-black uppercase text-sky-600">
                           {doc.docKind}
+                        </span>
+                        <span className="text-[10px] font-bold uppercase text-slate-400">
+                          • {(doc.pdfLang || "fr").toUpperCase()}
                         </span>
                       </div>
                       <p className="text-xs font-black text-slate-800 dark:text-white truncate mt-1 group-hover:text-sky-600">
