@@ -384,8 +384,8 @@ export function StudioPromoClient({
   agency: { id: string; name: string; phone: string; address: string };
   items: PromoItemOption[];
 }) {
-  const canvasRef = useRef<HTMLCanvasElement null |>(null);
-  const fileInputRef = useRef<HTMLInputElement null |>(null);
+const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const firstItem = items[0];
 
@@ -426,7 +426,7 @@ export function StudioPromoClient({
   const [bgImageSrc, setBgImageSrc] = useState<string | null>(
     firstItem?.imageUrl || null
   );
-  const [loadedImage, setLoadedImage] = useState<HTMLImageElement null |>(null);
+  const [loadedImage, setLoadedImage] = useState<HTMLImageElement | null>(null);
   const [corsFallbackNotice, setCorsFallbackNotice] = useState(false);
 
   // Textes Pub IA
