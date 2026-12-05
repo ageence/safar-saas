@@ -182,8 +182,8 @@ export function StudioPromoClient({
   agency: { id: string; name: string; phone: string; address: string };
   items: PromoItemOption[];
 }) {
-  const canvasRef = useRef<HTMLCanvasElement null |>(null);
-  const fileInputRef = useRef<HTMLInputElement null |>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const firstItem = items[0];
 
@@ -222,7 +222,7 @@ export function StudioPromoClient({
   const [bgImageSrc, setBgImageSrc] = useState<string | null>(
     firstItem?.imageUrl || null
   );
-  const [loadedImage, setLoadedImage] = useState<HTMLImageElement null |>(null);
+  const [loadedImage, setLoadedImage] = useState<HTMLImageElement | null>(null);
   const [corsFallbackNotice, setCorsFallbackNotice] = useState(false);
 
   // Textes Pub IA
@@ -312,7 +312,11 @@ export function StudioPromoClient({
     setFlyerLang(next);
     if (next === "ar") {
       if (badge.includes("OFFRE") || badge.includes("OMRA")) {
-        setBadge(category === "OMRA" ? "عمرة مباركة • الأماكن محدودة" : "عرض خاص • أماكن محدودة");
+        setBadge(
+          category === "OMRA"
+            ? "عمرة مباركة • الأماكن محدودة"
+            : "عرض خاص • أماكن محدودة"
+        );
       }
       if (ctaText.includes("Réservez")) {
         setCtaText("سارعوا بالحجز • الأماكن محدودة !");
@@ -359,7 +363,6 @@ export function StudioPromoClient({
 
     if (loadedImage) {
       drawCoverImage(ctx, loadedImage, W, H);
-      // Voile contrasté pour garantir une lisibilité irréprochable du texte
       const overlay = ctx.createLinearGradient(0, 0, 0, H);
       overlay.addColorStop(0, "rgba(2, 6, 23, 0.58)");
       overlay.addColorStop(0.42, "rgba(2, 6, 23, 0.35)");
@@ -368,14 +371,27 @@ export function StudioPromoClient({
       ctx.fillStyle = overlay;
       ctx.fillRect(0, 0, W, H);
     } else {
-      // Halos lumineux décoratifs + cercles géométriques discrets
-      const glow1 = ctx.createRadialGradient(W * 0.85, H * 0.14, 20, W * 0.85, H * 0.14, 480);
+      const glow1 = ctx.createRadialGradient(
+        W * 0.85,
+        H * 0.14,
+        20,
+        W * 0.85,
+        H * 0.14,
+        480
+      );
       glow1.addColorStop(0, "rgba(255,255,255,0.22)");
       glow1.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = glow1;
       ctx.fillRect(0, 0, W, H);
 
-      const glow2 = ctx.createRadialGradient(W * 0.15, H * 0.82, 20, W * 0.15, H * 0.82, 520);
+      const glow2 = ctx.createRadialGradient(
+        W * 0.15,
+        H * 0.82,
+        20,
+        W * 0.15,
+        H * 0.82,
+        520
+      );
       glow2.addColorStop(0, "rgba(251,191,36,0.20)");
       glow2.addColorStop(1, "rgba(251,191,36,0)");
       ctx.fillStyle = glow2;
@@ -445,7 +461,6 @@ export function StudioPromoClient({
       cursorY += titleLineH;
     }
 
-    // Destination + Dates
     if (destination.trim()) {
       ctx.font = `700 ${isStory ? 38 : 30}px ${fontFamily}`;
       ctx.fillStyle = th.accent;
@@ -479,12 +494,8 @@ export function StudioPromoClient({
       ctx.fillStyle = "#ffffff";
       let hy = highlightsStartY + (isStory ? 54 : 42);
       for (const item of activeHighlights) {
-        const prefix = isAr ? `✓  ${item}` : `✓  ${item}`;
-        ctx.fillText(
-          prefix,
-          isAr ? W - padX - 30 : padX + 30,
-          hy
-        );
+        const prefix = `✓  ${item}`;
+        ctx.fillText(prefix, isAr ? W - padX - 30 : padX + 30, hy);
         hy += isStory ? 70 : 52;
       }
     }
@@ -498,7 +509,6 @@ export function StudioPromoClient({
     roundRectPath(ctx, padX, priceCardY, W - padX * 2, priceCardH, 32);
     ctx.fill();
 
-    // Accent latéral doré sur la carte prix
     ctx.fillStyle = th.accent;
     roundRectPath(
       ctx,
@@ -658,7 +668,7 @@ export function StudioPromoClient({
       <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-[2.5rem] p-7 md:p-10 shadow-2xl border border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div className="flex items-start sm:items-center gap-5">
           <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white flex items-center justify-center shadow-lg shadow-orange-500/25 flex-shrink-0">
-            <Megaphone className="w-8 h-8"/>
+            <Megaphone className="w-8 h-8" />
           </div>
           <div>
             <p className="text-amber-400 text-xs font-black uppercase tracking-widest mb-1">
@@ -681,9 +691,9 @@ export function StudioPromoClient({
             className="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-60 text-white font-black text-xs inline-flex items-center justify-center gap-2 shadow-lg transition-colors"
           >
             {aiLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin"/>
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <Wand2 className="w-4 h-4"/>
+              <Wand2 className="w-4 h-4" />
             )}
             <span>{aiLoading ? "Rédaction IA..." : "Générer Textes Pub IA"}</span>
           </button>
@@ -693,7 +703,7 @@ export function StudioPromoClient({
             onClick={handleDownloadPng}
             className="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-2 shadow-lg transition-colors"
           >
-            <Download className="w-4 h-4"/>
+            <Download className="w-4 h-4" />
             <span>Télécharger Flyer PNG</span>
           </button>
         </div>
@@ -706,7 +716,7 @@ export function StudioPromoClient({
           {/* 1. IMPORT RAPIDE + FORMAT + LANGUE + THÈME */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
             <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-amber-500"/> 1. Source, Format &amp; Style
+              <Sparkles className="w-5 h-5 text-amber-500" /> 1. Source, Format &amp; Style
             </h2>
 
             <div>
@@ -744,7 +754,7 @@ export function StudioPromoClient({
                         : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    <Square className="w-4 h-4"/> Post 1:1
+                    <Square className="w-4 h-4" /> Post 1:1
                   </button>
                   <button
                     type="button"
@@ -755,7 +765,7 @@ export function StudioPromoClient({
                         : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    <Smartphone className="w-4 h-4"/> Story 9:16
+                    <Smartphone className="w-4 h-4" /> Story 9:16
                   </button>
                 </div>
               </div>
@@ -763,7 +773,7 @@ export function StudioPromoClient({
               {/* Langue du flyer */}
               <div>
                 <label className="text-xs font-black uppercase text-slate-500 flex items-center gap-1 mb-1.5">
-                  <Languages className="w-3.5 h-3.5"/> Langue du Flyer
+                  <Languages className="w-3.5 h-3.5" /> Langue du Flyer
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -795,7 +805,7 @@ export function StudioPromoClient({
             {/* Thèmes couleurs */}
             <div>
               <label className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5 mb-2">
-                <Palette className="w-3.5 h-3.5"/> Thème Visuel
+                <Palette className="w-3.5 h-3.5" /> Thème Visuel
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {(Object.keys(THEMES) as ThemeKey[]).map((key) => {
@@ -828,7 +838,7 @@ export function StudioPromoClient({
             <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5"/> Photo de fond (Optionnel)
+                  <ImageIcon className="w-3.5 h-3.5" /> Photo de fond (Optionnel)
                 </span>
                 <div className="flex items-center gap-2">
                   <input
@@ -843,7 +853,7 @@ export function StudioPromoClient({
                     onClick={() => fileInputRef.current?.click()}
                     className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-500/20 text-xs font-black text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors"
                   >
-                    <Upload className="w-3.5 h-3.5"/> Importer une photo
+                    <Upload className="w-3.5 h-3.5" /> Importer une photo
                   </button>
                   {bgImageSrc && (
                     <button
@@ -855,7 +865,7 @@ export function StudioPromoClient({
                       className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"
                       title="Retirer la photo"
                     >
-                      <Trash2 className="w-4 h-4"/>
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   )}
                 </div>
@@ -1000,7 +1010,7 @@ export function StudioPromoClient({
                 onClick={handleDownloadPng}
                 className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 font-black text-xs inline-flex items-center gap-1.5 hover:opacity-90"
               >
-                <Download className="w-4 h-4"/> Télécharger PNG
+                <Download className="w-4 h-4" /> Télécharger PNG
               </button>
             </div>
 
@@ -1021,7 +1031,7 @@ export function StudioPromoClient({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <Wand2 className="w-5 h-5 text-indigo-500"/> Textes Publicitaires IA
+                  <Wand2 className="w-5 h-5 text-indigo-500" /> Textes Publicitaires IA
                 </h2>
                 <p className="text-xs font-medium text-slate-500">
                   Prêts à coller sur Facebook, Instagram, TikTok et WhatsApp.
@@ -1034,9 +1044,9 @@ export function StudioPromoClient({
                 className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white font-black text-xs inline-flex items-center gap-1.5 transition-colors"
               >
                 {aiLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin"/>
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Sparkles className="w-4 h-4"/>
+                  <Sparkles className="w-4 h-4" />
                 )}
                 <span>{generatedCopy.fr ? "Régénérer" : "Générer 4 Textes"}</span>
               </button>
@@ -1094,11 +1104,11 @@ export function StudioPromoClient({
                   >
                     {copiedKey === copyTab ? (
                       <>
-                        <Check className="w-4 h-4"/> Copié !
+                        <Check className="w-4 h-4" /> Copié !
                       </>
                     ) : (
                       <>
-                        <Copy className="w-4 h-4"/> Copier ce texte
+                        <Copy className="w-4 h-4" /> Copier ce texte
                       </>
                     )}
                   </button>
@@ -1106,7 +1116,7 @@ export function StudioPromoClient({
               </div>
             ) : (
               <div className="p-8 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-2">
-                <Sparkles className="w-8 h-8 text-indigo-400 mx-auto"/>
+                <Sparkles className="w-8 h-8 text-indigo-400 mx-auto" />
                 <p className="text-xs font-bold text-slate-500">
                   Clique sur « Générer 4 Textes » pour créer instantanément tes publications en Français, Arabe, Darija algérienne et WhatsApp.
                 </p>

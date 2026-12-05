@@ -62,7 +62,9 @@ export default async function StudioPromoPage() {
         dates: `Du ${dep} au ${ret}`,
         imageUrl: null as string | null,
         highlights: [
-          p.rooms[0]?.hotelName ? `Hôtel ${p.rooms[0].hotelName}` : "Hôtels proches des Haramain",
+          p.rooms[0]?.hotelName
+            ? `Hôtel ${p.rooms[0].hotelName}`
+            : "Hôtels proches des Haramain",
           "Vol Aller / Retour + Visa Omra inclus",
           "Encadrement & Mourafiq expérimenté",
         ],
@@ -93,6 +95,14 @@ export default async function StudioPromoPage() {
   ];
 
   return (
-    <StudioPromoClient "", "Agence Voyage", address: agency="{{" agency?.id agency?.name agency?.phone agencyId, de formatAgencyAddress(agency?.address), id: items="{items}" name: phone: || }}/>
+    <StudioPromoClient
+      agency={{
+        id: agency?.id || agencyId,
+        name: agency?.name || "Agence de Voyage",
+        phone: agency?.phone || "",
+        address: formatAgencyAddress(agency?.address),
+      }}
+      items={items}
+    />
   );
 }
