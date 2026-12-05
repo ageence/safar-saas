@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   Lock,
   Calculator,
+  FileCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -184,6 +185,15 @@ export default function LayoutClient({
           icon: Receipt,
           color: "text-teal-500",
           bg: "bg-teal-50 dark:bg-teal-500/10",
+          exact: true,
+        },
+        {
+          key: "facturation",
+          name: isAr ? "فوشر وعقود وشهادات" : isEn ? "Vouchers & Contracts" : "Vouchers & Contrats",
+          href: "/dashboard/facturation/documents",
+          icon: FileCheck,
+          color: "text-sky-500",
+          bg: "bg-sky-50 dark:bg-sky-500/10",
         },
         {
           key: "dettes",
