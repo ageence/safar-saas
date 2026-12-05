@@ -86,7 +86,7 @@ const COPY: Record<
     callBtn: "Appeler",
     shareBtn: "Partager",
     copied: "Lien copié !",
-    searchPlaceholder: "Rechercher une destination, une Omra, un pays de visa...",
+    searchPlaceholder: "Rechercher une destination, Omra, visa...",
     tabAll: "Tout explorer",
     tabTrips: "Voyages",
     tabOmra: "Omra & Hajj",
@@ -122,7 +122,7 @@ const COPY: Record<
     resetSearch: "Tout afficher",
     statsTrips: "Voyages",
     statsOmra: "Omra",
-    statsVisas: "Services Visa",
+    statsVisas: "Visas",
   },
   ar: {
     officialBadge: "وكالة سياحية معتمدة • الموقع الرسمي",
@@ -133,7 +133,7 @@ const COPY: Record<
     callBtn: "اتصال",
     shareBtn: "مشاركة",
     copied: "تم النسخ!",
-    searchPlaceholder: "ابحث عن وجهة، برنامج عمرة، أو دولة تأشيرة...",
+    searchPlaceholder: "ابحث عن وجهة، برنامج عمرة، أو تأشيرة...",
     tabAll: "عرض الكل",
     tabTrips: "الرحلات",
     tabOmra: "العمرة والحج",
@@ -180,7 +180,7 @@ const COPY: Record<
     callBtn: "Call Us",
     shareBtn: "Share",
     copied: "Link copied!",
-    searchPlaceholder: "Search a destination, Omra program, or visa country...",
+    searchPlaceholder: "Search a destination, Omra, or visa...",
     tabAll: "Explore All",
     tabTrips: "Trips",
     tabOmra: "Omra & Hajj",
@@ -216,7 +216,7 @@ const COPY: Record<
     resetSearch: "Show all",
     statsTrips: "Trips",
     statsOmra: "Omra",
-    statsVisas: "Visa Services",
+    statsVisas: "Visas",
   },
 };
 
@@ -354,21 +354,21 @@ export function AgencyStorefrontClient({
   return (
     <div
       dir={isAr ? "rtl" : "ltr"}
-      className="min-h-screen bg-[#FAF9F6] text-slate-800 flex flex-col font-sans selection:bg-sky-100 selection:text-sky-900"
+      className="min-h-screen w-full overflow-x-hidden bg-[#FAF9F6] text-slate-800 flex flex-col font-sans selection:bg-sky-100 selection:text-sky-900"
     >
       {/* BARRE DE NAVIGATION FLOTTANTE LUMINEUSE */}
-      <nav className="sticky top-0 z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200/70">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-[72px] py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 via-cyan-500 to-teal-500 text-white flex items-center justify-center shadow-md shadow-sky-500/25 flex-shrink-0">
-              <Compass className="w-5 h-5" />
+      <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-slate-200/70">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 min-h-[64px] sm:min-h-[72px] py-2.5 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-sky-500 via-cyan-500 to-teal-500 text-white flex items-center justify-center shadow-md shadow-sky-500/25 flex-shrink-0">
+              <Compass className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
-              <p className="font-black text-base sm:text-lg text-slate-900 truncate leading-tight">
+              <p className="font-black text-sm sm:text-lg text-slate-900 truncate leading-tight">
                 {agency.name}
               </p>
               {agency.address && (
-                <p className="text-[11px] font-bold text-slate-500 truncate hidden sm:flex items-center gap-1">
+                <p className="text-[11px] font-bold text-slate-500 truncate hidden md:flex items-center gap-1">
                   <MapPin className="w-3 h-3 text-sky-500 flex-shrink-0" />
                   {agency.address}
                 </p>
@@ -376,29 +376,30 @@ export function AgencyStorefrontClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <button
               type="button"
               onClick={handleShare}
-              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors"
+              aria-label={t.shareBtn}
+              className="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors"
             >
               {copied ? (
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                <Check className="w-4 h-4 text-emerald-600" />
               ) : (
-                <Share2 className="w-3.5 h-3.5 text-sky-600" />
+                <Share2 className="w-4 h-4 text-sky-600" />
               )}
               <span className="hidden sm:inline">
                 {copied ? t.copied : t.shareBtn}
               </span>
             </button>
 
-            <div className="flex bg-slate-100 p-1 rounded-xl text-[11px] font-black">
+            <div className="flex bg-slate-100 p-0.5 sm:p-1 rounded-xl text-[10px] sm:text-[11px] font-black">
               {(["fr", "ar", "en"] as LangCode[]).map((code) => (
                 <button
                   key={code}
                   type="button"
                   onClick={() => setLang(code)}
-                  className={`px-2.5 py-1 rounded-lg uppercase transition-all ${
+                  className={`px-2 sm:px-2.5 py-1 rounded-lg uppercase transition-all ${
                     lang === code
                       ? "bg-white text-sky-700 shadow-sm"
                       : "text-slate-500 hover:text-slate-800"
@@ -427,99 +428,99 @@ export function AgencyStorefrontClient({
       </nav>
 
       {/* HERO PANORAMIQUE LUMINEUX & ÉDITORIAL */}
-      <header className="relative pt-8 pb-10 px-4 sm:px-6 overflow-hidden">
+      <header className="relative pt-4 sm:pt-8 pb-6 sm:pb-10 px-3 sm:px-6 overflow-hidden">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-sky-50 via-[#FAF9F6] to-[#FAF9F6]" />
-        <div className="pointer-events-none absolute -top-24 -end-24 w-96 h-96 rounded-full bg-amber-200/35 blur-[100px]" />
-        <div className="pointer-events-none absolute top-10 -start-24 w-96 h-96 rounded-full bg-sky-200/40 blur-[100px]" />
+        <div className="pointer-events-none absolute -top-24 -end-24 w-72 sm:w-96 h-72 sm:h-96 rounded-full bg-amber-200/35 blur-[100px]" />
+        <div className="pointer-events-none absolute top-10 -start-24 w-72 sm:w-96 h-72 sm:h-96 rounded-full bg-sky-200/40 blur-[100px]" />
 
         <div className="relative z-10 max-w-6xl mx-auto">
-          <div className="relative rounded-[2.5rem] overflow-hidden shadow-[0_24px_70px_rgba(14,116,144,0.16)] border border-white">
+          <div className="relative rounded-[1.75rem] sm:rounded-[2.5rem] overflow-hidden shadow-[0_20px_60px_rgba(14,116,144,0.16)] border border-white">
             <div className="absolute inset-0">
               <img
                 src={heroImage}
                 alt={agency.name}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-sky-950/75 via-sky-900/55 to-teal-900/40" />
-              <div className="absolute inset-0 bg-gradient-to-t from-sky-950/70 via-transparent to-white/10" />
+              <div className="absolute inset-0 bg-gradient-to-r from-sky-950/80 via-sky-900/60 to-teal-900/45" />
+              <div className="absolute inset-0 bg-gradient-to-t from-sky-950/75 via-transparent to-white/10" />
             </div>
 
-            <div className="relative z-10 p-7 sm:p-12 lg:p-14 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-              <div className="space-y-5 max-w-2xl">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 backdrop-blur-md text-sky-900 text-xs font-black shadow-sm">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <div className="relative z-10 p-5 sm:p-10 lg:p-14 flex flex-col lg:flex-row lg:items-end justify-between gap-6 sm:gap-8">
+              <div className="space-y-4 sm:space-y-5 max-w-2xl min-w-0">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md text-sky-900 text-[11px] sm:text-xs font-black shadow-sm">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                   <span>{t.officialBadge}</span>
                 </div>
 
                 <div>
-                  <p className="text-amber-300 font-extrabold text-sm sm:text-base tracking-wide mb-1">
+                  <p className="text-amber-300 font-extrabold text-xs sm:text-base tracking-wide mb-1">
                     {t.heroTagline}
                   </p>
-                  <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.08] drop-shadow-sm">
+                  <h1 className="text-2xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.1] drop-shadow-sm break-words">
                     {agency.name}
                   </h1>
                 </div>
 
-                <p className="text-sky-50/95 text-sm sm:text-base font-medium leading-relaxed max-w-xl">
+                <p className="text-sky-50/95 text-xs sm:text-base font-medium leading-relaxed max-w-xl">
                   {t.heroSubtitle}
                 </p>
 
-                <div className="flex flex-wrap gap-2.5 pt-1">
+                <div className="flex flex-wrap gap-2 pt-1">
                   {agency.address && (
-                    <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/90 backdrop-blur-md text-slate-800 text-xs font-bold shadow-sm">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-white/95 backdrop-blur-md text-slate-800 text-[11px] sm:text-xs font-bold shadow-sm max-w-full">
                       <MapPin className="w-3.5 h-3.5 text-sky-600 flex-shrink-0" />
-                      {agency.address}
+                      <span className="truncate">{agency.address}</span>
                     </span>
                   )}
                   {agency.phone && (
                     <a
                       href={`tel:${agency.phone}`}
                       dir="ltr"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white backdrop-blur-md text-slate-800 text-xs font-extrabold shadow-sm transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-white/95 hover:bg-white backdrop-blur-md text-slate-800 text-[11px] sm:text-xs font-extrabold shadow-sm transition-colors"
                     >
                       <Phone className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                      {agency.phone}
+                      <span>{agency.phone}</span>
                     </a>
                   )}
                   {agency.email && (
                     <a
                       href={`mailto:${agency.email}`}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white backdrop-blur-md text-slate-800 text-xs font-bold shadow-sm transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-white/95 hover:bg-white backdrop-blur-md text-slate-800 text-[11px] sm:text-xs font-bold shadow-sm transition-colors max-w-full"
                     >
                       <Mail className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
-                      {agency.email}
+                      <span className="truncate">{agency.email}</span>
                     </a>
                   )}
                 </div>
               </div>
 
-              <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-5 sm:p-6 shadow-2xl border border-white/80 w-full lg:w-80 space-y-4">
+              <div className="bg-white/95 backdrop-blur-xl rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl border border-white/80 w-full lg:w-80 space-y-4 flex-shrink-0">
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="p-2.5 rounded-2xl bg-sky-50">
-                    <p className="text-xl font-black text-sky-700">{offers.length}</p>
-                    <p className="text-[10px] font-extrabold text-slate-500 uppercase">
+                  <div className="p-2 sm:p-2.5 rounded-2xl bg-sky-50">
+                    <p className="text-lg sm:text-xl font-black text-sky-700">{offers.length}</p>
+                    <p className="text-[10px] font-extrabold text-slate-500 uppercase truncate">
                       {t.statsTrips}
                     </p>
                   </div>
-                  <div className="p-2.5 rounded-2xl bg-emerald-50">
-                    <p className="text-xl font-black text-emerald-700">
+                  <div className="p-2 sm:p-2.5 rounded-2xl bg-emerald-50">
+                    <p className="text-lg sm:text-xl font-black text-emerald-700">
                       {omraPrograms.length}
                     </p>
-                    <p className="text-[10px] font-extrabold text-slate-500 uppercase">
+                    <p className="text-[10px] font-extrabold text-slate-500 uppercase truncate">
                       {t.statsOmra}
                     </p>
                   </div>
-                  <div className="p-2.5 rounded-2xl bg-amber-50">
-                    <p className="text-xl font-black text-amber-700">
+                  <div className="p-2 sm:p-2.5 rounded-2xl bg-amber-50">
+                    <p className="text-lg sm:text-xl font-black text-amber-700">
                       {Math.max(1, visaCampaigns.length)}
                     </p>
-                    <p className="text-[10px] font-extrabold text-slate-500 uppercase">
+                    <p className="text-[10px] font-extrabold text-slate-500 uppercase truncate">
                       {t.statsVisas}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5">
                   {waPhone && (
                     <a
                       href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
@@ -527,9 +528,9 @@ export function AgencyStorefrontClient({
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 transition-all"
+                      className="w-full py-3 sm:py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 transition-all"
                     >
-                      <MessageCircle className="w-5 h-5" />
+                      <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
                       <span>{t.whatsappBtn}</span>
                     </a>
                   )}
@@ -539,7 +540,7 @@ export function AgencyStorefrontClient({
                       href={`tel:${agency.phone}`}
                       className="w-full py-3 px-4 rounded-2xl bg-slate-100 hover:bg-sky-50 text-slate-800 hover:text-sky-800 font-black text-xs flex items-center justify-center gap-2 transition-colors"
                     >
-                      <Phone className="w-4 h-4 text-sky-600" />
+                      <Phone className="w-4 h-4 text-sky-600 flex-shrink-0" />
                       <span>{t.callBtn}</span>
                     </a>
                   )}
@@ -548,17 +549,17 @@ export function AgencyStorefrontClient({
             </div>
           </div>
 
-          {/* BARRE DE RECHERCHE & FILTRES FLOTTANTE */}
-          <div className="relative z-20 -mt-9 max-w-4xl mx-auto px-2">
-            <div className="bg-white rounded-[1.75rem] p-3 sm:p-4 shadow-[0_18px_50px_rgba(15,23,42,0.10)] border border-slate-200/80 flex flex-col md:flex-row items-stretch md:items-center gap-3">
+          {/* BARRE DE RECHERCHE & FILTRES (ESPACÉE SUR MOBILE, FLOTTANTE SUR PC) */}
+          <div className="relative z-20 mt-4 lg:-mt-9 max-w-4xl mx-auto sm:px-2">
+            <div className="bg-white rounded-3xl sm:rounded-[1.75rem] p-3 sm:p-4 shadow-[0_14px_45px_rgba(15,23,42,0.09)] border border-slate-200/80 flex flex-col md:flex-row items-stretch md:items-center gap-3">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-sky-500 absolute start-4 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-sky-500 absolute start-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t.searchPlaceholder}
-                  className="w-full ps-11 pe-9 py-3 rounded-2xl bg-slate-50 border border-slate-200/80 focus:border-sky-400 focus:bg-white outline-none text-sm font-bold text-slate-800 placeholder-slate-400 transition-all"
+                  className="w-full ps-10 pe-9 py-3 rounded-2xl bg-slate-50 border border-slate-200/80 focus:border-sky-400 focus:bg-white outline-none text-xs sm:text-sm font-bold text-slate-800 placeholder-slate-400 transition-all"
                 />
                 {searchQuery && (
                   <button
@@ -571,7 +572,7 @@ export function AgencyStorefrontClient({
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
                 {(
                   [
                     { id: "ALL", label: t.tabAll, icon: Sparkles },
@@ -587,14 +588,14 @@ export function AgencyStorefrontClient({
                       key={item.id}
                       type="button"
                       onClick={() => setActiveTab(item.id)}
-                      className={`px-3.5 py-2.5 rounded-2xl text-xs font-black inline-flex items-center gap-1.5 transition-all ${
+                      className={`px-3 py-2.5 rounded-2xl text-xs font-black inline-flex items-center justify-center gap-1.5 transition-all ${
                         active
                           ? "bg-gradient-to-r from-sky-500 to-cyan-500 text-white shadow-md shadow-sky-500/25"
                           : "bg-slate-50 hover:bg-slate-100 text-slate-600"
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5" />
-                      <span>{item.label}</span>
+                      <Icon className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span className="truncate">{item.label}</span>
                     </button>
                   );
                 })}
@@ -604,34 +605,34 @@ export function AgencyStorefrontClient({
         </div>
       </header>
 
-      {/* BANDEAU DE CONFIANCE (3 ATOUTS CLÉS — VISIBLE AU PREMIER PLAN) */}
-      <section className="relative z-20 max-w-6xl w-full mx-auto px-4 sm:px-6 mt-2 mb-14">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-md shadow-slate-200/50 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center flex-shrink-0">
-              <Clock className="w-6 h-6" />
+      {/* BANDEAU DE CONFIANCE (3 ATOUTS CLÉS) */}
+      <section className="relative z-20 max-w-6xl w-full mx-auto px-3 sm:px-6 mt-2 mb-10 sm:mb-14">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-md shadow-slate-200/40 flex items-center gap-3.5 sm:gap-4">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center flex-shrink-0">
+              <Clock className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="font-black text-sm text-slate-900">{t.trust1Title}</h3>
               <p className="text-xs font-medium text-slate-500 mt-0.5">{t.trust1Sub}</p>
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-md shadow-slate-200/50 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
-              <Award className="w-6 h-6" />
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-md shadow-slate-200/40 flex items-center gap-3.5 sm:gap-4">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
+              <Award className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="font-black text-sm text-slate-900">{t.trust2Title}</h3>
               <p className="text-xs font-medium text-slate-500 mt-0.5">{t.trust2Sub}</p>
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-md shadow-slate-200/50 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
-              <ShieldCheck className="w-6 h-6" />
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-md shadow-slate-200/40 flex items-center gap-3.5 sm:gap-4">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+              <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="font-black text-sm text-slate-900">{t.trust3Title}</h3>
               <p className="text-xs font-medium text-slate-500 mt-0.5">{t.trust3Sub}</p>
             </div>
@@ -640,17 +641,17 @@ export function AgencyStorefrontClient({
       </section>
 
       {/* CONTENU PRINCIPAL */}
-      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pb-16 space-y-20">
+      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 pb-16 space-y-14 sm:space-y-20">
         {/* SECTION 1 : VOYAGES ORGANISÉS */}
         {showTrips && (
-          <section className="space-y-7">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-500 text-white shadow-lg shadow-sky-500/25 flex items-center justify-center flex-shrink-0">
-                  <PlaneTakeoff className="w-6 h-6" />
+          <section className="space-y-5 sm:space-y-7">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-500 text-white shadow-lg shadow-sky-500/25 flex items-center justify-center flex-shrink-0">
+                  <PlaneTakeoff className="w-5 h-5 sm:w-6 sm:h-6" />
                 </div>
                 <div>
-                  <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                  <h2 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
                     {t.tripsTitle}
                   </h2>
                   <p className="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
@@ -671,17 +672,17 @@ export function AgencyStorefrontClient({
             </div>
 
             {filteredOffers.length === 0 ? (
-              <div className="p-12 rounded-[2rem] bg-white border border-dashed border-slate-300 text-center text-slate-400 font-bold text-sm">
+              <div className="p-10 sm:p-12 rounded-[2rem] bg-white border border-dashed border-slate-300 text-center text-slate-400 font-bold text-sm">
                 {offers.length === 0 ? t.noOffers : t.noResults}
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7">
                 {filteredOffers.map((offer) => (
                   <article
                     key={offer.id}
-                    className="group rounded-[2rem] bg-white border border-slate-200/80 hover:border-sky-300 overflow-hidden shadow-[0_12px_35px_rgba(15,23,42,0.06)] hover:shadow-[0_22px_50px_rgba(14,165,233,0.16)] flex flex-col transition-all duration-300 hover:-translate-y-1.5"
+                    className="group rounded-[1.75rem] sm:rounded-[2rem] bg-white border border-slate-200/80 hover:border-sky-300 overflow-hidden shadow-[0_12px_35px_rgba(15,23,42,0.06)] hover:shadow-[0_22px_50px_rgba(14,165,233,0.16)] flex flex-col transition-all duration-300 hover:-translate-y-1"
                   >
-                    <div className="relative h-56 overflow-hidden bg-sky-50">
+                    <div className="relative h-48 sm:h-56 overflow-hidden bg-sky-50">
                       <img
                         src={offer.imageUrl || FALLBACK_TRIP_IMG}
                         alt={offer.title}
@@ -690,28 +691,28 @@ export function AgencyStorefrontClient({
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 via-transparent to-transparent" />
 
                       {offer.destination && (
-                        <span className="absolute top-4 start-4 px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md text-xs font-black text-slate-800 shadow-md inline-flex items-center gap-1.5">
-                          <MapPin className="w-3.5 h-3.5 text-sky-500" />
-                          {offer.destination}
+                        <span className="absolute top-3.5 start-3.5 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md text-xs font-black text-slate-800 shadow-md inline-flex items-center gap-1.5 max-w-[75%]">
+                          <MapPin className="w-3.5 h-3.5 text-sky-500 flex-shrink-0" />
+                          <span className="truncate">{offer.destination}</span>
                         </span>
                       )}
 
                       {offer.availableSeats !== null && (
-                        <span className="absolute bottom-3.5 end-4 px-3 py-1 rounded-full bg-emerald-500/95 text-white text-[11px] font-black shadow-md inline-flex items-center gap-1">
+                        <span className="absolute bottom-3 end-3.5 px-3 py-1 rounded-full bg-emerald-500/95 text-white text-[11px] font-black shadow-md inline-flex items-center gap-1">
                           <Users className="w-3 h-3" />
                           {offer.availableSeats} {t.seatsLeft}
                         </span>
                       )}
                     </div>
 
-                    <div className="p-6 flex-1 flex flex-col justify-between gap-5">
+                    <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5">
                       <div>
-                        <h3 className="text-lg font-black text-slate-900 group-hover:text-sky-700 transition-colors leading-snug">
+                        <h3 className="text-base sm:text-lg font-black text-slate-900 group-hover:text-sky-700 transition-colors leading-snug">
                           {offer.title}
                         </h3>
                         {offer.startDate && (
                           <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-100 text-xs font-bold text-slate-600">
-                            <Calendar className="w-3.5 h-3.5 text-amber-500" />
+                            <Calendar className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                             <span>
                               {new Date(offer.startDate).toLocaleDateString("fr-FR")}
                               {offer.endDate
@@ -722,19 +723,19 @@ export function AgencyStorefrontClient({
                         )}
                       </div>
 
-                      <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                      <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                         <div>
                           <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                             {t.fromPrice}
                           </p>
-                          <p className="text-xl font-black text-slate-900">
+                          <p className="text-lg sm:text-xl font-black text-slate-900">
                             {formatDA(offer.price)}
                           </p>
                         </div>
 
                         <Link
                           href={`/offre/${offer.id}`}
-                          className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 text-white font-black text-xs inline-flex items-center gap-1.5 shadow-md shadow-sky-500/20 transition-all"
+                          className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 text-white font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-md shadow-sky-500/20 transition-all"
                         >
                           <span>{t.bookOffer}</span>
                           <ArrowRight
@@ -752,13 +753,13 @@ export function AgencyStorefrontClient({
 
         {/* SECTION 2 : PROGRAMMES OMRA & HAJJ (IVOIRE, ÉMERAUDE & OR) */}
         {showOmra && (
-          <section className="space-y-7">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25 flex items-center justify-center flex-shrink-0">
-                <Moon className="w-6 h-6" />
+          <section className="space-y-5 sm:space-y-7">
+            <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25 flex items-center justify-center flex-shrink-0">
+                <Moon className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
               <div>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                <h2 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
                   {t.omraTitle}
                 </h2>
                 <p className="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
@@ -768,11 +769,11 @@ export function AgencyStorefrontClient({
             </div>
 
             {filteredOmra.length === 0 ? (
-              <div className="p-12 rounded-[2rem] bg-white border border-dashed border-emerald-200 text-center text-slate-400 font-bold text-sm">
+              <div className="p-10 sm:p-12 rounded-[2rem] bg-white border border-dashed border-emerald-200 text-center text-slate-400 font-bold text-sm">
                 {omraPrograms.length === 0 ? t.noOmra : t.noResults}
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
                 {filteredOmra.map((prog) => {
                   const duration = getDurationDays(
                     prog.departureDate,
@@ -793,13 +794,13 @@ export function AgencyStorefrontClient({
                   return (
                     <div
                       key={prog.id}
-                      className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#FFFDF7] via-white to-emerald-50/70 border-2 border-amber-200/80 hover:border-emerald-400 p-6 sm:p-8 shadow-[0_14px_40px_rgba(16,185,129,0.08)] flex flex-col justify-between gap-6 transition-all hover:-translate-y-1"
+                      className="relative overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] bg-gradient-to-br from-[#FFFDF7] via-white to-emerald-50/70 border-2 border-amber-200/80 hover:border-emerald-400 p-5 sm:p-8 shadow-[0_14px_40px_rgba(16,185,129,0.08)] flex flex-col justify-between gap-6 transition-all hover:-translate-y-1"
                     >
                       <div className="pointer-events-none absolute -top-12 -end-12 w-36 h-36 rounded-full bg-amber-300/20 blur-2xl" />
                       <div className="pointer-events-none absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-emerald-500 via-amber-400 to-emerald-500" />
 
                       <div className="relative z-10 space-y-4">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-black uppercase inline-flex items-center gap-1.5">
                             <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Omra &amp; Hajj
                           </span>
@@ -810,28 +811,28 @@ export function AgencyStorefrontClient({
                           )}
                         </div>
 
-                        <h3 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
+                        <h3 className="text-lg sm:text-2xl font-black text-slate-900 leading-snug">
                           {prog.title}
                         </h3>
 
-                        <div className="flex flex-wrap gap-2.5 text-xs font-bold text-slate-700">
-                          <span className="px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 shadow-sm inline-flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+                        <div className="flex flex-wrap gap-2 text-xs font-bold text-slate-700">
+                          <span className="px-3 py-2 rounded-xl bg-white border border-slate-200/80 shadow-sm inline-flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
                             {t.departure} : <strong>{depTxt}</strong>
                           </span>
-                          <span className="px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 shadow-sm inline-flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-amber-500" />
+                          <span className="px-3 py-2 rounded-xl bg-white border border-slate-200/80 shadow-sm inline-flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                             {t.returnLbl} : <strong>{retTxt}</strong>
                           </span>
                         </div>
                       </div>
 
-                      <div className="relative z-10 pt-5 border-t border-amber-200/60 flex flex-wrap items-center justify-between gap-4">
+                      <div className="relative z-10 pt-5 border-t border-amber-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
                           <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                             {t.fromPrice}
                           </p>
-                          <p className="text-2xl font-black text-emerald-700">
+                          <p className="text-xl sm:text-2xl font-black text-emerald-700">
                             {formatDA(prog.price)}
                           </p>
                         </div>
@@ -841,7 +842,7 @@ export function AgencyStorefrontClient({
                             href={waOmraUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-xs inline-flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition-all"
+                            className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-xs inline-flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all"
                           >
                             <MessageCircle className="w-4 h-4" />
                             <span>{t.bookOmraWa}</span>
@@ -849,7 +850,7 @@ export function AgencyStorefrontClient({
                         ) : agency.phone ? (
                           <a
                             href={`tel:${agency.phone}`}
-                            className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs inline-flex items-center gap-2 transition-colors"
+                            className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs inline-flex items-center justify-center gap-2 transition-colors"
                           >
                             <Phone className="w-4 h-4" />
                             <span>{agency.phone}</span>
@@ -866,13 +867,13 @@ export function AgencyStorefrontClient({
 
         {/* SECTION 3 : SERVICES VISAS */}
         {showVisas && (
-          <section className="space-y-7">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/25 flex items-center justify-center flex-shrink-0">
-                <Globe className="w-6 h-6" />
+          <section className="space-y-5 sm:space-y-7">
+            <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/25 flex items-center justify-center flex-shrink-0">
+                <Globe className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
               <div>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                <h2 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
                   {t.visasTitle}
                 </h2>
                 <p className="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
@@ -882,18 +883,20 @@ export function AgencyStorefrontClient({
             </div>
 
             {filteredVisas.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
                 {filteredVisas.map((vc) => (
                   <div
                     key={vc.id}
-                    className="rounded-3xl bg-white border border-slate-200/80 hover:border-indigo-300 p-6 shadow-sm hover:shadow-xl hover:shadow-indigo-500/10 flex flex-col justify-between gap-5 transition-all hover:-translate-y-1"
+                    className="rounded-3xl bg-white border border-slate-200/80 hover:border-indigo-300 p-5 sm:p-6 shadow-sm hover:shadow-xl hover:shadow-indigo-500/10 flex flex-col justify-between gap-5 transition-all hover:-translate-y-1"
                   >
                     <div className="space-y-2.5">
                       <div className="inline-flex items-center gap-1.5 text-xs font-black text-indigo-700 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full">
                         <FileText className="w-3.5 h-3.5" />
                         <span>{vc.country || "Visa"}</span>
                       </div>
-                      <h3 className="text-lg font-black text-slate-900">{vc.title}</h3>
+                      <h3 className="text-base sm:text-lg font-black text-slate-900">
+                        {vc.title}
+                      </h3>
                       {vc.description && (
                         <p className="text-xs text-slate-500 line-clamp-2 font-medium leading-relaxed">
                           {vc.description}
@@ -901,7 +904,7 @@ export function AgencyStorefrontClient({
                       )}
                     </div>
 
-                    <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                       {vc.price > 0 ? (
                         <span className="text-lg font-black text-slate-900">
                           {formatDA(vc.price)}
@@ -914,7 +917,7 @@ export function AgencyStorefrontClient({
 
                       <Link
                         href={`/demande-visa/${vc.slug}`}
-                        className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs inline-flex items-center gap-1.5 shadow-md shadow-indigo-500/20 transition-colors"
+                        className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-md shadow-indigo-500/20 transition-colors"
                       >
                         <span>{t.applyVisa}</span>
                         <ArrowRight
@@ -928,7 +931,7 @@ export function AgencyStorefrontClient({
             )}
 
             {/* BANNIÈRE VISA EXPRESS ÉCLATANTE */}
-            <div className="relative overflow-hidden rounded-[2.25rem] bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 p-8 sm:p-10 text-white shadow-[0_20px_50px_rgba(37,99,235,0.25)] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="relative overflow-hidden rounded-[1.75rem] sm:rounded-[2.25rem] bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 p-6 sm:p-10 text-white shadow-[0_20px_50px_rgba(37,99,235,0.25)] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
               <div className="pointer-events-none absolute -end-16 -top-16 w-64 h-64 rounded-full bg-white/15 blur-2xl" />
               <div className="pointer-events-none absolute -start-10 -bottom-16 w-56 h-56 rounded-full bg-amber-300/20 blur-2xl" />
 
@@ -937,19 +940,19 @@ export function AgencyStorefrontClient({
                   <Building2 className="w-3.5 h-3.5" />
                   <span>{agency.name}</span>
                 </div>
-                <h3 className="text-2xl sm:text-3xl font-black tracking-tight">
+                <h3 className="text-xl sm:text-3xl font-black tracking-tight">
                   {t.generalVisaTitle}
                 </h3>
-                <p className="text-sm sm:text-base text-sky-100 font-medium leading-relaxed">
+                <p className="text-xs sm:text-base text-sky-100 font-medium leading-relaxed">
                   {t.generalVisaDesc}
                 </p>
               </div>
 
               <Link
                 href={`/formulaire/${agency.id}/visa`}
-                className="relative z-10 px-6 py-4 rounded-2xl bg-white hover:bg-amber-300 text-slate-900 font-black text-sm inline-flex items-center gap-2 shadow-xl whitespace-nowrap transition-all hover:scale-[1.02]"
+                className="relative z-10 w-full md:w-auto px-6 py-4 rounded-2xl bg-white hover:bg-amber-300 text-slate-900 font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xl transition-all hover:scale-[1.02] text-center"
               >
-                <FileText className="w-5 h-5 text-sky-600" />
+                <FileText className="w-5 h-5 text-sky-600 flex-shrink-0" />
                 <span>{t.generalVisaBtn}</span>
               </Link>
             </div>
@@ -966,9 +969,9 @@ export function AgencyStorefrontClient({
           target="_blank"
           rel="noopener noreferrer"
           aria-label="WhatsApp"
-          className="fixed bottom-5 end-5 z-40 w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white shadow-xl shadow-emerald-500/35 flex items-center justify-center transition-transform hover:scale-110"
+          className="fixed bottom-4 end-4 sm:bottom-6 sm:end-6 z-40 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white shadow-xl shadow-emerald-500/35 flex items-center justify-center transition-transform hover:scale-110"
         >
-          <MessageCircle className="w-7 h-7" />
+          <MessageCircle className="w-6 h-6 sm:w-7 sm:h-7" />
         </a>
       )}
 
