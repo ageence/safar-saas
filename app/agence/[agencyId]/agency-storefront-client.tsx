@@ -356,11 +356,9 @@ export function AgencyStorefrontClient({
       dir={isAr ? "rtl" : "ltr"}
       className="min-h-screen bg-[#FAF9F6] text-slate-800 flex flex-col font-sans selection:bg-sky-100 selection:text-sky-900"
     >
-      {/* ============================================================== */}
-      {/* BARRE DE NAVIGATION FLOTTANTE LUMINEUSE                        */}
-      {/* ============================================================== */}
+      {/* BARRE DE NAVIGATION FLOTTANTE LUMINEUSE */}
       <nav className="sticky top-0 z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200/70">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-18 py-3 flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-[72px] py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 via-cyan-500 to-teal-500 text-white flex items-center justify-center shadow-md shadow-sky-500/25 flex-shrink-0">
               <Compass className="w-5 h-5" />
@@ -428,25 +426,20 @@ export function AgencyStorefrontClient({
         </div>
       </nav>
 
-      {/* ============================================================== */}
-      {/* HERO PANORAMIQUE LUMINEUX & ÉDITORIAL                          */}
-      {/* ============================================================== */}
-      <header className="relative pt-8 pb-24 px-4 sm:px-6 overflow-hidden">
-        {/* Décor lumineux doux en arrière-plan */}
+      {/* HERO PANORAMIQUE LUMINEUX & ÉDITORIAL */}
+      <header className="relative pt-8 pb-10 px-4 sm:px-6 overflow-hidden">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-sky-50 via-[#FAF9F6] to-[#FAF9F6]" />
         <div className="pointer-events-none absolute -top-24 -end-24 w-96 h-96 rounded-full bg-amber-200/35 blur-[100px]" />
         <div className="pointer-events-none absolute top-10 -start-24 w-96 h-96 rounded-full bg-sky-200/40 blur-[100px]" />
 
         <div className="relative z-10 max-w-6xl mx-auto">
           <div className="relative rounded-[2.5rem] overflow-hidden shadow-[0_24px_70px_rgba(14,116,144,0.16)] border border-white">
-            {/* Image panoramique lumineuse */}
             <div className="absolute inset-0">
               <img
                 src={heroImage}
                 alt={agency.name}
                 className="w-full h-full object-cover"
               />
-              {/* Dégradé azur-soleil lumineux (lisible et jamais noir terne) */}
               <div className="absolute inset-0 bg-gradient-to-r from-sky-950/75 via-sky-900/55 to-teal-900/40" />
               <div className="absolute inset-0 bg-gradient-to-t from-sky-950/70 via-transparent to-white/10" />
             </div>
@@ -471,7 +464,6 @@ export function AgencyStorefrontClient({
                   {t.heroSubtitle}
                 </p>
 
-                {/* COORDONNÉES EN PILULES VERRE DÉPOLI */}
                 <div className="flex flex-wrap gap-2.5 pt-1">
                   {agency.address && (
                     <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/90 backdrop-blur-md text-slate-800 text-xs font-bold shadow-sm">
@@ -501,7 +493,6 @@ export function AgencyStorefrontClient({
                 </div>
               </div>
 
-              {/* CARTE ACTIONS & STATS EN VERRE BLANC */}
               <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-5 sm:p-6 shadow-2xl border border-white/80 w-full lg:w-80 space-y-4">
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="p-2.5 rounded-2xl bg-sky-50">
@@ -557,9 +548,7 @@ export function AgencyStorefrontClient({
             </div>
           </div>
 
-          {/* ========================================================== */}
-          {/* BARRE DE RECHERCHE & FILTRES FLOTTANTE                     */}
-          {/* ========================================================== */}
+          {/* BARRE DE RECHERCHE & FILTRES FLOTTANTE */}
           <div className="relative z-20 -mt-9 max-w-4xl mx-auto px-2">
             <div className="bg-white rounded-[1.75rem] p-3 sm:p-4 shadow-[0_18px_50px_rgba(15,23,42,0.10)] border border-slate-200/80 flex flex-col md:flex-row items-stretch md:items-center gap-3">
               <div className="relative flex-1">
@@ -586,8 +575,8 @@ export function AgencyStorefrontClient({
                 {(
                   [
                     { id: "ALL", label: t.tabAll, icon: Sparkles },
-                    { id: "TRIPS", label: `${t.tabTrips}`, icon: PlaneTakeoff },
-                    { id: "OMRA", label: `${t.tabOmra}`, icon: Moon },
+                    { id: "TRIPS", label: t.tabTrips, icon: PlaneTakeoff },
+                    { id: "OMRA", label: t.tabOmra, icon: Moon },
                     { id: "VISAS", label: t.tabVisas, icon: Globe },
                   ] as const
                 ).map((item) => {
@@ -615,12 +604,10 @@ export function AgencyStorefrontClient({
         </div>
       </header>
 
-      {/* ============================================================== */}
-      {/* BANDEAU DE CONFIANCE (3 ATOUTS CLÉS)                           */}
-      {/* ============================================================== */}
-      <section className="max-w-6xl w-full mx-auto px-4 sm:px-6 -mt-10 mb-12">
+      {/* BANDEAU DE CONFIANCE (3 ATOUTS CLÉS — VISIBLE AU PREMIER PLAN) */}
+      <section className="relative z-20 max-w-6xl w-full mx-auto px-4 sm:px-6 mt-2 mb-14">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-sm flex items-center gap-4">
+          <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-md shadow-slate-200/50 flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center flex-shrink-0">
               <Clock className="w-6 h-6" />
             </div>
@@ -630,7 +617,7 @@ export function AgencyStorefrontClient({
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-sm flex items-center gap-4">
+          <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-md shadow-slate-200/50 flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
               <Award className="w-6 h-6" />
             </div>
@@ -640,7 +627,7 @@ export function AgencyStorefrontClient({
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-sm flex items-center gap-4">
+          <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-md shadow-slate-200/50 flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
               <ShieldCheck className="w-6 h-6" />
             </div>
@@ -652,16 +639,14 @@ export function AgencyStorefrontClient({
         </div>
       </section>
 
-      {/* ============================================================== */}
-      {/* CONTENU PRINCIPAL                                              */}
-      {/* ============================================================== */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pb-16 space-y-20">
+      {/* CONTENU PRINCIPAL */}
+      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pb-16 space-y-20">
         {/* SECTION 1 : VOYAGES ORGANISÉS */}
         {showTrips && (
           <section className="space-y-7">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div className="w-13 h-13 p-3 rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-500 text-white shadow-lg shadow-sky-500/25 flex items-center justify-center flex-shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-500 text-white shadow-lg shadow-sky-500/25 flex items-center justify-center flex-shrink-0">
                   <PlaneTakeoff className="w-6 h-6" />
                 </div>
                 <div>
@@ -700,7 +685,7 @@ export function AgencyStorefrontClient({
                       <img
                         src={offer.imageUrl || FALLBACK_TRIP_IMG}
                         alt={offer.title}
-                        className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 via-transparent to-transparent" />
 
@@ -769,7 +754,7 @@ export function AgencyStorefrontClient({
         {showOmra && (
           <section className="space-y-7">
             <div className="flex items-center gap-4">
-              <div className="w-13 h-13 p-3 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25 flex items-center justify-center flex-shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25 flex items-center justify-center flex-shrink-0">
                 <Moon className="w-6 h-6" />
               </div>
               <div>
@@ -810,7 +795,6 @@ export function AgencyStorefrontClient({
                       key={prog.id}
                       className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#FFFDF7] via-white to-emerald-50/70 border-2 border-amber-200/80 hover:border-emerald-400 p-6 sm:p-8 shadow-[0_14px_40px_rgba(16,185,129,0.08)] flex flex-col justify-between gap-6 transition-all hover:-translate-y-1"
                     >
-                      {/* Accent décoratif doré discret */}
                       <div className="pointer-events-none absolute -top-12 -end-12 w-36 h-36 rounded-full bg-amber-300/20 blur-2xl" />
                       <div className="pointer-events-none absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-emerald-500 via-amber-400 to-emerald-500" />
 
@@ -884,7 +868,7 @@ export function AgencyStorefrontClient({
         {showVisas && (
           <section className="space-y-7">
             <div className="flex items-center gap-4">
-              <div className="w-13 h-13 p-3 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/25 flex items-center justify-center flex-shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/25 flex items-center justify-center flex-shrink-0">
                 <Globe className="w-6 h-6" />
               </div>
               <div>
