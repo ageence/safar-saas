@@ -22,6 +22,7 @@ import {
   Handshake,
   ShieldCheck,
   Lock,
+  Calculator,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -44,6 +45,7 @@ type NavItem = {
   icon: any;
   color: string;
   bg: string;
+  exact?: boolean;
 };
 
 type NavGroup = {
@@ -107,6 +109,7 @@ export default function LayoutClient({
           icon: LayoutDashboard,
           color: "text-blue-500",
           bg: "bg-blue-50 dark:bg-blue-500/10",
+          exact: true,
         },
       ],
     },
@@ -197,6 +200,15 @@ export default function LayoutClient({
           icon: Wallet,
           color: "text-rose-500",
           bg: "bg-rose-50 dark:bg-rose-500/10",
+          exact: true,
+        },
+        {
+          key: "finances",
+          name: isAr ? "حاسبة الربحية والعملات" : isEn ? "Profitability FX" : "Rentabilité Devises",
+          href: "/dashboard/finances/rentabilite",
+          icon: Calculator,
+          color: "text-amber-600",
+          bg: "bg-amber-50 dark:bg-amber-500/10",
         },
       ],
     },
@@ -266,6 +278,11 @@ export default function LayoutClient({
   const isRouteAllowed = canAccessPathname(userRole, userPermissions, pathname);
   const firstAllowedLink = flatVisibleLinks[0]?.href || "/dashboard";
 
+  const checkLinkActive = (link: NavItem) => {
+    if (link.exact) return pathname === link.href;
+    return pathname === link.href || pathname.startsWith(`${link.href}/`);
+  };
+
   return (
     <>
       <div className="bg-promax-paradise dark:bg-[#020617] dark:bg-none transition-colors duration-500 absolute inset-0 -z-10"></div>
@@ -305,10 +322,7 @@ export default function LayoutClient({
                   </p>
                   <div className="space-y-1.5">
                     {group.items.map((link) => {
-                      const isActive =
-                        pathname === link.href ||
-                        (link.href !== "/dashboard" &&
-                          pathname.startsWith(link.href));
+                      const isActive = checkLinkActive(link);
                       return (
                         <Link
                           key={link.href}
@@ -426,10 +440,7 @@ export default function LayoutClient({
                       </p>
                       <div className="space-y-2">
                         {group.items.map((link) => {
-                          const isActive =
-                            pathname === link.href ||
-                            (link.href !== "/dashboard" &&
-                              pathname.startsWith(link.href));
+                          const isActive = checkLinkActive(link);
                           return (
                             <Link
                               key={link.href}
