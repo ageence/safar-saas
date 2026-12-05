@@ -1,6 +1,9 @@
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
-import { formatAgencyAddress } from "@/lib/agency-address";
+import {
+  formatAgencyAddress,
+  extractAgencySocials,
+} from "@/lib/agency-address";
 import { StudioPromoClient } from "./studio-promo-client";
 
 export default async function StudioPromoPage() {
@@ -94,6 +97,8 @@ export default async function StudioPromoPage() {
     }),
   ];
 
+  const socials = extractAgencySocials(agency?.address);
+
   return (
     <StudioPromoClient
       agency={{
@@ -101,6 +106,7 @@ export default async function StudioPromoPage() {
         name: agency?.name || "Agence de Voyage",
         phone: agency?.phone || "",
         address: formatAgencyAddress(agency?.address),
+        socials,
       }}
       items={items}
     />

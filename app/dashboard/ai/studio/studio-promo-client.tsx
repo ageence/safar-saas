@@ -1,5 +1,6 @@
 "use client";
-
+import Link from "next/link";
+import type { AgencySocials } from "@/lib/agency-address";
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
   Sparkles,
@@ -803,7 +804,7 @@ export function StudioPromoClient({
     name: string;
     phone: string;
     address: string;
-    socialsLine?: string;
+    socials?: AgencySocials;
   };
   items: PromoItemOption[];
 }) {
@@ -839,14 +840,46 @@ export function StudioPromoClient({
   const [photoBlur, setPhotoBlur] = useState(0);
   const [photoZoom, setPhotoZoom] = useState(100);
   const [showQrCode, setShowQrCode] = useState(false);
-  const [socialHandle, setSocialHandle] = useState(agency.socialsLine || "");
+const initFb = agency.socials?.facebookName || "";
+  const initIg = agency.socials?.instagramName || "";
+  const initTk = agency.socials?.tiktokName || "";
+
+  const [fbName, setFbName] = useState(initFb);
+  const [igName, setIgName] = useState(initIg);
+  const [tkName, setTkName] = useState(initTk);
+
+  const [showFb, setShowFb] = useState(Boolean(initFb));
+  const [showIg, setShowIg] = useState(Boolean(initIg));
+  const [showTk, setShowTk] = useState(Boolean(initTk));
 
   useEffect(() => {
-    if (agency.socialsLine) {
-      setSocialHandle((prev) => (prev.trim() ? prev : agency.socialsLine || ""));
+    if (agency.socials) {
+      if (agency.socials.facebookName) {
+        setFbName(agency.socials.facebookName);
+        setShowFb(true);
+      }
+      if (agency.socials.instagramName) {
+        setIgName(agency.socials.instagramName);
+        setShowIg(true);
+      }
+      if (agency.socials.tiktokName) {
+        setTkName(agency.socials.tiktokName);
+        setShowTk(true);
+      }
     }
-  }, [agency.socialsLine]);
+  }, [agency.socials]);
 
+  const socialHandle = [
+    showIg && igName.trim()
+      ? `IG: ${igName.trim().startsWith("@") ? igName.trim() : `@${igName.trim()}`}`
+      : "",
+    showTk && tkName.trim()
+      ? `TikTok: ${tkName.trim().startsWith("@") ? tkName.trim() : `@${tkName.trim()}`}`
+      : "",
+    showFb && fbName.trim() ? `FB: ${fbName.trim()}` : "",
+  ]
+    .filter(Boolean)
+    .join("  •  ");
   // Champs éditables du flyer
   const [badge, setBadge] = useState(
     firstItem?.category === "OMRA" ? "OMRA • PLACES LIMITÉES" : "OFFRE SPÉCIALE"
@@ -2628,17 +2661,109 @@ export function StudioPromoClient({
                 />
               </div>
 
-              <div className="sm:col-span-2">
-                <label className="text-xs font-black uppercase text-slate-500">
-                  Réseaux Sociaux en bas du flyer (Optionnel)
-                </label>
-                <input
-                  type="text"
-                  value={socialHandle}
-                  onChange={(e) => setSocialHandle(e.target.value)}
-                  placeholder="Ex: IG / TikTok : @mon_agence_voyage"
-                  className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-amber-400"
-                />
+         <div className="sm:col-span-2 space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-black uppercase text-slate-500">
+                    Réseaux Sociaux sur le Flyer (cocher pour afficher)
+                  </label>
+                  <Link
+                    href="/dashboard/parametres"
+                    className="text-[11px] font-bold text-sky-600 hover:underline"
+                  >
+                    Modifier dans Paramètres
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {/* Facebook */}
+                  <div
+                    className={`p-3 rounded-2xl border-2 space-y-2 transition-all ${
+                      showFb
+                        ? "border-blue-500 bg-blue-50/60 dark:bg-blue-500/10"
+                        : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 opacity-75"
+                    }`}
+                  >
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-black text-slate-800 dark:text-white">
+                      <input
+                        type="checkbox"
+                        checked={showFb}
+                        onChange={(e) => setShowFb(e.target.checked)}
+                        className="w-4 h-4 accent-blue-600 rounded"
+                      />
+                      <span>Facebook</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={fbName}
+                      onChange={(e) => {
+                        setFbName(e.target.value);
+                        if (e.target.value.trim()) setShowFb(true);
+                      }}
+                      placeholder="Nom page FB"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  {/* Instagram */}
+                  <div
+                    className={`p-3 rounded-2xl border-2 space-y-2 transition-all ${
+                      showIg
+                        ? "border-pink-500 bg-pink-50/60 dark:bg-pink-500/10"
+                        : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 opacity-75"
+                    }`}
+                  >
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-black text-slate-800 dark:text-white">
+                      <input
+                        type="checkbox"
+                        checked={showIg}
+                        onChange={(e) => setShowIg(e.target.checked)}
+                        className="w-4 h-4 accent-pink-600 rounded"
+                      />
+                      <span>Instagram</span>
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={igName}
+                      onChange={(e) => {
+                        setIgName(e.target.value);
+                        if (e.target.value.trim()) setShowIg(true);
+                      }}
+                      placeholder="@compte_ig"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold outline-none focus:border-pink-500"
+                    />
+                  </div>
+
+                  {/* TikTok */}
+                  <div
+                    className={`p-3 rounded-2xl border-2 space-y-2 transition-all ${
+                      showTk
+                        ? "border-slate-900 dark:border-amber-400 bg-slate-100 dark:bg-slate-800/70"
+                        : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 opacity-75"
+                    }`}
+                  >
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-black text-slate-800 dark:text-white">
+                      <input
+                        type="checkbox"
+                        checked={showTk}
+                        onChange={(e) => setShowTk(e.target.checked)}
+                        className="w-4 h-4 accent-slate-900 dark:accent-amber-400 rounded"
+                      />
+                      <span>TikTok</span>
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={tkName}
+                      onChange={(e) => {
+                        setTkName(e.target.value);
+                        if (e.target.value.trim()) setShowTk(true);
+                      }}
+                      placeholder="@compte_tiktok"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
