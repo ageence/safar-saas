@@ -25,6 +25,10 @@ import {
   Stamp,
   Ticket,
   RectangleHorizontal,
+  FileText,
+  Plane,
+  Zap,
+  Moon,
 } from "lucide-react";
 
 type FlyerFormat = "SQUARE" | "STORY";
@@ -43,6 +47,7 @@ type ThemeKey =
 type FontStyleKey = "MODERN" | "LUXURY" | "IMPACT" | "GEOMETRIC";
 type MotifKey = "ORBS" | "FLIGHT" | "ISLAMIC" | "WAVES" | "DOTS" | "GOLD_FRAME";
 type PriceCardStyle = "TICKET" | "MODERN";
+type PresetKey = "VISA" | "BILLETTERIE" | "PROMO_FLASH" | "OMRA";
 type CopyTab = "fr" | "ar" | "darija" | "whatsapp";
 
 type PromoItemOption = {
@@ -77,6 +82,182 @@ type ThemeConfig = {
   footerText: string;
   swatch: string;
 };
+
+type QuickPresetContent = {
+  badge: string;
+  title: string;
+  destination: string;
+  dates: string;
+  h1: string;
+  h2: string;
+  h3: string;
+  ctaText: string;
+};
+
+type QuickPresetConfig = {
+  key: PresetKey;
+  label: string;
+  sub: string;
+  category: "OMRA" | "VOYAGE" | "VISA";
+  theme: ThemeKey;
+  fontStyle: FontStyleKey;
+  motifs: MotifKey[];
+  priceCardStyle: PriceCardStyle;
+  showPrice: boolean;
+  price: number;
+  oldPrice: number;
+  activeCls: string;
+  icon: any;
+  fr: QuickPresetContent;
+  ar: QuickPresetContent;
+};
+
+const QUICK_PRESETS: QuickPresetConfig[] = [
+  {
+    key: "VISA",
+    label: "Visa Express",
+    sub: "Dossiers & RDV",
+    category: "VISA",
+    theme: "ROYAL",
+    fontStyle: "GEOMETRIC",
+    motifs: ["ORBS", "DOTS", "GOLD_FRAME"],
+    priceCardStyle: "MODERN",
+    showPrice: false,
+    price: 0,
+    oldPrice: 0,
+    activeCls:
+      "border-indigo-500 bg-indigo-50 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-200",
+    icon: FileText,
+    fr: {
+      badge: "SERVICE VISA • ACCOMPAGNEMENT",
+      title: "Traitement Dossier Visa",
+      destination: "Schengen • Turquie • Dubaï • Canada",
+      dates: "Dépôt & RDV toute l'année",
+      h1: "Étude & montage complet de votre dossier",
+      h2: "Prise de rendez-vous rapide (TLS / VFS / BLS)",
+      h3: "Réservation hôtel, vol & assurance voyage",
+      ctaText: "Déposer mon dossier",
+    },
+    ar: {
+      badge: "خدمات التأشيرات • مرافقة شاملة",
+      title: "معالجة ملفات التأشيرة",
+      destination: "شنغن • تركيا • دبي • كندا",
+      dates: "حجز المواعيد متوفر طيلة السنة",
+      h1: "دراسة وتجهيز الملف بالكامل باحترافية",
+      h2: "حجز موعد سريع (TLS / VFS / BLS)",
+      h3: "حجز فندقي، تذكرة طيران وتأمين سفر",
+      ctaText: "أرسل ملفك الآن",
+    },
+  },
+  {
+    key: "BILLETTERIE",
+    label: "Billetterie / Vols",
+    sub: "Toutes compagnies",
+    category: "VOYAGE",
+    theme: "AZURE",
+    fontStyle: "IMPACT",
+    motifs: ["ORBS", "FLIGHT", "WAVES"],
+    priceCardStyle: "TICKET",
+    showPrice: true,
+    price: 49500,
+    oldPrice: 0,
+    activeCls:
+      "border-sky-500 bg-sky-50 text-sky-900 dark:bg-sky-500/20 dark:text-sky-200",
+    icon: Plane,
+    fr: {
+      badge: "BILLETTERIE • MEILLEURS TARIFS",
+      title: "Billets d'Avion Tous Vols",
+      destination: "Europe • Turquie • Moyen-Orient • Asie",
+      dates: "Émission immédiate 7j/7",
+      h1: "Tarifs négociés sur toutes les compagnies",
+      h2: "Vols directs & correspondances optimisées",
+      h3: "Modification & assistance bagages garanties",
+      ctaText: "Demander un devis",
+    },
+    ar: {
+      badge: "حجز التذاكر • أفضل الأسعار",
+      title: "تذاكر طيران لجميع الوجهات",
+      destination: "أوروبا • تركيا • الشرق الأوسط • آسيا",
+      dates: "إصدار فوري للتذاكر 7/7",
+      h1: "أفضل الأسعار لدى جميع شركات الطيران",
+      h2: "رحلات مباشرة ومريحة بأقل وقت انتظار",
+      h3: "مرافقة مستمرة وإمكانية التعديل بسهولة",
+      ctaText: "اطلب السعر الآن",
+    },
+  },
+  {
+    key: "PROMO_FLASH",
+    label: "Promo Flash",
+    sub: "Badge -18% VIP",
+    category: "VOYAGE",
+    theme: "SUNSET",
+    fontStyle: "IMPACT",
+    motifs: ["ORBS", "FLIGHT", "GOLD_FRAME"],
+    priceCardStyle: "TICKET",
+    showPrice: true,
+    price: 159000,
+    oldPrice: 195000,
+    activeCls:
+      "border-rose-500 bg-rose-50 text-rose-900 dark:bg-rose-500/20 dark:text-rose-200",
+    icon: Zap,
+    fr: {
+      badge: "PROMO FLASH • 48H SEULEMENT",
+      title: "Séjour Istanbul Tout Compris",
+      destination: "Istanbul, Turquie • 8 Jours",
+      dates: "Dernières places disponibles",
+      h1: "Vol Aller / Retour + Bagages 30kg inclus",
+      h2: "Hôtel 4★ centre-ville avec Petit-Déjeuner",
+      h3: "Transferts aéroport & 3 excursions offertes",
+      ctaText: "Bloquer ma place !",
+    },
+    ar: {
+      badge: "عرض خاص • لمدة 48 ساعة فقط",
+      title: "رحلة إسطنبول شاملة كل شيء",
+      destination: "إسطنبول، تركيا • 8 أيام",
+      dates: "آخر المقاعد المتوفرة",
+      h1: "تذكرة طيران ذهاب وإياب + أمتعة 30 كلغ",
+      h2: "فندق 4 نجوم وسط المدينة مع فطور الصباح",
+      h3: "النقل من المطار + 3 جولات سياحية مجانية",
+      ctaText: "احجز مقعدك الآن !",
+    },
+  },
+  {
+    key: "OMRA",
+    label: "Omra Prestige",
+    sub: "Makkah & Madinah",
+    category: "OMRA",
+    theme: "OMRA",
+    fontStyle: "LUXURY",
+    motifs: ["ORBS", "ISLAMIC", "GOLD_FRAME"],
+    priceCardStyle: "TICKET",
+    showPrice: true,
+    price: 275000,
+    oldPrice: 0,
+    activeCls:
+      "border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200",
+    icon: Moon,
+    fr: {
+      badge: "OMRA CONFORT • PLACES LIMITÉES",
+      title: "Programme Omra 15 Jours",
+      destination: "Makkah & Madinah • Vol Direct",
+      dates: "Départs chaque quinzaine",
+      h1: "Hôtels sélectionnés proches des Haramain",
+      h2: "Vol Aller / Retour + Visa Omra + Assurance",
+      h3: "Encadrement religieux & Mourafiq expérimenté",
+      ctaText: "Réserver ma place",
+    },
+    ar: {
+      badge: "عمرة مباركة • الأماكن محدودة",
+      title: "برنامج عمرة 15 يوماً",
+      destination: "مكة المكرمة والمدينة المنورة • رحلة مباشرة",
+      dates: "انطلاقات منتظمة كل أسبوعين",
+      h1: "فنادق مختارة وقريبة من الحرمين الشريفين",
+      h2: "تذكرة طيران + تأشيرة العمرة + التأمين الصحي",
+      h3: "مرافقة دينية وإرشاد متكامل طيلة الرحلة",
+      ctaText: "احجز مقعدك الآن",
+    },
+  },
+];
 
 const THEMES: Record<ThemeKey, ThemeConfig> = {
   AZURE: {
@@ -627,6 +808,7 @@ export function StudioPromoClient({
   const firstItem = items[0];
 
   const [selectedItemId, setSelectedItemId] = useState(firstItem?.id || "");
+  const [activePreset, setActivePreset] = useState<PresetKey | null>(null);
   const [category, setCategory] = useState<"OMRA" | "VOYAGE" | "VISA">(
     firstItem?.category || "VOYAGE"
   );
@@ -803,8 +985,36 @@ export function StudioPromoClient({
     );
   };
 
+  // Application d'un Modèle Rapide (Visa / Billetterie / Promo Flash / Omra)
+  const applyQuickPreset = (preset: QuickPresetConfig, langOverride?: FlyerLang) => {
+    const targetLang = langOverride || flyerLang;
+    const content = preset[targetLang];
+
+    setSelectedItemId("");
+    setActivePreset(preset.key);
+    setCategory(preset.category);
+    setTheme(preset.theme);
+    setFontStyle(preset.fontStyle);
+    setMotifs([...preset.motifs]);
+    setPriceCardStyle(preset.priceCardStyle);
+    setShowPrice(preset.showPrice);
+    setPrice(preset.price);
+    setOldPrice(preset.oldPrice);
+    setBadge(content.badge);
+    setTitle(content.title);
+    setDestination(content.destination);
+    setDates(content.dates);
+    setH1(content.h1);
+    setH2(content.h2);
+    setH3(content.h3);
+    setCtaText(content.ctaText);
+    setBgImageSrc(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
   const handleImportItem = (id: string) => {
     setSelectedItemId(id);
+    setActivePreset(null);
     const found = items.find((item) => item.id === id);
     if (!found) return;
 
@@ -862,6 +1072,25 @@ export function StudioPromoClient({
 
   const handleSwitchFlyerLang = (next: FlyerLang) => {
     setFlyerLang(next);
+
+    // Si un modèle rapide est actif, on traduit instantanément ses textes par défaut
+    if (activePreset) {
+      const preset = QUICK_PRESETS.find((p) => p.key === activePreset);
+      if (preset) {
+        const prevContent = preset[flyerLang];
+        const nextContent = preset[next];
+        if (badge === prevContent.badge) setBadge(nextContent.badge);
+        if (title === prevContent.title) setTitle(nextContent.title);
+        if (destination === prevContent.destination) setDestination(nextContent.destination);
+        if (dates === prevContent.dates) setDates(nextContent.dates);
+        if (h1 === prevContent.h1) setH1(nextContent.h1);
+        if (h2 === prevContent.h2) setH2(nextContent.h2);
+        if (h3 === prevContent.h3) setH3(nextContent.h3);
+        if (ctaText === prevContent.ctaText) setCtaText(nextContent.ctaText);
+        return;
+      }
+    }
+
     if (next === "ar") {
       if (badge.includes("OFFRE") || badge.includes("OMRA")) {
         setBadge(
@@ -1038,14 +1267,13 @@ export function StudioPromoClient({
         pEndY,
         1.45,
         isAr ? Math.PI + 0.25 : -0.25,
-        effectiveLight ? th.accent : th.accent
+        th.accent
       );
       ctx.restore();
     }
 
     if (motifs.includes("ISLAMIC")) {
       ctx.save();
-      // Grande arche orientale subtile en arrière-plan
       ctx.strokeStyle = motifAccent;
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -1056,7 +1284,6 @@ export function StudioPromoClient({
       ctx.lineTo(W - 90, H - 90);
       ctx.stroke();
 
-      // Étoiles géométriques 8 branches
       drawStar8(ctx, isAr ? 170 : W - 170, isStory ? 370 : 265, 36, 17, motifAccent);
       drawStar8(ctx, isAr ? 235 : W - 235, isStory ? 430 : 315, 18, 8, motifStroke);
       drawStar8(ctx, isAr ? W - 150 : 150, H - 360, 26, 12, motifStroke);
@@ -1393,7 +1620,6 @@ export function StudioPromoClient({
       ctx.textBaseline = "alphabetic";
       ctx.direction = isAr ? "rtl" : "ltr";
 
-      // Label "À PARTIR DE" + ancien prix barré
       const labelY = ticketY + (isStory ? 62 : 48);
       ctx.font = `800 ${isStory ? 24 : 19}px ${fontFamily}`;
       ctx.fillStyle = th.ticketMuted;
@@ -1419,7 +1645,6 @@ export function StudioPromoClient({
         ctx.stroke();
       }
 
-      // Grand Prix Principal
       const priceCenterY = ticketY + (isStory ? 168 : 126);
       const numStr = new Intl.NumberFormat("fr-DZ").format(price);
       const unitStr = isAr ? "د.ج" : "DA";
@@ -1464,7 +1689,6 @@ export function StudioPromoClient({
       ctx.fillText(unitStr, numW + 12 + unitBgW / 2, -unitBgH / 2 + 3);
       ctx.restore();
 
-      // Sous-ligne uniquement quand le prix est affiché
       ctx.textAlign = isAr ? "right" : "left";
       ctx.direction = isAr ? "rtl" : "ltr";
       ctx.font = `700 ${isStory ? 22 : 18}px ${fontFamily}`;
@@ -1479,7 +1703,6 @@ export function StudioPromoClient({
       );
       ctx.restore();
     } else {
-      // PRIX MASQUÉ : UNIQUEMENT "Contactez-nous pour le prix" / "تواصل معنا للسعر"
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -1542,7 +1765,6 @@ export function StudioPromoClient({
       }
     }
 
-    // Bouton CTA vibrant dans le ticket (centré verticalement si prix masqué)
     const ctaBtnH = isStory ? 76 : 62;
     const ctaBtnY = isPriceDisplayed
       ? ticketY + ticketH - ctaBtnH - (isStory ? 46 : 32)
@@ -1612,7 +1834,6 @@ export function StudioPromoClient({
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    // Numéro de téléphone
     ctx.direction = "ltr";
     ctx.fillStyle = effectiveLight ? "#fbbf24" : th.accent;
     ctx.font = `900 ${isStory ? 44 : 33}px ${fontFamily}`;
@@ -1623,7 +1844,6 @@ export function StudioPromoClient({
       footerTextMaxW
     );
 
-    // Agence + Adresse
     ctx.direction = isAr ? "rtl" : "ltr";
     ctx.fillStyle = th.footerText;
     ctx.font = `700 ${isStory ? 23 : 18}px ${fontFamily}`;
@@ -1635,7 +1855,6 @@ export function StudioPromoClient({
       footerTextMaxW
     );
 
-    // Réseau social optionnel
     if (socialHandle.trim()) {
       ctx.direction = "ltr";
       ctx.fillStyle = effectiveLight ? "#93c5fd" : "rgba(255,255,255,0.72)";
@@ -1748,14 +1967,10 @@ export function StudioPromoClient({
         }
       }
 
-      setGeneratedCopy(
-        buildLocalFallbackCopy({ ...payload, showPrice })
-      );
+      setGeneratedCopy(buildLocalFallbackCopy({ ...payload, showPrice }));
       setAiSource("template");
     } catch {
-      setGeneratedCopy(
-        buildLocalFallbackCopy({ ...payload, showPrice })
-      );
+      setGeneratedCopy(buildLocalFallbackCopy({ ...payload, showPrice }));
       setAiSource("template");
     } finally {
       setAiLoading(false);
@@ -1790,7 +2005,7 @@ export function StudioPromoClient({
               Studio Promo : Flyers &amp; Textes Pub IA
             </h1>
             <p className="text-slate-400 text-sm font-medium mt-1">
-              Polices, 10 thèmes, motifs au choix, logo agence, QR vitrine et textes Facebook/Instagram/TikTok/WhatsApp en 1 clic.
+              Modèles rapides (Visa, Billetterie, Promo Flash, Omra), polices, 10 thèmes, motifs, logo agence et textes IA en 1 clic.
             </p>
           </div>
         </div>
@@ -1825,22 +2040,55 @@ export function StudioPromoClient({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-7">
         {/* COLONNE GAUCHE : STUDIO D'ÉDITION COMPLET */}
         <div className="xl:col-span-6 space-y-6">
-          {/* 1. SOURCE, FORMAT, LANGUE & ARRIÈRE-PLANS */}
+          {/* 1. MODÈLES RAPIDES + SOURCE + FORMAT + ARRIÈRE-PLANS */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
             <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-amber-500" /> 1. Source, Format &amp; Arrière-Plan
+              <Sparkles className="w-5 h-5 text-amber-500" /> 1. Modèles Rapides, Format &amp; Thème
             </h2>
+
+            {/* MODÈLES RAPIDES 1-CLIC (VISA / BILLETTERIE / PROMO FLASH / OMRA) */}
+            <div>
+              <label className="text-xs font-black uppercase text-slate-500 block mb-2">
+                Modèles Prêts à l&apos;Emploi (1 clic)
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {QUICK_PRESETS.map((preset) => {
+                  const Icon = preset.icon;
+                  const active = activePreset === preset.key;
+                  return (
+                    <button
+                      key={preset.key}
+                      type="button"
+                      onClick={() => applyQuickPreset(preset)}
+                      className={`p-3 rounded-2xl border-2 text-left transition-all flex flex-col gap-1 ${
+                        active
+                          ? preset.activeCls
+                          : "border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:border-amber-400"
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 flex-shrink-0" />
+                      <span className="text-xs font-black leading-tight truncate">
+                        {preset.label}
+                      </span>
+                      <span className="text-[10px] font-bold opacity-70 truncate">
+                        {preset.sub}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             <div>
               <label className="text-xs font-black uppercase text-slate-500">
-                Importer depuis tes Offres / Omra
+                Ou importer depuis tes Offres / Omra
               </label>
               <select
                 value={selectedItemId}
                 onChange={(e) => handleImportItem(e.target.value)}
                 className="w-full mt-1.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-800 dark:text-white outline-none focus:border-amber-400"
               >
-                <option value="">Création manuelle...</option>
+                <option value="">Choisir une offre / programme existant...</option>
                 {items.map((item) => (
                   <option key={item.id} value={item.id}>
                     [{item.category}] {item.title} —{" "}
@@ -1947,7 +2195,6 @@ export function StudioPromoClient({
             {/* PHOTO DE FOND + LOGO AGENCE */}
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Upload Photo */}
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                   <span className="text-xs font-black text-slate-600 dark:text-slate-300 flex items-center gap-1.5 truncate">
                     <ImageIcon className="w-4 h-4 text-sky-500 flex-shrink-0" /> Photo fond
@@ -1982,7 +2229,6 @@ export function StudioPromoClient({
                   </div>
                 </div>
 
-                {/* Upload Logo Agence */}
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                   <span className="text-xs font-black text-slate-600 dark:text-slate-300 flex items-center gap-1.5 truncate">
                     <Stamp className="w-4 h-4 text-amber-500 flex-shrink-0" /> Logo agence
@@ -2018,7 +2264,6 @@ export function StudioPromoClient({
                 </div>
               </div>
 
-              {/* Réglages Photo (Contraste, Flou, Zoom) */}
               {loadedImage && (
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
                   <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
@@ -2079,7 +2324,6 @@ export function StudioPromoClient({
               <Type className="w-5 h-5 text-sky-500" /> 2. Police d&apos;Écriture, Motifs &amp; Style
             </h2>
 
-            {/* Choix de la police */}
             <div>
               <label className="text-xs font-black uppercase text-slate-500 block mb-2">
                 Type de Police (FR &amp; AR)
@@ -2109,7 +2353,6 @@ export function StudioPromoClient({
               </div>
             </div>
 
-            {/* Taille du titre */}
             <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
               <span className="whitespace-nowrap">Taille du titre :</span>
               <input
@@ -2123,7 +2366,6 @@ export function StudioPromoClient({
               <span className="w-10 text-right font-black">{titleScale}%</span>
             </div>
 
-            {/* Motifs décoratifs activables */}
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5">
@@ -2161,7 +2403,6 @@ export function StudioPromoClient({
               </div>
             </div>
 
-            {/* Style carte prix + QR Code Vitrine */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
               <div>
                 <label className="text-xs font-black uppercase text-slate-500 block mb-1.5">
@@ -2220,7 +2461,6 @@ export function StudioPromoClient({
                 3. Textes &amp; Tarif sur l&apos;Affiche
               </h2>
 
-              {/* TOGGLE AFFICHER / MASQUER LE PRIX */}
               <button
                 type="button"
                 onClick={() => setShowPrice((prev) => !prev)}
@@ -2394,7 +2634,6 @@ export function StudioPromoClient({
 
         {/* COLONNE DROITE : APERÇU CANVAS HD + TEXTES PUB IA */}
         <div className="xl:col-span-6 space-y-6">
-          {/* APERÇU FLYER EN DIRECT (STICKY SUR GRAND ÉCRAN) */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-black text-slate-900 dark:text-white">
@@ -2421,7 +2660,6 @@ export function StudioPromoClient({
             </div>
           </div>
 
-          {/* GÉNÉRATEUR DE TEXTES PUBLICITAIRES IA */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
