@@ -17,11 +17,32 @@ import {
   Trash2,
   Megaphone,
   SlidersHorizontal,
+  Type,
+  Shapes,
+  QrCode,
+  Eye,
+  EyeOff,
+  Stamp,
+  Ticket,
+  RectangleHorizontal,
 } from "lucide-react";
 
 type FlyerFormat = "SQUARE" | "STORY";
 type FlyerLang = "fr" | "ar";
-type ThemeKey = "AZURE" | "OMRA" | "IVORY" | "SUNSET" | "PRESTIGE";
+type ThemeKey =
+  | "AZURE"
+  | "OMRA"
+  | "IVORY"
+  | "SUNSET"
+  | "PRESTIGE"
+  | "SAHARA"
+  | "ROYAL"
+  | "LAGOON"
+  | "BORDEAUX"
+  | "MINT";
+type FontStyleKey = "MODERN" | "LUXURY" | "IMPACT" | "GEOMETRIC";
+type MotifKey = "ORBS" | "FLIGHT" | "ISLAMIC" | "WAVES" | "DOTS" | "GOLD_FRAME";
+type PriceCardStyle = "TICKET" | "MODERN";
 type CopyTab = "fr" | "ar" | "darija" | "whatsapp";
 
 type PromoItemOption = {
@@ -75,7 +96,7 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     ticketBgEnd: "#f8fafc",
     ticketText: "#0f172a",
     ticketMuted: "#64748b",
-    footerBg: "rgba(2, 6, 23, 0.72)",
+    footerBg: "rgba(2, 6, 23, 0.74)",
     footerText: "rgba(255, 255, 255, 0.90)",
     swatch: "from-sky-400 via-sky-600 to-blue-950",
   },
@@ -91,12 +112,12 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     accentEnd: "#d97706",
     badgeText: "#022c22",
     cardBg: "rgba(255, 255, 255, 0.11)",
-    cardBorder: "rgba(253, 230, 138, 0.32)",
+    cardBorder: "rgba(253, 230, 138, 0.34)",
     ticketBgStart: "#fffdf7",
     ticketBgEnd: "#fef3c7",
     ticketText: "#064e3b",
     ticketMuted: "#047857",
-    footerBg: "rgba(2, 44, 34, 0.80)",
+    footerBg: "rgba(2, 44, 34, 0.82)",
     footerText: "rgba(236, 253, 245, 0.92)",
     swatch: "from-emerald-500 via-emerald-800 to-amber-500",
   },
@@ -111,7 +132,7 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     accent: "#0284c7",
     accentEnd: "#0369a1",
     badgeText: "#ffffff",
-    cardBg: "rgba(255, 255, 255, 0.85)",
+    cardBg: "rgba(255, 255, 255, 0.86)",
     cardBorder: "rgba(14, 165, 233, 0.25)",
     ticketBgStart: "#0f172a",
     ticketBgEnd: "#1e293b",
@@ -154,7 +175,7 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     accentEnd: "#f59e0b",
     badgeText: "#020617",
     cardBg: "rgba(255, 255, 255, 0.08)",
-    cardBorder: "rgba(245, 158, 11, 0.35)",
+    cardBorder: "rgba(245, 158, 11, 0.36)",
     ticketBgStart: "#fefce8",
     ticketBgEnd: "#fef3c7",
     ticketText: "#0f172a",
@@ -163,7 +184,151 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     footerText: "rgba(248, 250, 252, 0.90)",
     swatch: "from-slate-700 via-slate-900 to-amber-500",
   },
+  SAHARA: {
+    label: "Sahara Cuivre",
+    isLight: false,
+    bgStart: "#b45309",
+    bgMid: "#78350f",
+    bgEnd: "#291408",
+    titleColor: "#fffbeb",
+    subTextColor: "rgba(254, 243, 199, 0.92)",
+    accent: "#fde68a",
+    accentEnd: "#f59e0b",
+    badgeText: "#291408",
+    cardBg: "rgba(255, 251, 235, 0.12)",
+    cardBorder: "rgba(253, 230, 138, 0.30)",
+    ticketBgStart: "#fffbeb",
+    ticketBgEnd: "#fef3c7",
+    ticketText: "#451a03",
+    ticketMuted: "#92400e",
+    footerBg: "rgba(28, 12, 4, 0.82)",
+    footerText: "rgba(254, 243, 199, 0.92)",
+    swatch: "from-amber-500 via-amber-800 to-stone-950",
+  },
+  ROYAL: {
+    label: "Nuit Royale",
+    isLight: false,
+    bgStart: "#4338ca",
+    bgMid: "#1e1b4b",
+    bgEnd: "#090724",
+    titleColor: "#ffffff",
+    subTextColor: "rgba(224, 231, 255, 0.92)",
+    accent: "#38bdf8",
+    accentEnd: "#818cf8",
+    badgeText: "#090724",
+    cardBg: "rgba(255, 255, 255, 0.11)",
+    cardBorder: "rgba(129, 140, 248, 0.35)",
+    ticketBgStart: "#ffffff",
+    ticketBgEnd: "#eef2ff",
+    ticketText: "#1e1b4b",
+    ticketMuted: "#4338ca",
+    footerBg: "rgba(9, 7, 36, 0.82)",
+    footerText: "rgba(224, 231, 255, 0.92)",
+    swatch: "from-indigo-500 via-indigo-900 to-sky-400",
+  },
+  LAGOON: {
+    label: "Lagon Turquoise",
+    isLight: false,
+    bgStart: "#06b6d4",
+    bgMid: "#0f766e",
+    bgEnd: "#042f2e",
+    titleColor: "#ffffff",
+    subTextColor: "rgba(240, 253, 250, 0.94)",
+    accent: "#fef08a",
+    accentEnd: "#f59e0b",
+    badgeText: "#042f2e",
+    cardBg: "rgba(255, 255, 255, 0.14)",
+    cardBorder: "rgba(255, 255, 255, 0.28)",
+    ticketBgStart: "#ffffff",
+    ticketBgEnd: "#f0fdfa",
+    ticketText: "#134e4a",
+    ticketMuted: "#0f766e",
+    footerBg: "rgba(4, 47, 46, 0.82)",
+    footerText: "rgba(240, 253, 250, 0.92)",
+    swatch: "from-cyan-400 via-teal-600 to-emerald-950",
+  },
+  BORDEAUX: {
+    label: "Bordeaux VIP",
+    isLight: false,
+    bgStart: "#9f1239",
+    bgMid: "#581c36",
+    bgEnd: "#240814",
+    titleColor: "#ffffff",
+    subTextColor: "rgba(255, 241, 242, 0.92)",
+    accent: "#fde68a",
+    accentEnd: "#eab308",
+    badgeText: "#240814",
+    cardBg: "rgba(255, 255, 255, 0.11)",
+    cardBorder: "rgba(253, 230, 138, 0.30)",
+    ticketBgStart: "#fffdf9",
+    ticketBgEnd: "#ffe4e6",
+    ticketText: "#4c0519",
+    ticketMuted: "#9f1239",
+    footerBg: "rgba(36, 8, 20, 0.84)",
+    footerText: "rgba(255, 241, 242, 0.92)",
+    swatch: "from-rose-700 via-rose-950 to-amber-400",
+  },
+  MINT: {
+    label: "Perle Menthe",
+    isLight: true,
+    bgStart: "#ecfdf5",
+    bgMid: "#ffffff",
+    bgEnd: "#fef3c7",
+    titleColor: "#064e3b",
+    subTextColor: "#065f46",
+    accent: "#059669",
+    accentEnd: "#047857",
+    badgeText: "#ffffff",
+    cardBg: "rgba(255, 255, 255, 0.88)",
+    cardBorder: "rgba(5, 150, 105, 0.25)",
+    ticketBgStart: "#064e3b",
+    ticketBgEnd: "#022c22",
+    ticketText: "#ffffff",
+    ticketMuted: "#a7f3d0",
+    footerBg: "#022c22",
+    footerText: "rgba(236, 253, 245, 0.92)",
+    swatch: "from-emerald-100 via-white to-amber-200",
+  },
 };
+
+const FONT_STYLES: Record<
+  FontStyleKey,
+  { label: string; sample: string; frStack: string; arStack: string }
+> = {
+  MODERN: {
+    label: "Moderne",
+    sample: "Aa • أب",
+    frStack: "'Poppins', 'Segoe UI', Arial, sans-serif",
+    arStack: "'Cairo', 'Tahoma', Arial, sans-serif",
+  },
+  LUXURY: {
+    label: "Luxe Serif",
+    sample: "Aa • أب",
+    frStack: "'Playfair Display', Georgia, 'Times New Roman', serif",
+    arStack: "'Amiri', Georgia, 'Tahoma', serif",
+  },
+  IMPACT: {
+    label: "Impact Pub",
+    sample: "AA • أب",
+    frStack: "'Oswald', 'Arial Narrow', Impact, sans-serif",
+    arStack: "'Tajawal', 'Cairo', Arial, sans-serif",
+  },
+  GEOMETRIC: {
+    label: "Épurée Pro",
+    sample: "Aa • أب",
+    frStack: "'Montserrat', 'Helvetica Neue', Arial, sans-serif",
+    arStack: "'Tajawal', 'Segoe UI', Arial, sans-serif",
+  },
+};
+
+const MOTIF_OPTIONS: { key: MotifKey; label: string }[] = [
+  { key: "ORBS", label: "Halos Lumineux" },
+  { key: "FLIGHT", label: "Avion & Trajectoire" },
+  { key: "ISLAMIC", label: "Arche & Étoiles Omra" },
+  { key: "WAVES", label: "Vagues Horizon" },
+  { key: "DOTS", label: "Trame Points" },
+  { key: "GOLD_FRAME", label: "Cadre Or Luxe" },
+];
 
 function roundRectPath(
   ctx: CanvasRenderingContext2D,
@@ -183,7 +348,6 @@ function roundRectPath(
   ctx.closePath();
 }
 
-// Forme Ticket / Boarding-Pass avec encoches latérales élégantes
 function ticketPath(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -215,22 +379,25 @@ function drawCoverImage(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
   w: number,
-  h: number
+  h: number,
+  zoomPct = 100
 ) {
+  const zoom = Math.max(1, zoomPct / 100);
   const imgRatio = img.width / img.height;
   const canvasRatio = w / h;
   let drawW = w;
   let drawH = h;
-  let offsetX = 0;
-  let offsetY = 0;
 
   if (imgRatio > canvasRatio) {
     drawW = h * imgRatio;
-    offsetX = (w - drawW) / 2;
   } else {
     drawH = w / imgRatio;
-    offsetY = (h - drawH) / 2;
   }
+
+  drawW *= zoom;
+  drawH *= zoom;
+  const offsetX = (w - drawW) / 2;
+  const offsetY = (h - drawH) / 2;
   ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
 }
 
@@ -281,6 +448,65 @@ function drawPinDot(
   ctx.restore();
 }
 
+function drawStar8(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  outerR: number,
+  innerR: number,
+  color: string
+) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = (i * Math.PI) / 8 - Math.PI / 2;
+    const x = cx + Math.cos(angle) * r;
+    const y = cy + Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPlaneSilhouette(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale: number,
+  angleRad: number,
+  color: string
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angleRad);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(26, 0);
+  ctx.lineTo(8, 5);
+  ctx.lineTo(-4, 22);
+  ctx.lineTo(-10, 22);
+  ctx.lineTo(-3, 5);
+  ctx.lineTo(-16, 4);
+  ctx.lineTo(-22, 11);
+  ctx.lineTo(-26, 11);
+  ctx.lineTo(-22, 0);
+  ctx.lineTo(-26, -11);
+  ctx.lineTo(-22, -11);
+  ctx.lineTo(-16, -4);
+  ctx.lineTo(-3, -5);
+  ctx.lineTo(-10, -22);
+  ctx.lineTo(-4, -22);
+  ctx.lineTo(8, -5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 function wrapTextLines(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -322,6 +548,7 @@ function buildLocalFallbackCopy(params: {
   destination: string;
   price: number;
   oldPrice: number;
+  showPrice: boolean;
   dates: string;
   badge: string;
   highlights: string[];
@@ -331,8 +558,9 @@ function buildLocalFallbackCopy(params: {
   category: "OMRA" | "VOYAGE" | "VISA";
 }): Record<CopyTab, string> {
   const fmt = (n: number) => new Intl.NumberFormat("fr-DZ").format(Math.round(n));
-  const priceStr = params.price > 0 ? `${fmt(params.price)} DA` : "Sur demande";
-  const hasPromo = params.oldPrice > params.price && params.price > 0;
+  const priceVisible = params.showPrice && params.price > 0;
+  const priceStr = priceVisible ? `${fmt(params.price)} DA` : "";
+  const hasPromo = priceVisible && params.oldPrice > params.price;
   const bullets = params.highlights.filter(Boolean).map((b) => `✅ ${b}`).join("\n");
   const contact = [
     params.agencyPhone ? `📞 ${params.agencyPhone}` : "",
@@ -345,32 +573,40 @@ function buildLocalFallbackCopy(params: {
     fr: `✨ ${params.badge || "OFFRE SPÉCIALE"} — ${params.title} ✨\n\n🌍 Destination : ${
       params.destination || params.title
     }${params.dates ? `\n📅 Dates : ${params.dates}` : ""}\n${
-      hasPromo
-        ? `🔥 PROMO : ${priceStr} (au lieu de ${fmt(params.oldPrice)} DA) !`
-        : `💰 À partir de : ${priceStr}`
+      priceVisible
+        ? hasPromo
+          ? `🔥 PROMO : ${priceStr} (au lieu de ${fmt(params.oldPrice)} DA) !`
+          : `💰 À partir de : ${priceStr}`
+        : `📩 Contactez-nous pour le prix et le programme complet !`
     }${bullets ? `\n\n${bullets}` : ""}\n\n⚡ Places limitées ! Réservez dès maintenant avec ${
       params.agencyName
     }.\n${contact}`,
     ar: `✨ ${params.title} ✨\n\n🌍 الوجهة : ${params.destination || params.title}${
       params.dates ? `\n📅 التواريخ : ${params.dates}` : ""
     }\n${
-      hasPromo
-        ? `🔥 عرض خاص : ${priceStr} فقط (بدلاً من ${fmt(params.oldPrice)} د.ج)`
-        : `💰 السعر ابتداءً من : ${priceStr}`
+      priceVisible
+        ? hasPromo
+          ? `🔥 عرض خاص : ${priceStr} فقط (بدلاً من ${fmt(params.oldPrice)} د.ج)`
+          : `💰 السعر ابتداءً من : ${priceStr}`
+        : `📩 تواصل معنا للسعر وكافة التفاصيل !`
     }${bullets ? `\n\n${bullets}` : ""}\n\n⚡ الأماكن محدودة! احجز الآن مع وكالة ${
       params.agencyName
     }.\n${contact}`,
     darija: `🔥 هاو جا الجديد عند ${params.agencyName} ! 🔥\n\n✈️ ${params.title} — ${
       params.destination || ""
     }${params.dates ? `\n📅 وقتاش : ${params.dates}` : ""}\n${
-      hasPromo
-        ? `💸 برومو قوية : غير بـ ${priceStr} في بلاصة ${fmt(params.oldPrice)} DA !`
-        : `💸 السعر : غير بـ ${priceStr} برك !`
+      priceVisible
+        ? hasPromo
+          ? `💸 برومو قوية : غير بـ ${priceStr} في بلاصة ${fmt(params.oldPrice)} DA !`
+          : `💸 السعر : غير بـ ${priceStr} برك !`
+        : `💬 ابعتلنا ميساج ولا عيطلنا نعطوك السعر والتفاصيل !`
     }${bullets ? `\n\n${bullets}` : ""}\n\n⏳ البلايص راهم يطيرو، ريزيرفي اليوم 👇\n${contact}`,
     whatsapp: `Salam 👋\n*${params.agencyName}* vous propose :\n\n🌟 *${params.title}*\n📍 ${
       params.destination || ""
-    }${params.dates ? `\n📅 ${params.dates}` : ""}\n💰 *${priceStr}*${
-      hasPromo ? ` _(au lieu de ${fmt(params.oldPrice)} DA)_` : ""
+    }${params.dates ? `\n📅 ${params.dates}` : ""}\n${
+      priceVisible
+        ? `💰 *${priceStr}*${hasPromo ? ` _(au lieu de ${fmt(params.oldPrice)} DA)_` : ""}`
+        : `💬 *Contactez-nous pour le prix*`
     }${bullets ? `\n\n${bullets}` : ""}\n\nAppelez-nous au *${
       params.agencyPhone || "notre agence"
     }* pour réserver !`,
@@ -384,8 +620,9 @@ export function StudioPromoClient({
   agency: { id: string; name: string; phone: string; address: string };
   items: PromoItemOption[];
 }) {
-const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
 
   const firstItem = items[0];
 
@@ -398,7 +635,23 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [theme, setTheme] = useState<ThemeKey>(
     firstItem?.category === "OMRA" ? "OMRA" : "AZURE"
   );
-  const [overlayStrength, setOverlayStrength] = useState(60);
+  const [fontStyle, setFontStyle] = useState<FontStyleKey>("MODERN");
+  const [titleScale, setTitleScale] = useState(100);
+  const [priceCardStyle, setPriceCardStyle] = useState<PriceCardStyle>("TICKET");
+
+  // Motifs combinables
+  const [motifs, setMotifs] = useState<MotifKey[]>(
+    firstItem?.category === "OMRA"
+      ? ["ORBS", "ISLAMIC", "GOLD_FRAME"]
+      : ["ORBS", "FLIGHT", "GOLD_FRAME"]
+  );
+
+  // Contrôles Photo & Extras pro
+  const [overlayStrength, setOverlayStrength] = useState(58);
+  const [photoBlur, setPhotoBlur] = useState(0);
+  const [photoZoom, setPhotoZoom] = useState(100);
+  const [showQrCode, setShowQrCode] = useState(false);
+  const [socialHandle, setSocialHandle] = useState("");
 
   // Champs éditables du flyer
   const [badge, setBadge] = useState(
@@ -408,6 +661,7 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [destination, setDestination] = useState(
     firstItem?.destination || "Istanbul, Turquie"
   );
+  const [showPrice, setShowPrice] = useState(true);
   const [price, setPrice] = useState(firstItem?.price || 189000);
   const [oldPrice, setOldPrice] = useState(0);
   const [dates, setDates] = useState(firstItem?.dates || "Départs chaque semaine");
@@ -422,12 +676,17 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
   );
   const [ctaText, setCtaText] = useState("Réservez vite !");
 
-  // Image de fond
+  // Images chargées (Photo de fond, Logo agence, QR Code vitrine)
   const [bgImageSrc, setBgImageSrc] = useState<string | null>(
     firstItem?.imageUrl || null
   );
   const [loadedImage, setLoadedImage] = useState<HTMLImageElement | null>(null);
   const [corsFallbackNotice, setCorsFallbackNotice] = useState(false);
+
+  const [logoSrc, setLogoSrc] = useState<string | null>(null);
+  const [loadedLogo, setLoadedLogo] = useState<HTMLImageElement | null>(null);
+  const [loadedQr, setLoadedQr] = useState<HTMLImageElement | null>(null);
+  const [fontTick, setFontTick] = useState(0);
 
   // Textes Pub IA
   const [aiLoading, setAiLoading] = useState(false);
@@ -441,6 +700,24 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     whatsapp: "",
   });
 
+  // Chargement dynamique des polices Google Fonts (FR + AR) pour le Canvas
+  useEffect(() => {
+    const linkId = "safar-studio-google-fonts";
+    if (!document.getElementById(linkId)) {
+      const link = document.createElement("link");
+      link.id = linkId;
+      link.rel = "stylesheet";
+      link.href =
+        "https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@700;900&family=Montserrat:wght@700;900&family=Oswald:wght@700&family=Playfair+Display:wght@700;900&family=Poppins:wght@700;900&family=Tajawal:wght@700;900&display=swap";
+      document.head.appendChild(link);
+    }
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => setFontTick((v) => v + 1));
+    }
+  }, []);
+
+  // Chargement photo de fond
   useEffect(() => {
     if (!bgImageSrc) {
       setLoadedImage(null);
@@ -473,6 +750,59 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     };
   }, [bgImageSrc]);
 
+  // Chargement logo agence
+  useEffect(() => {
+    if (!logoSrc) {
+      setLoadedLogo(null);
+      return;
+    }
+    let cancelled = false;
+    const img = new Image();
+    img.onload = () => {
+      if (!cancelled) setLoadedLogo(img);
+    };
+    img.onerror = () => {
+      if (!cancelled) setLoadedLogo(null);
+    };
+    img.src = logoSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [logoSrc]);
+
+  // Chargement QR Code vitrine agence (CORS-safe)
+  useEffect(() => {
+    if (!showQrCode || !agency.id) {
+      setLoadedQr(null);
+      return;
+    }
+    let cancelled = false;
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "https://safar.pro";
+    const storefrontUrl = `${origin}/agence/${agency.id}`;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (!cancelled) setLoadedQr(img);
+    };
+    img.onerror = () => {
+      if (!cancelled) setLoadedQr(null);
+    };
+    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=${encodeURIComponent(
+      storefrontUrl
+    )}`;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [showQrCode, agency.id]);
+
+  const toggleMotif = (key: MotifKey) => {
+    setMotifs((prev) =>
+      prev.includes(key) ? prev.filter((m) => m !== key) : [...prev, key]
+    );
+  };
+
   const handleImportItem = (id: string) => {
     setSelectedItemId(id);
     const found = items.find((item) => item.id === id);
@@ -480,6 +810,11 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
     setCategory(found.category);
     setTheme(found.category === "OMRA" ? "OMRA" : "AZURE");
+    setMotifs(
+      found.category === "OMRA"
+        ? ["ORBS", "ISLAMIC", "GOLD_FRAME"]
+        : ["ORBS", "FLIGHT", "GOLD_FRAME"]
+    );
     setBadge(
       found.category === "OMRA"
         ? flyerLang === "ar"
@@ -492,6 +827,7 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     setTitle(found.title);
     setDestination(found.destination);
     setPrice(found.price);
+    setShowPrice(found.price > 0);
     setOldPrice(0);
     setDates(found.dates);
     setH1(found.highlights[0] || "");
@@ -507,6 +843,18 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     reader.onload = () => {
       if (typeof reader.result === "string") {
         setBgImageSrc(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleUploadLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setLogoSrc(reader.result);
       }
     };
     reader.readAsDataURL(file);
@@ -536,7 +884,7 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
   };
 
   // =========================================================================
-  // MOTEUR DE RENDU FLYER HAUTE DÉFINITION (DESIGN VIP + CARTE PRIX TICKET)
+  // MOTEUR DE RENDU FLYER HD (POLICES + 10 THÈMES + 6 MOTIFS + PRIX MASQUABLE)
   // =========================================================================
   const renderFlyer = useCallback(() => {
     const canvas = canvasRef.current;
@@ -554,15 +902,21 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const th = THEMES[theme];
     const hasPhoto = Boolean(loadedImage);
     const effectiveLight = th.isLight && !hasPhoto;
+    const isPriceDisplayed = showPrice && price > 0;
 
-    const fontFamily = isAr
-      ? "'Tahoma', 'Segoe UI', Arial, sans-serif"
-      : "'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
+    const fontCfg = FONT_STYLES[fontStyle];
+    const fontFamily = isAr ? fontCfg.arStack : fontCfg.frStack;
+    const motifStroke = effectiveLight
+      ? "rgba(15, 23, 42, 0.11)"
+      : "rgba(255, 255, 255, 0.14)";
+    const motifAccent = effectiveLight
+      ? "rgba(2, 132, 199, 0.16)"
+      : "rgba(253, 230, 138, 0.22)";
 
     ctx.save();
     ctx.clearRect(0, 0, W, H);
 
-    // 1. ARRIÈRE-PLAN (DÉGRADÉ LUXE OU PHOTO PLEIN CADRE)
+    // 1. ARRIÈRE-PLAN (DÉGRADÉ OU PHOTO AVEC ZOOM/FLOU/VOILE)
     const bgGrad = ctx.createLinearGradient(0, 0, W, H);
     bgGrad.addColorStop(0, th.bgStart);
     bgGrad.addColorStop(0.55, th.bgMid);
@@ -571,17 +925,25 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     ctx.fillRect(0, 0, W, H);
 
     if (loadedImage) {
-      drawCoverImage(ctx, loadedImage, W, H);
+      ctx.save();
+      if (photoBlur > 0) {
+        ctx.filter = `blur(${photoBlur}px)`;
+      }
+      drawCoverImage(ctx, loadedImage, W, H, photoZoom);
+      ctx.restore();
+
       const alphaFactor = overlayStrength / 100;
       const overlay = ctx.createLinearGradient(0, 0, 0, H);
-      overlay.addColorStop(0, `rgba(2, 6, 23, ${0.42 + alphaFactor * 0.3})`);
-      overlay.addColorStop(0.4, `rgba(2, 6, 23, ${0.18 + alphaFactor * 0.28})`);
-      overlay.addColorStop(0.74, `rgba(2, 6, 23, ${0.65 + alphaFactor * 0.25})`);
-      overlay.addColorStop(1, `rgba(2, 6, 23, ${0.86 + alphaFactor * 0.12})`);
+      overlay.addColorStop(0, `rgba(2, 6, 23, ${0.38 + alphaFactor * 0.34})`);
+      overlay.addColorStop(0.4, `rgba(2, 6, 23, ${0.15 + alphaFactor * 0.30})`);
+      overlay.addColorStop(0.74, `rgba(2, 6, 23, ${0.62 + alphaFactor * 0.26})`);
+      overlay.addColorStop(1, `rgba(2, 6, 23, ${0.84 + alphaFactor * 0.14})`);
       ctx.fillStyle = overlay;
       ctx.fillRect(0, 0, W, H);
-    } else {
-      // Effets lumineux créatifs + tracé courbe de vol / motifs géométriques
+    }
+
+    // 2. MOTIFS DÉCORATIFS SÉLECTIONNÉS PAR L'UTILISATEUR
+    if (motifs.includes("ORBS")) {
       const orb1 = ctx.createRadialGradient(
         W * 0.88,
         H * 0.14,
@@ -613,53 +975,150 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
       orb2.addColorStop(1, "rgba(251, 191, 36, 0)");
       ctx.fillStyle = orb2;
       ctx.fillRect(0, 0, W, H);
+    }
 
-      // Arcs décoratifs subtils (trajectoire aérienne / coupole)
+    if (motifs.includes("DOTS")) {
       ctx.save();
-      ctx.strokeStyle = effectiveLight
-        ? "rgba(2, 132, 199, 0.12)"
-        : "rgba(255, 255, 255, 0.10)";
+      ctx.fillStyle = effectiveLight
+        ? "rgba(15, 23, 42, 0.08)"
+        : "rgba(255, 255, 255, 0.11)";
+      const gap = 36;
+      const startX = isAr ? 60 : W - 360;
+      const startY = isStory ? 190 : 140;
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          ctx.beginPath();
+          ctx.arc(startX + c * gap, startY + r * gap, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    if (motifs.includes("WAVES")) {
+      ctx.save();
+      ctx.fillStyle = effectiveLight
+        ? "rgba(2, 132, 199, 0.08)"
+        : "rgba(255, 255, 255, 0.07)";
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.62);
+      ctx.bezierCurveTo(W * 0.28, H * 0.54, W * 0.68, H * 0.72, W, H * 0.60);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = motifAccent;
       ctx.lineWidth = 3;
-      ctx.setLineDash([12, 14]);
       ctx.beginPath();
-      ctx.arc(W * 0.92, H * 0.22, 300, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(W * 0.92, H * 0.22, 345, 0, Math.PI * 2);
+      ctx.moveTo(0, H * 0.60);
+      ctx.bezierCurveTo(W * 0.30, H * 0.52, W * 0.70, H * 0.70, W, H * 0.58);
       ctx.stroke();
       ctx.restore();
     }
 
-    // Cadre fin intérieur luxe
-    ctx.strokeStyle = effectiveLight
-      ? "rgba(15, 23, 42, 0.10)"
-      : "rgba(255, 255, 255, 0.18)";
-    ctx.lineWidth = 2;
-    roundRectPath(ctx, 34, 34, W - 68, H - 68, 42);
-    ctx.stroke();
+    if (motifs.includes("FLIGHT")) {
+      ctx.save();
+      ctx.strokeStyle = motifStroke;
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([12, 14]);
+      const pStartX = isAr ? W * 0.92 : W * 0.08;
+      const pEndX = isAr ? W * 0.16 : W * 0.84;
+      const pStartY = isStory ? 540 : 410;
+      const pEndY = isStory ? 330 : 250;
+      ctx.beginPath();
+      ctx.moveTo(pStartX, pStartY);
+      ctx.quadraticCurveTo(W * 0.5, pEndY - 120, pEndX, pEndY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      drawPlaneSilhouette(
+        ctx,
+        pEndX,
+        pEndY,
+        1.45,
+        isAr ? Math.PI + 0.25 : -0.25,
+        effectiveLight ? th.accent : th.accent
+      );
+      ctx.restore();
+    }
+
+    if (motifs.includes("ISLAMIC")) {
+      ctx.save();
+      // Grande arche orientale subtile en arrière-plan
+      ctx.strokeStyle = motifAccent;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(90, H - 90);
+      ctx.lineTo(90, isStory ? 440 : 300);
+      ctx.quadraticCurveTo(90, 95, W / 2, 62);
+      ctx.quadraticCurveTo(W - 90, 95, W - 90, isStory ? 440 : 300);
+      ctx.lineTo(W - 90, H - 90);
+      ctx.stroke();
+
+      // Étoiles géométriques 8 branches
+      drawStar8(ctx, isAr ? 170 : W - 170, isStory ? 370 : 265, 36, 17, motifAccent);
+      drawStar8(ctx, isAr ? 235 : W - 235, isStory ? 430 : 315, 18, 8, motifStroke);
+      drawStar8(ctx, isAr ? W - 150 : 150, H - 360, 26, 12, motifStroke);
+      ctx.restore();
+    }
+
+    if (motifs.includes("GOLD_FRAME")) {
+      ctx.save();
+      const frameGrad = ctx.createLinearGradient(0, 0, W, H);
+      frameGrad.addColorStop(0, th.accent);
+      frameGrad.addColorStop(0.5, "rgba(255,255,255,0.45)");
+      frameGrad.addColorStop(1, th.accentEnd);
+      ctx.strokeStyle = frameGrad;
+      ctx.lineWidth = 3;
+      roundRectPath(ctx, 28, 28, W - 56, H - 56, 44);
+      ctx.stroke();
+
+      ctx.strokeStyle = effectiveLight
+        ? "rgba(15, 23, 42, 0.12)"
+        : "rgba(255, 255, 255, 0.18)";
+      ctx.lineWidth = 1.5;
+      roundRectPath(ctx, 42, 42, W - 84, H - 84, 34);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = effectiveLight
+        ? "rgba(15, 23, 42, 0.08)"
+        : "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 1.5;
+      roundRectPath(ctx, 34, 34, W - 68, H - 68, 40);
+      ctx.stroke();
+    }
 
     const padX = 76;
     const contentW = W - padX * 2;
     const alignX = isAr ? W - padX : padX;
 
-    // 2. ZONE BASSE CALCULÉE D'ABORD (POUR GARANTIR 0 CHEVAUCHEMENT)
-    const footerH = isStory ? 175 : 112;
-    const footerY = H - footerH - 46;
+    // 3. ZONE BASSE CALCULÉE EN AMONT (GARANTIT 0 CHEVAUCHEMENT)
+    const footerH = isStory ? 185 : 122;
+    const footerY = H - footerH - 48;
 
-    const ticketH = isStory ? 265 : 196;
+    const ticketH = isStory
+      ? isPriceDisplayed
+        ? 265
+        : 205
+      : isPriceDisplayed
+      ? 196
+      : 150;
     const ticketY = footerY - ticketH - (isStory ? 34 : 22);
 
-    // 3. EN-TÊTE : MARQUE AGENCE + BADGE PROMO MÉTALLISÉ
+    // 4. EN-TÊTE : LOGO + NOM AGENCE + BADGE PROMO
     const headerY = isStory ? 96 : 74;
+    const agH = isStory ? 66 : 56;
 
-    // Pilule Nom d'Agence
     ctx.save();
-    ctx.font = `900 ${isStory ? 30 : 25}px ${fontFamily}`;
+    ctx.font = `900 ${isStory ? 28 : 23}px ${fontFamily}`;
     const agencyLabel = agency.name.toUpperCase();
-    const agW = Math.min(contentW * 0.56, ctx.measureText(agencyLabel).width + 54);
-    const agH = isStory ? 62 : 52;
+    const logoExtra = loadedLogo ? agH + 8 : 0;
+    const agW = Math.min(
+      contentW * 0.57,
+      ctx.measureText(agencyLabel).width + 54 + logoExtra
+    );
     const agX = isAr ? W - padX - agW : padX;
 
     ctx.fillStyle = effectiveLight
@@ -673,19 +1132,46 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
+    if (loadedLogo) {
+      const logoSize = agH - 12;
+      const logoX = isAr ? agX + agW - logoSize - 6 : agX + 6;
+      const logoY = headerY + 6;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(
+        logoX + logoSize / 2,
+        logoY + logoSize / 2,
+        logoSize / 2,
+        0,
+        Math.PI * 2
+      );
+      ctx.closePath();
+      ctx.clip();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(logoX, logoY, logoSize, logoSize);
+      ctx.drawImage(loadedLogo, logoX, logoY, logoSize, logoSize);
+      ctx.restore();
+    }
+
     ctx.fillStyle = effectiveLight ? "#0f172a" : "#ffffff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.direction = isAr ? "rtl" : "ltr";
-    ctx.fillText(agencyLabel, agX + agW / 2, headerY + agH / 2 + 1, agW - 28);
+    const textBoxW = agW - logoExtra - 26;
+    const textCenterX = loadedLogo
+      ? isAr
+        ? agX + (agW - logoExtra) / 2 + 4
+        : agX + logoExtra + (agW - logoExtra) / 2 - 4
+      : agX + agW / 2;
+    ctx.fillText(agencyLabel, textCenterX, headerY + agH / 2 + 1, textBoxW);
     ctx.restore();
 
-    // Pilule Badge Promo (dégradé or/accent)
+    // Pilule Badge Promo
     const badgeClean = (badge || "OFFRE SPÉCIALE").trim().toUpperCase();
     ctx.save();
-    ctx.font = `900 ${isStory ? 24 : 20}px ${fontFamily}`;
-    const bW = Math.min(contentW * 0.42, ctx.measureText(badgeClean).width + 44);
-    const bH = isStory ? 62 : 52;
+    ctx.font = `900 ${isStory ? 23 : 19}px ${fontFamily}`;
+    const bW = Math.min(contentW * 0.41, ctx.measureText(badgeClean).width + 44);
+    const bH = agH;
     const bX = isAr ? padX : W - padX - bW;
 
     const badgeGrad = ctx.createLinearGradient(bX, headerY, bX + bW, headerY + bH);
@@ -707,13 +1193,14 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     ctx.fillText(badgeClean, bX + bW / 2, headerY + bH / 2 + 1, bW - 22);
     ctx.restore();
 
-    // 4. TITRE PRINCIPAL + DESTINATION + DATES
+    // 5. TITRE PRINCIPAL + DESTINATION + DATES
     ctx.save();
     ctx.textAlign = isAr ? "right" : "left";
     ctx.textBaseline = "alphabetic";
     ctx.direction = isAr ? "rtl" : "ltr";
 
-    const titleFontSize = isStory ? 82 : 62;
+    const baseTitleSize = isStory ? 82 : 62;
+    const titleFontSize = Math.round((baseTitleSize * titleScale) / 100);
     ctx.font = `900 ${titleFontSize}px ${fontFamily}`;
     ctx.fillStyle = effectiveLight ? th.titleColor : "#ffffff";
     if (!effectiveLight) {
@@ -723,8 +1210,8 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     }
 
     const titleLines = wrapTextLines(ctx, title || "Voyage Organisé", contentW, 2);
-    let cursorY = isStory ? 305 : 228;
-    const titleLineH = isStory ? 96 : 74;
+    let cursorY = isStory ? 310 : 230;
+    const titleLineH = Math.round(titleFontSize * 1.18);
 
     for (const line of titleLines) {
       ctx.fillText(line, alignX, cursorY);
@@ -732,8 +1219,8 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     }
     ctx.restore();
 
-    // Barre d'accent dorée sous le titre
-    const accentBarW = 120;
+    // Barre d'accent sous le titre
+    const accentBarW = 124;
     const accentGrad = ctx.createLinearGradient(
       isAr ? W - padX - accentBarW : padX,
       0,
@@ -746,28 +1233,22 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     roundRectPath(
       ctx,
       isAr ? W - padX - accentBarW : padX,
-      cursorY - (isStory ? 44 : 34),
+      cursorY - Math.round(titleFontSize * 0.56),
       accentBarW,
       7,
       99
     );
     ctx.fill();
 
-    // Pilules Destination & Dates
-    let metaY = cursorY - (isStory ? 4 : 4);
+    // Destination & Dates
+    let metaY = cursorY - 2;
     if (destination.trim()) {
       const destText = destination.trim();
       ctx.save();
       ctx.font = `800 ${isStory ? 34 : 26}px ${fontFamily}`;
       const iconX = isAr ? W - padX - 14 : padX + 14;
-      drawPinDot(
-        ctx,
-        iconX,
-        metaY - (isStory ? 11 : 9),
-        isStory ? 15 : 12,
-        effectiveLight ? th.accent : th.accent
-      );
-      ctx.fillStyle = effectiveLight ? th.accent : th.accent;
+      drawPinDot(ctx, iconX, metaY - (isStory ? 11 : 9), isStory ? 15 : 12, th.accent);
+      ctx.fillStyle = th.accent;
       ctx.textAlign = isAr ? "right" : "left";
       ctx.direction = isAr ? "rtl" : "ltr";
       ctx.fillText(
@@ -792,7 +1273,7 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
       metaY += isStory ? 46 : 34;
     }
 
-    // 5. CARTE POINTS FORTS (CENTRÉE DYNAMIQUEMENT ENTRE TITRE ET TICKET PRIX)
+    // 6. CARTE POINTS FORTS (CENTRÉE DYNAMIQUEMENT)
     const activeHighlights = [h1, h2, h3].map((x) => x.trim()).filter(Boolean);
     if (activeHighlights.length > 0) {
       const rowH = isStory ? 68 : 48;
@@ -810,7 +1291,7 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
       if (boxY + boxH <= ticketY - 8) {
         ctx.save();
-        ctx.fillStyle = effectiveLight ? th.cardBg : th.cardBg;
+        ctx.fillStyle = th.cardBg;
         roundRectPath(ctx, padX, boxY, contentW, boxH, 28);
         ctx.fill();
         ctx.strokeStyle = th.cardBorder;
@@ -827,14 +1308,7 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
           const rowCenterY = boxY + boxPadY + rowH * idx + rowH / 2;
           const badgeR = isStory ? 16 : 13;
           const badgeCx = isAr ? W - padX - 36 : padX + 36;
-          drawCheckBadge(
-            ctx,
-            badgeCx,
-            rowCenterY,
-            badgeR,
-            th.accent,
-            th.badgeText
-          );
+          drawCheckBadge(ctx, badgeCx, rowCenterY, badgeR, th.accent, th.badgeText);
           ctx.fillText(
             item,
             isAr ? W - padX - 66 : padX + 66,
@@ -846,10 +1320,18 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
       }
     }
 
-    // 6. CARTE PRIX LUXE FAÇON TICKET / BOARDING PASS (LE POINT FORT WOW)
+    // 7. BLOC PRIX (TICKET VIP OU CARTE MODERNE + GESTION PRIX MASQUÉ)
     const notchR = isStory ? 20 : 16;
+    const drawCardShape = () => {
+      if (priceCardStyle === "TICKET") {
+        ticketPath(ctx, padX, ticketY, contentW, ticketH, 32, notchR);
+      } else {
+        roundRectPath(ctx, padX, ticketY, contentW, ticketH, 32);
+      }
+    };
+
     ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.32)";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.30)";
     ctx.shadowBlur = 32;
     ctx.shadowOffsetY = 12;
 
@@ -862,11 +1344,11 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     ticketGrad.addColorStop(0, th.ticketBgStart);
     ticketGrad.addColorStop(1, th.ticketBgEnd);
     ctx.fillStyle = ticketGrad;
-    ticketPath(ctx, padX, ticketY, contentW, ticketH, 32, notchR);
+    drawCardShape();
     ctx.fill();
     ctx.restore();
 
-    // Bordure or métallisé sur le ticket prix
+    // Bordure or métallisé
     ctx.save();
     const borderGrad = ctx.createLinearGradient(padX, ticketY, padX + contentW, ticketY);
     borderGrad.addColorStop(0, th.accent);
@@ -874,12 +1356,12 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     borderGrad.addColorStop(1, th.accentEnd);
     ctx.strokeStyle = borderGrad;
     ctx.lineWidth = 3.5;
-    ticketPath(ctx, padX, ticketY, contentW, ticketH, 32, notchR);
+    drawCardShape();
     ctx.stroke();
     ctx.restore();
 
-    // Trait pointillé vertical séparant le Prix et le Bloc Action / Promo
-    const splitRatio = 0.65;
+    // Séparateur vertical interne
+    const splitRatio = 0.64;
     const splitX = isAr
       ? padX + contentW * (1 - splitRatio)
       : padX + contentW * splitRatio;
@@ -889,56 +1371,56 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
       ? "rgba(255, 255, 255, 0.22)"
       : "rgba(15, 23, 42, 0.14)";
     ctx.lineWidth = 2.5;
-    ctx.setLineDash([8, 8]);
+    if (priceCardStyle === "TICKET") ctx.setLineDash([8, 8]);
     ctx.beginPath();
     ctx.moveTo(splitX, ticketY + 24);
     ctx.lineTo(splitX, ticketY + ticketH - 24);
     ctx.stroke();
     ctx.restore();
 
-    // ZONE GAUCHE (OU DROITE EN AR) DU TICKET : TARIF + ANCIEN PRIX BARRÉ
+    // ZONE PRINCIPALE DU BLOC PRIX
     const priceZonePad = 42;
     const priceAlignX = isAr ? padX + contentW - priceZonePad : padX + priceZonePad;
     const priceMaxW = contentW * splitRatio - priceZonePad * 1.6;
-    const hasDiscount = oldPrice > price && price > 0;
+    const hasDiscount = isPriceDisplayed && oldPrice > price;
     const discountPct = hasDiscount
       ? Math.round(((oldPrice - price) / oldPrice) * 100)
       : 0;
 
-    ctx.save();
-    ctx.textAlign = isAr ? "right" : "left";
-    ctx.textBaseline = "alphabetic";
-    ctx.direction = isAr ? "rtl" : "ltr";
+    if (isPriceDisplayed) {
+      ctx.save();
+      ctx.textAlign = isAr ? "right" : "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.direction = isAr ? "rtl" : "ltr";
 
-    // Label "À PARTIR DE" + ancien prix barré
-    const labelY = ticketY + (isStory ? 62 : 48);
-    ctx.font = `800 ${isStory ? 24 : 19}px ${fontFamily}`;
-    ctx.fillStyle = th.ticketMuted;
-    const fromTxt = isAr ? "السعر ابتداءً من" : "À PARTIR DE";
-    ctx.fillText(fromTxt, priceAlignX, labelY);
+      // Label "À PARTIR DE" + ancien prix barré
+      const labelY = ticketY + (isStory ? 62 : 48);
+      ctx.font = `800 ${isStory ? 24 : 19}px ${fontFamily}`;
+      ctx.fillStyle = th.ticketMuted;
+      const fromTxt = isAr ? "السعر ابتداءً من" : "À PARTIR DE";
+      ctx.fillText(fromTxt, priceAlignX, labelY);
 
-    if (hasDiscount) {
-      const fromW = ctx.measureText(fromTxt).width;
-      const oldTxt = `${new Intl.NumberFormat("fr-DZ").format(oldPrice)} ${
-        isAr ? "د.ج" : "DA"
-      }`;
-      ctx.font = `700 ${isStory ? 26 : 21}px ${fontFamily}`;
-      ctx.fillStyle = "#ef4444";
-      const oldX = isAr ? priceAlignX - fromW - 22 : priceAlignX + fromW + 22;
-      ctx.fillText(oldTxt, oldX, labelY);
-      const oldW = ctx.measureText(oldTxt).width;
-      ctx.strokeStyle = "#ef4444";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      const strikeStart = isAr ? oldX - oldW : oldX;
-      ctx.moveTo(strikeStart, labelY - (isStory ? 8 : 6));
-      ctx.lineTo(strikeStart + oldW, labelY - (isStory ? 8 : 6));
-      ctx.stroke();
-    }
+      if (hasDiscount) {
+        const fromW = ctx.measureText(fromTxt).width;
+        const oldTxt = `${new Intl.NumberFormat("fr-DZ").format(oldPrice)} ${
+          isAr ? "د.ج" : "DA"
+        }`;
+        ctx.font = `700 ${isStory ? 26 : 21}px ${fontFamily}`;
+        ctx.fillStyle = "#ef4444";
+        const oldX = isAr ? priceAlignX - fromW - 22 : priceAlignX + fromW + 22;
+        ctx.fillText(oldTxt, oldX, labelY);
+        const oldW = ctx.measureText(oldTxt).width;
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        const strikeStart = isAr ? oldX - oldW : oldX;
+        ctx.moveTo(strikeStart, labelY - (isStory ? 8 : 6));
+        ctx.lineTo(strikeStart + oldW, labelY - (isStory ? 8 : 6));
+        ctx.stroke();
+      }
 
-    // Grand Prix Principal (chiffres XXL + devise stylisée)
-    const priceCenterY = ticketY + (isStory ? 168 : 126);
-    if (price > 0) {
+      // Grand Prix Principal
+      const priceCenterY = ticketY + (isStory ? 168 : 126);
       const numStr = new Intl.NumberFormat("fr-DZ").format(price);
       const unitStr = isAr ? "د.ج" : "DA";
 
@@ -947,12 +1429,10 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
       const numW = ctx.measureText(numStr).width;
       ctx.font = `900 ${isStory ? 34 : 28}px ${fontFamily}`;
       const unitW = ctx.measureText(unitStr).width;
-      const totalPriceW = numW + 14 + unitW;
+      const totalPriceW = numW + 14 + unitW + 22;
       const scale = totalPriceW > priceMaxW ? priceMaxW / totalPriceW : 1;
 
-      const startX = isAr
-        ? priceAlignX - totalPriceW * scale
-        : priceAlignX;
+      const startX = isAr ? priceAlignX - totalPriceW * scale : priceAlignX;
 
       ctx.save();
       ctx.translate(startX, priceCenterY);
@@ -963,10 +1443,14 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
       ctx.font = `900 ${isStory ? 82 : 66}px ${fontFamily}`;
       ctx.fillText(numStr, 0, 0);
 
-      // Badge devise doré / accent à droite du nombre
       const unitBgH = isStory ? 44 : 36;
       const unitBgW = unitW + 22;
-      const uGrad = ctx.createLinearGradient(numW + 12, -unitBgH, numW + 12 + unitBgW, 0);
+      const uGrad = ctx.createLinearGradient(
+        numW + 12,
+        -unitBgH,
+        numW + 12 + unitBgW,
+        0
+      );
       uGrad.addColorStop(0, th.accent);
       uGrad.addColorStop(1, th.accentEnd);
       ctx.fillStyle = uGrad;
@@ -979,31 +1463,50 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
       ctx.textBaseline = "middle";
       ctx.fillText(unitStr, numW + 12 + unitBgW / 2, -unitBgH / 2 + 3);
       ctx.restore();
-    } else {
-      ctx.fillStyle = th.ticketText;
-      ctx.font = `900 ${isStory ? 54 : 44}px ${fontFamily}`;
+
+      // Sous-ligne uniquement quand le prix est affiché
+      ctx.textAlign = isAr ? "right" : "left";
+      ctx.direction = isAr ? "rtl" : "ltr";
+      ctx.font = `700 ${isStory ? 22 : 18}px ${fontFamily}`;
+      ctx.fillStyle = th.ticketMuted;
       ctx.fillText(
-        isAr ? "تواصل معنا للسعر" : "Tarif sur demande",
+        isAr
+          ? "شامل الخدمات المذكورة أعلاه • أماكن محدودة"
+          : "Par personne • Places limitées",
         priceAlignX,
-        priceCenterY,
+        ticketY + ticketH - (isStory ? 34 : 24),
         priceMaxW
       );
+      ctx.restore();
+    } else {
+      // PRIX MASQUÉ : UNIQUEMENT "Contactez-nous pour le prix" / "تواصل معنا للسعر"
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.direction = isAr ? "rtl" : "ltr";
+      ctx.fillStyle = th.ticketText;
+
+      const hiddenFontSize = isStory ? 42 : 34;
+      ctx.font = `900 ${hiddenFontSize}px ${fontFamily}`;
+      const hiddenTxt = isAr
+        ? "تواصل معنا للسعر"
+        : "Contactez-nous pour le prix";
+      const hiddenCenterX = isAr
+        ? splitX + (padX + contentW - splitX) / 2
+        : padX + (splitX - padX) / 2;
+
+      const wrapped = wrapTextLines(ctx, hiddenTxt, priceMaxW + 24, 2);
+      const lh = Math.round(hiddenFontSize * 1.24);
+      const startY =
+        ticketY + ticketH / 2 - ((wrapped.length - 1) * lh) / 2 + 2;
+
+      wrapped.forEach((line, idx) => {
+        ctx.fillText(line, hiddenCenterX, startY + idx * lh, priceMaxW + 28);
+      });
+      ctx.restore();
     }
 
-    // Sous-ligne rassurante sous le prix
-    ctx.textAlign = isAr ? "right" : "left";
-    ctx.direction = isAr ? "rtl" : "ltr";
-    ctx.font = `700 ${isStory ? 22 : 18}px ${fontFamily}`;
-    ctx.fillStyle = th.ticketMuted;
-    ctx.fillText(
-      isAr ? "شامل الخدمات المذكورة أعلاه • أماكن محدودة" : "Par personne • Places limitées",
-      priceAlignX,
-      ticketY + ticketH - (isStory ? 34 : 24),
-      priceMaxW
-    );
-    ctx.restore();
-
-    // ZONE DROITE (OU GAUCHE EN AR) DU TICKET : BADGE -XX% + BOUTON CTA
+    // ZONE ACTION DROITE (OU GAUCHE EN AR) DU BLOC PRIX
     const sideZoneX = isAr ? padX + 24 : splitX + 24;
     const sideZoneW = contentW * (1 - splitRatio) - 48;
     const sideCenterX = sideZoneX + sideZoneW / 2;
@@ -1013,33 +1516,38 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     ctx.textBaseline = "middle";
     ctx.direction = isAr ? "rtl" : "ltr";
 
-    if (hasDiscount && discountPct > 0) {
-      const discW = Math.min(sideZoneW, 150);
-      const discH = isStory ? 48 : 38;
-      const discY = ticketY + (isStory ? 44 : 30);
+    if (isPriceDisplayed) {
+      if (hasDiscount && discountPct > 0) {
+        const discW = Math.min(sideZoneW, 150);
+        const discH = isStory ? 48 : 38;
+        const discY = ticketY + (isStory ? 44 : 30);
 
-      ctx.fillStyle = "#e11d48";
-      roundRectPath(ctx, sideCenterX - discW / 2, discY, discW, discH, 999);
-      ctx.fill();
+        ctx.fillStyle = "#e11d48";
+        roundRectPath(ctx, sideCenterX - discW / 2, discY, discW, discH, 999);
+        ctx.fill();
 
-      ctx.fillStyle = "#ffffff";
-      ctx.font = `900 ${isStory ? 26 : 21}px ${fontFamily}`;
-      ctx.direction = "ltr";
-      ctx.fillText(`-${discountPct}%`, sideCenterX, discY + discH / 2 + 1);
-      ctx.direction = isAr ? "rtl" : "ltr";
-    } else {
-      ctx.fillStyle = th.ticketMuted;
-      ctx.font = `900 ${isStory ? 22 : 17}px ${fontFamily}`;
-      ctx.fillText(
-        isAr ? "حجز فوري" : "RÉSERVATION",
-        sideCenterX,
-        ticketY + (isStory ? 66 : 48)
-      );
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `900 ${isStory ? 26 : 21}px ${fontFamily}`;
+        ctx.direction = "ltr";
+        ctx.fillText(`-${discountPct}%`, sideCenterX, discY + discH / 2 + 1);
+        ctx.direction = isAr ? "rtl" : "ltr";
+      } else {
+        ctx.fillStyle = th.ticketMuted;
+        ctx.font = `900 ${isStory ? 22 : 17}px ${fontFamily}`;
+        ctx.fillText(
+          isAr ? "حجز فوري" : "RÉSERVATION",
+          sideCenterX,
+          ticketY + (isStory ? 66 : 48)
+        );
+      }
     }
 
-    // Bouton CTA vibrant dans le ticket
+    // Bouton CTA vibrant dans le ticket (centré verticalement si prix masqué)
     const ctaBtnH = isStory ? 76 : 62;
-    const ctaBtnY = ticketY + ticketH - ctaBtnH - (isStory ? 46 : 32);
+    const ctaBtnY = isPriceDisplayed
+      ? ticketY + ticketH - ctaBtnH - (isStory ? 46 : 32)
+      : ticketY + (ticketH - ctaBtnH) / 2;
+
     const ctaGrad = ctx.createLinearGradient(
       sideZoneX,
       ctaBtnY,
@@ -1067,40 +1575,78 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     );
     ctx.restore();
 
-    // 7. BANDEAU CONTACT AGENCE EN BAS (PROPRE ET LISIBLE)
+    // 8. BANDEAU CONTACT AGENCE + QR CODE VITRINE OPTIONNEL
     ctx.save();
     ctx.fillStyle = th.footerBg;
     roundRectPath(ctx, padX, footerY, contentW, footerH, 26);
     ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.14)";
+    ctx.strokeStyle = "rgba(255,255,255,0.15)";
     ctx.lineWidth = 1.5;
     ctx.stroke();
+
+    const hasQr = showQrCode && Boolean(loadedQr);
+    const qrSize = isStory ? 132 : 90;
+    const qrPad = (footerH - qrSize) / 2;
+    const qrX = isAr ? padX + qrPad + 6 : padX + contentW - qrSize - qrPad - 6;
+
+    if (hasQr && loadedQr) {
+      ctx.fillStyle = "#ffffff";
+      roundRectPath(ctx, qrX, footerY + qrPad, qrSize, qrSize, 14);
+      ctx.fill();
+      ctx.drawImage(
+        loadedQr,
+        qrX + 6,
+        footerY + qrPad + 6,
+        qrSize - 12,
+        qrSize - 12
+      );
+    }
+
+    const footerTextCenterX = hasQr
+      ? isAr
+        ? padX + qrSize + qrPad + (contentW - qrSize - qrPad) / 2
+        : padX + (contentW - qrSize - qrPad) / 2
+      : W / 2;
+    const footerTextMaxW = hasQr ? contentW - qrSize - 80 : contentW - 48;
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    // Numéro de téléphone en gros + or
+    // Numéro de téléphone
     ctx.direction = "ltr";
     ctx.fillStyle = effectiveLight ? "#fbbf24" : th.accent;
-    ctx.font = `900 ${isStory ? 46 : 34}px ${fontFamily}`;
+    ctx.font = `900 ${isStory ? 44 : 33}px ${fontFamily}`;
     ctx.fillText(
       agency.phone ? `TEL : ${agency.phone}` : agency.name.toUpperCase(),
-      W / 2,
-      footerY + footerH * 0.38,
-      contentW - 48
+      footerTextCenterX,
+      footerY + footerH * (socialHandle.trim() ? 0.30 : 0.37),
+      footerTextMaxW
     );
 
-    // Nom agence & adresse
+    // Agence + Adresse
     ctx.direction = isAr ? "rtl" : "ltr";
     ctx.fillStyle = th.footerText;
-    ctx.font = `700 ${isStory ? 24 : 19}px ${fontFamily}`;
+    ctx.font = `700 ${isStory ? 23 : 18}px ${fontFamily}`;
     const footerSub = [agency.name, agency.address].filter(Boolean).join("  •  ");
     ctx.fillText(
       footerSub,
-      W / 2,
-      footerY + footerH * 0.74,
-      contentW - 48
+      footerTextCenterX,
+      footerY + footerH * (socialHandle.trim() ? 0.60 : 0.72),
+      footerTextMaxW
     );
+
+    // Réseau social optionnel
+    if (socialHandle.trim()) {
+      ctx.direction = "ltr";
+      ctx.fillStyle = effectiveLight ? "#93c5fd" : "rgba(255,255,255,0.72)";
+      ctx.font = `700 ${isStory ? 20 : 16}px ${fontFamily}`;
+      ctx.fillText(
+        socialHandle.trim(),
+        footerTextCenterX,
+        footerY + footerH * 0.84,
+        footerTextMaxW
+      );
+    }
     ctx.restore();
 
     ctx.restore();
@@ -1108,8 +1654,19 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     format,
     flyerLang,
     theme,
+    fontStyle,
+    titleScale,
+    priceCardStyle,
+    motifs,
     overlayStrength,
+    photoBlur,
+    photoZoom,
+    showQrCode,
+    socialHandle,
     loadedImage,
+    loadedLogo,
+    loadedQr,
+    fontTick,
     agency.name,
     agency.phone,
     agency.address,
@@ -1120,6 +1677,7 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
     h1,
     h2,
     h3,
+    showPrice,
     price,
     oldPrice,
     ctaText,
@@ -1153,11 +1711,13 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const handleGenerateAiCopy = async () => {
     setAiLoading(true);
+    const effectivePrice = showPrice ? price : 0;
+    const effectiveOldPrice = showPrice ? oldPrice : 0;
     const payload = {
       title,
       destination,
-      price,
-      oldPrice,
+      price: effectivePrice,
+      oldPrice: effectiveOldPrice,
       dates,
       badge,
       highlights: [h1, h2, h3].filter(Boolean),
@@ -1188,11 +1748,14 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
         }
       }
 
-      // Secours local garanti (jamais d'erreur bloquante)
-      setGeneratedCopy(buildLocalFallbackCopy(payload));
+      setGeneratedCopy(
+        buildLocalFallbackCopy({ ...payload, showPrice })
+      );
       setAiSource("template");
     } catch {
-      setGeneratedCopy(buildLocalFallbackCopy(payload));
+      setGeneratedCopy(
+        buildLocalFallbackCopy({ ...payload, showPrice })
+      );
       setAiSource("template");
     } finally {
       setAiLoading(false);
@@ -1217,17 +1780,17 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
       <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-[2.5rem] p-7 md:p-10 shadow-2xl border border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div className="flex items-start sm:items-center gap-5">
           <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white flex items-center justify-center shadow-lg shadow-orange-500/25 flex-shrink-0">
-            <Megaphone className="w-8 h-8"/>
+            <Megaphone className="w-8 h-8" />
           </div>
           <div>
             <p className="text-amber-400 text-xs font-black uppercase tracking-widest mb-1">
-              Marketing 1-Clic • PNG HD + IA
+              Studio Créatif Pro • PNG HD + IA
             </p>
             <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
               Studio Promo : Flyers &amp; Textes Pub IA
             </h1>
             <p className="text-slate-400 text-sm font-medium mt-1">
-              Crée des affiches Post &amp; Story 9:16 prêtes à poster et génère tes textes Facebook, Instagram, TikTok &amp; WhatsApp en 3 secondes.
+              Polices, 10 thèmes, motifs au choix, logo agence, QR vitrine et textes Facebook/Instagram/TikTok/WhatsApp en 1 clic.
             </p>
           </div>
         </div>
@@ -1240,9 +1803,9 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
             className="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-60 text-white font-black text-xs inline-flex items-center justify-center gap-2 shadow-lg transition-colors"
           >
             {aiLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin"/>
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <Wand2 className="w-4 h-4"/>
+              <Wand2 className="w-4 h-4" />
             )}
             <span>{aiLoading ? "Rédaction IA..." : "Générer Textes Pub IA"}</span>
           </button>
@@ -1252,7 +1815,7 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
             onClick={handleDownloadPng}
             className="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-2 shadow-lg transition-colors"
           >
-            <Download className="w-4 h-4"/>
+            <Download className="w-4 h-4" />
             <span>Télécharger Flyer PNG</span>
           </button>
         </div>
@@ -1260,12 +1823,12 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
       {/* CORPS PRINCIPAL */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-7">
-        {/* COLONNE GAUCHE : ÉDITEUR DU FLYER */}
+        {/* COLONNE GAUCHE : STUDIO D'ÉDITION COMPLET */}
         <div className="xl:col-span-6 space-y-6">
-          {/* 1. SOURCE, FORMAT, LANGUE & THÈME */}
+          {/* 1. SOURCE, FORMAT, LANGUE & ARRIÈRE-PLANS */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
             <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-amber-500"/> 1. Source, Format &amp; Style
+              <Sparkles className="w-5 h-5 text-amber-500" /> 1. Source, Format &amp; Arrière-Plan
             </h2>
 
             <div>
@@ -1302,7 +1865,7 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
                         : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    <Square className="w-4 h-4"/> Post 1:1
+                    <Square className="w-4 h-4" /> Post 1:1
                   </button>
                   <button
                     type="button"
@@ -1313,14 +1876,14 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
                         : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    <Smartphone className="w-4 h-4"/> Story 9:16
+                    <Smartphone className="w-4 h-4" /> Story 9:16
                   </button>
                 </div>
               </div>
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500 flex items-center gap-1 mb-1.5">
-                  <Languages className="w-3.5 h-3.5"/> Langue du Flyer
+                  <Languages className="w-3.5 h-3.5" /> Langue du Flyer
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -1349,10 +1912,10 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
               </div>
             </div>
 
-            {/* 5 Thèmes créatifs */}
+            {/* 10 ARRIÈRE-PLANS / THÈMES */}
             <div>
               <label className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5 mb-2">
-                <Palette className="w-3.5 h-3.5"/> Thème Visuel
+                <Palette className="w-3.5 h-3.5" /> Arrière-Plans &amp; Ambiances (10 thèmes)
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {(Object.keys(THEMES) as ThemeKey[]).map((key) => {
@@ -1381,56 +1944,124 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
               </div>
             </div>
 
-            {/* Upload photo + intensité du voile */}
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5"/> Photo de fond (Optionnel)
-                </span>
-                <div className="flex items-center gap-2">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleUploadImage}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-500/20 text-xs font-black text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors"
-                  >
-                    <Upload className="w-3.5 h-3.5"/> Importer une photo
-                  </button>
-                  {bgImageSrc && (
+            {/* PHOTO DE FOND + LOGO AGENCE */}
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Upload Photo */}
+                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-slate-600 dark:text-slate-300 flex items-center gap-1.5 truncate">
+                    <ImageIcon className="w-4 h-4 text-sky-500 flex-shrink-0" /> Photo fond
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUploadImage}
+                      className="hidden"
+                    />
                     <button
                       type="button"
-                      onClick={() => {
-                        setBgImageSrc(null);
-                        if (fileInputRef.current) fileInputRef.current.value = "";
-                      }}
-                      className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"
-                      title="Retirer la photo"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-amber-400 text-[11px] font-black inline-flex items-center gap-1"
                     >
-                      <Trash2 className="w-4 h-4"/>
+                      <Upload className="w-3.5 h-3.5" /> Importer
                     </button>
-                  )}
+                    {bgImageSrc && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBgImageSrc(null);
+                          if (fileInputRef.current) fileInputRef.current.value = "";
+                        }}
+                        className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Upload Logo Agence */}
+                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-slate-600 dark:text-slate-300 flex items-center gap-1.5 truncate">
+                    <Stamp className="w-4 h-4 text-amber-500 flex-shrink-0" /> Logo agence
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUploadLogo}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => logoInputRef.current?.click()}
+                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-amber-400 text-[11px] font-black inline-flex items-center gap-1"
+                    >
+                      <Upload className="w-3.5 h-3.5" /> Logo
+                    </button>
+                    {logoSrc && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLogoSrc(null);
+                          if (logoInputRef.current) logoInputRef.current.value = "";
+                        }}
+                        className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
+              {/* Réglages Photo (Contraste, Flou, Zoom) */}
               {loadedImage && (
-                <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-amber-500 flex-shrink-0"/>
-                  <span className="whitespace-nowrap">Contraste photo :</span>
-                  <input
-                    type="range"
-                    min={15}
-                    max={95}
-                    value={overlayStrength}
-                    onChange={(e) => setOverlayStrength(Number(e.target.value))}
-                    className="flex-1 accent-amber-500 cursor-pointer"
-                  />
-                  <span className="w-9 text-right font-black">{overlayStrength}%</span>
+                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                  <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+                    <span className="w-24">Voile sombre :</span>
+                    <input
+                      type="range"
+                      min={15}
+                      max={95}
+                      value={overlayStrength}
+                      onChange={(e) => setOverlayStrength(Number(e.target.value))}
+                      className="flex-1 accent-amber-500 cursor-pointer"
+                    />
+                    <span className="w-9 text-right font-black">{overlayStrength}%</span>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-sky-500 flex-shrink-0" />
+                    <span className="w-24">Flou photo :</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={12}
+                      value={photoBlur}
+                      onChange={(e) => setPhotoBlur(Number(e.target.value))}
+                      className="flex-1 accent-sky-500 cursor-pointer"
+                    />
+                    <span className="w-9 text-right font-black">{photoBlur}px</span>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                    <span className="w-24">Zoom photo :</span>
+                    <input
+                      type="range"
+                      min={100}
+                      max={140}
+                      value={photoZoom}
+                      onChange={(e) => setPhotoZoom(Number(e.target.value))}
+                      className="flex-1 accent-emerald-500 cursor-pointer"
+                    />
+                    <span className="w-9 text-right font-black">{photoZoom}%</span>
+                  </div>
                 </div>
               )}
 
@@ -1442,11 +2073,174 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
             </div>
           </div>
 
-          {/* 2. CONTENU TEXTUEL DU FLYER */}
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-            <h2 className="text-base font-black text-slate-900 dark:text-white">
-              2. Textes affichés sur l&apos;Affiche
+          {/* 2. TYPOGRAPHIE, MOTIFS & OPTIONS DESIGN */}
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
+            <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <Type className="w-5 h-5 text-sky-500" /> 2. Police d&apos;Écriture, Motifs &amp; Style
             </h2>
+
+            {/* Choix de la police */}
+            <div>
+              <label className="text-xs font-black uppercase text-slate-500 block mb-2">
+                Type de Police (FR &amp; AR)
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(Object.keys(FONT_STYLES) as FontStyleKey[]).map((key) => {
+                  const f = FONT_STYLES[key];
+                  const active = fontStyle === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setFontStyle(key)}
+                      className={`p-2.5 rounded-2xl border-2 text-center transition-all ${
+                        active
+                          ? "border-sky-500 bg-sky-50 text-sky-900 dark:bg-sky-500/15 dark:text-sky-300"
+                          : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300"
+                      }`}
+                    >
+                      <span className="block text-sm font-black">{f.sample}</span>
+                      <span className="block text-[11px] font-bold mt-0.5">
+                        {f.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Taille du titre */}
+            <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
+              <span className="whitespace-nowrap">Taille du titre :</span>
+              <input
+                type="range"
+                min={75}
+                max={125}
+                value={titleScale}
+                onChange={(e) => setTitleScale(Number(e.target.value))}
+                className="flex-1 accent-sky-500 cursor-pointer"
+              />
+              <span className="w-10 text-right font-black">{titleScale}%</span>
+            </div>
+
+            {/* Motifs décoratifs activables */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5">
+                  <Shapes className="w-3.5 h-3.5" /> Motifs Décoratifs (cliquer pour activer/retirer)
+                </label>
+                {motifs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setMotifs([])}
+                    className="text-[11px] font-bold text-rose-500 hover:underline"
+                  >
+                    Tout retirer
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {MOTIF_OPTIONS.map((m) => {
+                  const active = motifs.includes(m.key);
+                  return (
+                    <button
+                      key={m.key}
+                      type="button"
+                      onClick={() => toggleMotif(m.key)}
+                      className={`px-3 py-2 rounded-xl border text-xs font-black transition-all ${
+                        active
+                          ? "border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300"
+                          : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-500"
+                      }`}
+                    >
+                      {active ? "✓ " : "+ "}
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Style carte prix + QR Code Vitrine */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div>
+                <label className="text-xs font-black uppercase text-slate-500 block mb-1.5">
+                  Style Bloc Prix
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPriceCardStyle("TICKET")}
+                    className={`p-2 rounded-xl border-2 text-xs font-black inline-flex items-center justify-center gap-1.5 ${
+                      priceCardStyle === "TICKET"
+                        ? "border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
+                        : "border-slate-200 dark:border-slate-800 text-slate-500"
+                    }`}
+                  >
+                    <Ticket className="w-3.5 h-3.5" /> Ticket VIP
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPriceCardStyle("MODERN")}
+                    className={`p-2 rounded-xl border-2 text-xs font-black inline-flex items-center justify-center gap-1.5 ${
+                      priceCardStyle === "MODERN"
+                        ? "border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
+                        : "border-slate-200 dark:border-slate-800 text-slate-500"
+                    }`}
+                  >
+                    <RectangleHorizontal className="w-3.5 h-3.5" /> Moderne
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-black uppercase text-slate-500 block mb-1.5">
+                  QR Code Site Vitrine
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowQrCode((v) => !v)}
+                  className={`w-full p-2 rounded-xl border-2 text-xs font-black inline-flex items-center justify-center gap-2 transition-all ${
+                    showQrCode
+                      ? "border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
+                      : "border-slate-200 dark:border-slate-800 text-slate-500"
+                  }`}
+                >
+                  <QrCode className="w-4 h-4" />
+                  <span>{showQrCode ? "QR Vitrine Activé" : "Ajouter QR Vitrine"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. CONTENU TEXTUEL DU FLYER */}
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-black text-slate-900 dark:text-white">
+                3. Textes &amp; Tarif sur l&apos;Affiche
+              </h2>
+
+              {/* TOGGLE AFFICHER / MASQUER LE PRIX */}
+              <button
+                type="button"
+                onClick={() => setShowPrice((prev) => !prev)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 border transition-all ${
+                  showPrice
+                    ? "bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-300"
+                    : "bg-slate-100 border-slate-300 text-slate-700 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200"
+                }`}
+              >
+                {showPrice ? (
+                  <>
+                    <Eye className="w-3.5 h-3.5" /> Prix affiché
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="w-3.5 h-3.5" /> Prix masqué (Sur demande)
+                  </>
+                )}
+              </button>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -1464,7 +2258,7 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Bouton Action (Ticket Prix)
+                  Bouton Action
                 </label>
                 <input
                   type="text"
@@ -1476,34 +2270,42 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
                 />
               </div>
 
-              <div>
-                <label className="text-xs font-black uppercase text-slate-500">
-                  Prix Promo / Actuel (DA)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  step={1000}
-                  value={price}
-                  onChange={(e) => setPrice(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full mt-1 p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-sm font-black text-slate-900 dark:text-amber-300 outline-none focus:border-amber-500"
-                />
-              </div>
+              {showPrice && (
+                <>
+                  <div>
+                    <label className="text-xs font-black uppercase text-slate-500">
+                      Prix Promo / Actuel (DA)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1000}
+                      value={price}
+                      onChange={(e) =>
+                        setPrice(Math.max(0, Number(e.target.value) || 0))
+                      }
+                      className="w-full mt-1 p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-sm font-black text-slate-900 dark:text-amber-300 outline-none focus:border-amber-500"
+                    />
+                  </div>
 
-              <div>
-                <label className="text-xs font-black uppercase text-slate-500">
-                  Ancien Prix Barré (Optionnel)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  step={1000}
-                  value={oldPrice || ""}
-                  placeholder="Ex: 215000 (affiche -12%)"
-                  onChange={(e) => setOldPrice(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-rose-400"
-                />
-              </div>
+                  <div>
+                    <label className="text-xs font-black uppercase text-slate-500">
+                      Ancien Prix Barré (Optionnel)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1000}
+                      value={oldPrice || ""}
+                      placeholder="Ex: 215000 (affiche -12%)"
+                      onChange={(e) =>
+                        setOldPrice(Math.max(0, Number(e.target.value) || 0))
+                      }
+                      className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-rose-400"
+                    />
+                  </div>
+                </>
+              )}
 
               <div className="sm:col-span-2">
                 <label className="text-xs font-black uppercase text-slate-500">
@@ -1573,13 +2375,26 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
                   className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-bold"
                 />
               </div>
+
+              <div className="sm:col-span-2">
+                <label className="text-xs font-black uppercase text-slate-500">
+                  Réseaux Sociaux en bas du flyer (Optionnel)
+                </label>
+                <input
+                  type="text"
+                  value={socialHandle}
+                  onChange={(e) => setSocialHandle(e.target.value)}
+                  placeholder="Ex: IG / TikTok : @mon_agence_voyage"
+                  className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-amber-400"
+                />
+              </div>
             </div>
           </div>
         </div>
 
         {/* COLONNE DROITE : APERÇU CANVAS HD + TEXTES PUB IA */}
         <div className="xl:col-span-6 space-y-6">
-          {/* APERÇU FLYER EN DIRECT */}
+          {/* APERÇU FLYER EN DIRECT (STICKY SUR GRAND ÉCRAN) */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-black text-slate-900 dark:text-white">
@@ -1590,7 +2405,7 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
                 onClick={handleDownloadPng}
                 className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 font-black text-xs inline-flex items-center gap-1.5 hover:opacity-90"
               >
-                <Download className="w-4 h-4"/> Télécharger PNG
+                <Download className="w-4 h-4" /> Télécharger PNG
               </button>
             </div>
 
@@ -1611,7 +2426,7 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <Wand2 className="w-5 h-5 text-indigo-500"/> Textes Publicitaires IA
+                  <Wand2 className="w-5 h-5 text-indigo-500" /> Textes Publicitaires IA
                 </h2>
                 <p className="text-xs font-medium text-slate-500">
                   Prêts à coller sur Facebook, Instagram, TikTok et WhatsApp.
@@ -1624,9 +2439,9 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
                 className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white font-black text-xs inline-flex items-center gap-1.5 transition-colors"
               >
                 {aiLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin"/>
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Sparkles className="w-4 h-4"/>
+                  <Sparkles className="w-4 h-4" />
                 )}
                 <span>{generatedCopy.fr ? "Régénérer" : "Générer 4 Textes"}</span>
               </button>
@@ -1683,11 +2498,11 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
                   >
                     {copiedKey === copyTab ? (
                       <>
-                        <Check className="w-4 h-4"/> Copié !
+                        <Check className="w-4 h-4" /> Copié !
                       </>
                     ) : (
                       <>
-                        <Copy className="w-4 h-4"/> Copier ce texte
+                        <Copy className="w-4 h-4" /> Copier ce texte
                       </>
                     )}
                   </button>
@@ -1695,7 +2510,7 @@ const canvasRef = useRef<HTMLCanvasElement | null>(null);
               </div>
             ) : (
               <div className="p-8 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-2">
-                <Sparkles className="w-8 h-8 text-indigo-400 mx-auto"/>
+                <Sparkles className="w-8 h-8 text-indigo-400 mx-auto" />
                 <p className="text-xs font-bold text-slate-500">
                   Clique sur « Générer 4 Textes » pour créer instantanément tes publications en Français, Arabe, Darija algérienne et WhatsApp.
                 </p>
