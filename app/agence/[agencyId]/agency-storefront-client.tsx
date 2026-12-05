@@ -38,6 +38,7 @@ const COPY: Record<
     whatsappBtn: string;
     callBtn: string;
     shareBtn: string;
+    trackBtn: string;
     copied: string;
     searchPlaceholder: string;
     tabAll: string;
@@ -85,6 +86,7 @@ const COPY: Record<
     whatsappBtn: "WhatsApp Direct",
     callBtn: "Appeler",
     shareBtn: "Partager",
+    trackBtn: "Suivre mon Dossier",
     copied: "Lien copié !",
     searchPlaceholder: "Rechercher une destination, Omra, visa...",
     tabAll: "Tout explorer",
@@ -132,6 +134,7 @@ const COPY: Record<
     whatsappBtn: "واتساب مباشر",
     callBtn: "اتصال",
     shareBtn: "مشاركة",
+    trackBtn: "تتبع ملفي",
     copied: "تم النسخ!",
     searchPlaceholder: "ابحث عن وجهة، برنامج عمرة، أو تأشيرة...",
     tabAll: "عرض الكل",
@@ -179,6 +182,7 @@ const COPY: Record<
     whatsappBtn: "WhatsApp Chat",
     callBtn: "Call Us",
     shareBtn: "Share",
+    trackBtn: "Track my Booking",
     copied: "Link copied!",
     searchPlaceholder: "Search a destination, Omra, or visa...",
     tabAll: "Explore All",
@@ -377,6 +381,15 @@ export function AgencyStorefrontClient({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            <Link
+              href={`/suivi?agencyId=${agency.id}`}
+              className="px-2.5 sm:px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200/80 text-sky-700 text-xs font-black inline-flex items-center gap-1.5 transition-colors"
+              title={t.trackBtn}
+            >
+              <Search className="w-3.5 h-3.5 text-sky-600 flex-shrink-0" />
+              <span className="hidden sm:inline">{t.trackBtn}</span>
+            </Link>
+
             <button
               type="button"
               onClick={handleShare}
