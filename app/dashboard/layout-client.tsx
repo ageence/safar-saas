@@ -330,7 +330,7 @@ export default function LayoutClient({
             <div className="h-24 flex items-center px-7 relative z-10 flex-shrink-0">
               <div className="flex items-center gap-3.5">
                 <div className="p-2.5 bg-white dark:bg-[#0a1628] rounded-2xl shadow-[0_8px_15px_rgba(245,158,11,0.18)] dark:shadow-none border border-amber-200/60 dark:border-amber-500/30">
-                  <Compass className="h-7 w-7 text-amber-500 animate-[spin_12s_linear_infinite]"/>
+                  <Compass className="h-7 w-7 text-amber-500 animate-[spin_12s_linear_infinite]" />
                 </div>
                 <div className="flex flex-col leading-none">
                   <span className="font-extrabold text-2xl tracking-tighter text-slate-800 dark:text-white">
@@ -354,7 +354,15 @@ export default function LayoutClient({
                     {group.items.map((link) => {
                       const isActive = checkLinkActive(link);
                       return (
-                        <Link "bg-white "text-slate-500 ${ : ? border border-transparent border-white className="{`flex" dark:bg-[#0a1628] dark:border-amber-500/40" dark:hover:bg-[#0a1628]/50 dark:hover:border-[#0a1628] dark:hover:text-white" dark:shadow-none dark:text-slate-400 dark:text-white duration-300 font-bold gap-4 group hover:bg-white/50 hover:border-white hover:text-slate-900 href="{link.href}" isActive items-center key="{link.href}" px-4 py-3.5 rounded-2xl shadow-[0_8px_20px_rgba(0,0,0,0.04)] text-[15px] text-slate-900 transition-all }`}>
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          className={`flex items-center gap-4 px-4 py-3.5 text-[15px] font-bold rounded-2xl transition-all duration-300 group border ${
+                            isActive
+                              ? "bg-white dark:bg-[#0a1628] text-slate-900 dark:text-white shadow-[0_8px_20px_rgba(0,0,0,0.04)] dark:shadow-none border-white dark:border-amber-500/40"
+                              : "text-slate-500 dark:text-slate-400 border-transparent hover:border-white dark:hover:border-[#0a1628] hover:bg-white/50 dark:hover:bg-[#0a1628]/50 hover:text-slate-900 dark:hover:text-white"
+                          }`}
+                        >
                           <div
                             className={`p-2.5 rounded-xl flex-shrink-0 ${
                               isActive
@@ -386,8 +394,8 @@ export default function LayoutClient({
 
             {/* SITE VITRINE & SUPPORT INVENTRA TECH */}
             <div className="px-4 pt-2 space-y-2 relative z-10 flex-shrink-0">
-              <ShareStorefrontButton agencyId="{(session?.user" any)?.agencyId} as/>
-              <InventraSidebarBadge/>
+              <ShareStorefrontButton agencyId={(session?.user as any)?.agencyId} />
+              <InventraSidebarBadge />
             </div>
 
             {/* USER BOX */}
@@ -410,8 +418,12 @@ export default function LayoutClient({
                 </div>
               </div>
               <form action={signOutAction}>
-                <Button className="w-full text-rose-500 dark:text-rose-400 hover:text-white hover:bg-rose-500 dark:hover:bg-rose-500 dark:hover:text-white rounded-xl transition-all font-bold h-10 shadow-sm bg-white dark:bg-[#040b16] border border-transparent dark:border-rose-900/30" type="submit" variant="ghost">
-                  <LogOut "ml-2" "mr-2"}`} ${isAr : ? className="{`h-4" w-4/>{" "}
+                <Button
+                  variant="ghost"
+                  type="submit"
+                  className="w-full text-rose-500 dark:text-rose-400 hover:text-white hover:bg-rose-500 dark:hover:bg-rose-500 dark:hover:text-white rounded-xl transition-all font-bold h-10 shadow-sm bg-white dark:bg-[#040b16] border border-transparent dark:border-rose-900/30"
+                >
+                  <LogOut className={`h-4 w-4 ${isAr ? "ml-2" : "mr-2"}`} />{" "}
                   {t("logout")}
                 </Button>
               </form>
@@ -424,7 +436,7 @@ export default function LayoutClient({
           {/* HEADER MOBILE */}
           <header className="md:hidden print:hidden flex h-20 items-center justify-between px-6 glass-promax dark:bg-[#040b16]/90 dark:border-[#0a1628] m-4 relative z-50">
             <div className="flex items-center gap-2.5">
-              <Compass className="h-6 w-6 text-amber-500"/>
+              <Compass className="h-6 w-6 text-amber-500" />
               <div className="flex flex-col leading-none">
                 <span className="font-extrabold text-lg text-slate-800 dark:text-white">
                   SAFAR<span className="text-amber-500 font-light">.PRO</span>
@@ -436,9 +448,12 @@ export default function LayoutClient({
             </div>
             <Sheet>
               <SheetTrigger className="p-2.5 bg-white dark:bg-[#0a1628] border border-transparent dark:border-[#172542] text-slate-800 dark:text-white rounded-xl shadow-sm">
-                <Menu className="h-6 w-6"/>
+                <Menu className="h-6 w-6" />
               </SheetTrigger>
-              <SheetContent "left"} "right" : ? className="w-[85vw] bg-white/95 dark:bg-[#040b16] backdrop-blur-3xl border-none p-0 text-slate-800 dark:text-white m-2 h-[calc(100vh-16px)] rounded-3xl shadow-2xl overflow-y-auto no-scrollbar" side="{isAr">
+              <SheetContent
+                side={isAr ? "right" : "left"}
+                className="w-[85vw] bg-white/95 dark:bg-[#040b16] backdrop-blur-3xl border-none p-0 text-slate-800 dark:text-white m-2 h-[calc(100vh-16px)] rounded-3xl shadow-2xl overflow-y-auto no-scrollbar"
+              >
                 <div className="p-7 pb-4">
                   <span className="text-2xl font-extrabold text-slate-900 dark:text-white block">
                     SAFAR<span className="text-amber-500 font-light">.PRO</span>
@@ -457,7 +472,15 @@ export default function LayoutClient({
                         {group.items.map((link) => {
                           const isActive = checkLinkActive(link);
                           return (
-                            <Link "bg-cyan-50 "text-slate-600 ${ : ? border border-cyan-100 border-transparent className="{`flex" dark:bg-cyan-900/20 dark:border-cyan-800/30" dark:hover:bg-[#0a1628] dark:hover:border-[#172542]" dark:text-cyan-400 dark:text-slate-400 font-bold gap-4 hover:bg-white href="{link.href}" isActive items-center key="{link.href}" p-4 rounded-2xl shadow-sm text-[15px] text-cyan-700 transition-all }`}>
+                            <Link
+                              key={link.href}
+                              href={link.href}
+                              className={`flex items-center gap-4 p-4 rounded-2xl font-bold text-[15px] transition-all ${
+                                isActive
+                                  ? "bg-cyan-50 dark:bg-cyan-900/20 text-cyan-700 dark:text-cyan-400 shadow-sm border border-cyan-100 dark:border-cyan-800/30"
+                                  : "text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-[#0a1628] border border-transparent dark:hover:border-[#172542]"
+                              }`}
+                            >
                               <div
                                 className={`p-2.5 rounded-xl flex-shrink-0 ${
                                   isActive ? "bg-cyan-500 text-white" : link.bg
@@ -478,8 +501,10 @@ export default function LayoutClient({
                   ))}
 
                   <div className="pt-2 space-y-2">
-                    <ShareStorefrontButton agencyId="{(session?.user" any)?.agencyId} as/>
-                    <InventraSidebarBadge/>
+                    <ShareStorefrontButton
+                      agencyId={(session?.user as any)?.agencyId}
+                    />
+                    <InventraSidebarBadge />
                   </div>
                 </nav>
               </SheetContent>
@@ -494,7 +519,7 @@ export default function LayoutClient({
                 <div className="min-h-[60vh] flex items-center justify-center p-4">
                   <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-rose-500/30 rounded-[2rem] p-8 text-center space-y-4 shadow-2xl">
                     <div className="w-16 h-16 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto">
-                      <Lock className="w-8 h-8"/>
+                      <Lock className="w-8 h-8" />
                     </div>
                     <h2 className="text-xl font-black text-slate-900 dark:text-white">
                       {isAr
@@ -507,7 +532,10 @@ export default function LayoutClient({
                         : "Votre administrateur ne vous a pas accordé l'accès à ce module."}
                     </p>
                     {firstAllowedLink !== pathname && (
-                      <Link className="inline-block px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm" href="{firstAllowedLink}">
+                      <Link
+                        href={firstAllowedLink}
+                        className="inline-block px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm"
+                      >
                         {isAr ? "العودة إلى مساحتي" : "Aller à mon espace autorisé"}
                       </Link>
                     )}
