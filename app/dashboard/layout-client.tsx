@@ -24,6 +24,7 @@ import {
   Lock,
   Calculator,
   FileCheck,
+  CalendarClock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -133,6 +134,15 @@ export default function LayoutClient({
           icon: PhoneCall,
           color: "text-cyan-500",
           bg: "bg-cyan-50 dark:bg-cyan-500/10",
+          exact: true,
+        },
+        {
+          key: "crm",
+          name: isAr ? "التقويم والتنبيهات" : isEn ? "Calendar & Alerts" : "Calendrier & Alertes",
+          href: "/dashboard/crm/calendrier",
+          icon: CalendarClock,
+          color: "text-rose-500",
+          bg: "bg-rose-50 dark:bg-rose-500/10",
         },
       ],
     },
