@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useLanguage } from "@/components/language-provider";
 import { InventraSidebarBadge } from "@/components/inventra-brand";
+import { ShareStorefrontButton } from "@/components/share-storefront-button";
 import {
   isAdminRole,
   hasModuleAccess,
@@ -347,8 +348,9 @@ export default function LayoutClient({
               ))}
             </nav>
 
-            {/* BADGE SUPPORT INVENTRA TECH */}
-            <div className="px-4 pt-2 relative z-10 flex-shrink-0">
+            {/* SITE VITRINE & SUPPORT INVENTRA TECH */}
+            <div className="px-4 pt-2 space-y-2 relative z-10 flex-shrink-0">
+              <ShareStorefrontButton agencyId={(session?.user as any)?.agencyId} />
               <InventraSidebarBadge />
             </div>
 
@@ -457,7 +459,10 @@ export default function LayoutClient({
                     </div>
                   ))}
 
-                  <div className="pt-2">
+                  <div className="pt-2 space-y-2">
+                    <ShareStorefrontButton
+                      agencyId={(session?.user as any)?.agencyId}
+                    />
                     <InventraSidebarBadge />
                   </div>
                 </nav>
