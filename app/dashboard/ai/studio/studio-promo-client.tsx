@@ -841,6 +841,12 @@ export function StudioPromoClient({
   const [showQrCode, setShowQrCode] = useState(false);
   const [socialHandle, setSocialHandle] = useState(agency.socialsLine || "");
 
+  useEffect(() => {
+    if (agency.socialsLine) {
+      setSocialHandle((prev) => (prev.trim() ? prev : agency.socialsLine || ""));
+    }
+  }, [agency.socialsLine]);
+
   // Champs éditables du flyer
   const [badge, setBadge] = useState(
     firstItem?.category === "OMRA" ? "OMRA • PLACES LIMITÉES" : "OFFRE SPÉCIALE"
@@ -1863,12 +1869,12 @@ export function StudioPromoClient({
 
     if (socialHandle.trim()) {
       ctx.direction = "ltr";
-      ctx.fillStyle = effectiveLight ? "#93c5fd" : "rgba(255,255,255,0.72)";
-      ctx.font = `700 ${isStory ? 20 : 16}px ${fontFamily}`;
+      ctx.fillStyle = effectiveLight ? "#38bdf8" : "#fde68a";
+      ctx.font = `800 ${isStory ? 22 : 18}px ${fontFamily}`;
       ctx.fillText(
         socialHandle.trim(),
         footerTextCenterX,
-        footerY + footerH * 0.84,
+        footerY + footerH * 0.85,
         footerTextMaxW
       );
     }

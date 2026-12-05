@@ -23,6 +23,25 @@ export function normalizeSocialUrl(url?: string | null): string {
   return `https://${clean}`;
 }
 
+function extractHandleFromUrl(url?: string | null): string {
+  const clean = String(url || "").trim();
+  if (!clean) return "";
+  try {
+    const parsed = new URL(normalizeSocialUrl(clean));
+    const segments = parsed.pathname
+      .split("/")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (segments.length === 0) return "";
+    // Ignore les segments génériques comme /p/, /profile.php
+    const candidate =
+      segments[0].toLowerCase() === "profile.php" ? "" : segments[0];
+    return decodeURIComponent(candidate).replace(/\/+$/, "");
+  } catch {
+    return "";
+  }
+}
+
 export function formatAgencyAddress(raw?: string | null): string {
   if (!raw) return "";
   const trimmed = raw.trim();
@@ -63,18 +82,21 @@ export function extractAgencySocials(raw?: string | null): AgencySocials {
 
 export function formatAgencySocialsLine(socials: AgencySocials): string {
   const parts: string[] = [];
-  if (socials.instagramName) {
-    parts.push(
-      `IG: ${socials.instagramName.startsWith("@") ? socials.instagramName : `@${socials.instagramName}`}`
-    );
+
+  const ig = socials.instagramName || extractHandleFromUrl(socials.instagramUrl);
+  if (ig) {
+    parts.push(`IG: ${ig.startsWith("@") ? ig : `@${ig}`}`);
   }
-  if (socials.tiktokName) {
-    parts.push(
-      `TikTok: ${socials.tiktokName.startsWith("@") ? socials.tiktokName : `@${socials.tiktokName}`}`
-    );
+
+  const tt = socials.tiktokName || extractHandleFromUrl(socials.tiktokUrl);
+  if (tt) {
+    parts.push(`TikTok: ${tt.startsWith("@") ? tt : `@${tt}`}`);
   }
-  if (socials.facebookName) {
-    parts.push(`FB: ${socials.facebookName}`);
+
+  const fb = socials.facebookName || extractHandleFromUrl(socials.facebookUrl);
+  if (fb) {
+    parts.push(`FB: ${fb}`);
   }
+
   return parts.join("  •  ");
 }
