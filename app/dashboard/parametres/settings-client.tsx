@@ -10,26 +10,17 @@ import {
   Moon,
   Sun,
   Monitor,
+  Share2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { updateAgency } from "./actions";
 import { useLanguage } from "@/components/language-provider";
 import { Language } from "@/lib/i18n/dictionaries";
-
-function getCleanAddress(raw?: string | null): string {
-  if (!raw) return "";
-  const trimmed = raw.trim();
-  if (trimmed.startsWith("{")) {
-    try {
-      const parsed = JSON.parse(trimmed);
-      return typeof parsed.location === "string" ? parsed.location : "";
-    } catch {
-      return "";
-    }
-  }
-  return raw;
-}
+import {
+  formatAgencyAddress,
+  extractAgencySocials,
+} from "@/lib/agency-address";
 
 export default function SettingsClient({ agency }: { agency: any }) {
   const { lang, setLang, t } = useLanguage();
@@ -49,7 +40,8 @@ export default function SettingsClient({ agency }: { agency: any }) {
 
   if (!mounted) return null;
 
-  const cleanAddress = getCleanAddress(agency?.address);
+  const cleanAddress = formatAgencyAddress(agency?.address);
+  const socials = extractAgencySocials(agency?.address);
 
   return (
     <div
@@ -140,6 +132,7 @@ export default function SettingsClient({ agency }: { agency: any }) {
                   />
                 </div>
               </div>
+
               <div className="space-y-3">
                 <label className="text-xs font-black text-slate-400 dark:text-slate-400 uppercase tracking-widest">
                   {t("address")}
@@ -150,6 +143,107 @@ export default function SettingsClient({ agency }: { agency: any }) {
                   className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-5 py-4 text-slate-800 dark:text-white font-bold focus:ring-2 focus:ring-cyan-500 outline-none transition-all hover:bg-white dark:hover:bg-[#13213c]"
                 />
               </div>
+
+              {/* RÉSEAUX SOCIAUX DE L'AGENCE (VITRINE + STUDIO PROMO) */}
+              <div className="pt-6 border-t border-slate-200/70 dark:border-slate-800/70 space-y-5">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-xl">
+                    <Share2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-black text-slate-800 dark:text-white">
+                      {isAr
+                        ? "حسابات التواصل الاجتماعي للوكالة"
+                        : "Réseaux Sociaux de l'Agence"}
+                    </h3>
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {isAr
+                        ? "تظهر تلقائياً في موقع الوكالة وفي ستوديو الإعلانات."
+                        : "Affichés automatiquement sur votre Site Vitrine et pré-remplis dans le Studio Promo."}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Facebook */}
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                      Facebook — Nom de la page
+                    </label>
+                    <input
+                      name="facebookName"
+                      defaultValue={socials.facebookName}
+                      placeholder="Ex: Safar Voyages"
+                      className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-4 py-3.5 text-slate-800 dark:text-white font-bold text-sm focus:ring-2 focus:ring-cyan-500 outline-none transition-all"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                      Facebook — Lien
+                    </label>
+                    <input
+                      name="facebookUrl"
+                      defaultValue={socials.facebookUrl}
+                      dir="ltr"
+                      placeholder="https://facebook.com/votre-page"
+                      className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-4 py-3.5 text-slate-800 dark:text-white font-bold text-sm focus:ring-2 focus:ring-cyan-500 outline-none transition-all"
+                    />
+                  </div>
+
+                  {/* Instagram */}
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                      Instagram — Nom / @compte
+                    </label>
+                    <input
+                      name="instagramName"
+                      defaultValue={socials.instagramName}
+                      dir="ltr"
+                      placeholder="@votre_agence"
+                      className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-4 py-3.5 text-slate-800 dark:text-white font-bold text-sm focus:ring-2 focus:ring-cyan-500 outline-none transition-all"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                      Instagram — Lien
+                    </label>
+                    <input
+                      name="instagramUrl"
+                      defaultValue={socials.instagramUrl}
+                      dir="ltr"
+                      placeholder="https://instagram.com/votre_agence"
+                      className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-4 py-3.5 text-slate-800 dark:text-white font-bold text-sm focus:ring-2 focus:ring-cyan-500 outline-none transition-all"
+                    />
+                  </div>
+
+                  {/* TikTok */}
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                      TikTok — Nom / @compte
+                    </label>
+                    <input
+                      name="tiktokName"
+                      defaultValue={socials.tiktokName}
+                      dir="ltr"
+                      placeholder="@votre_agence"
+                      className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-4 py-3.5 text-slate-800 dark:text-white font-bold text-sm focus:ring-2 focus:ring-cyan-500 outline-none transition-all"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                      TikTok — Lien
+                    </label>
+                    <input
+                      name="tiktokUrl"
+                      defaultValue={socials.tiktokUrl}
+                      dir="ltr"
+                      placeholder="https://tiktok.com/@votre_agence"
+                      className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-4 py-3.5 text-slate-800 dark:text-white font-bold text-sm focus:ring-2 focus:ring-cyan-500 outline-none transition-all"
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className="pt-4 border-t border-slate-100 dark:border-slate-800/50 mt-8">
                 <Button
                   type="submit"

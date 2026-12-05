@@ -8,6 +8,7 @@ import {
   serializeAgencyMeta,
 } from "@/lib/agency-license-meta";
 import { logActivity } from "@/lib/audit-log";
+import { normalizeSocialUrl, type AgencySocials } from "@/lib/agency-address";
 
 export async function updateAgency(formData: FormData) {
   const session = await auth();
@@ -18,13 +19,24 @@ export async function updateAgency(formData: FormData) {
   const nextPhone = String(formData.get("phone") || "").trim();
   const nextLocation = String(formData.get("address") || "").trim();
 
+  const socials: AgencySocials = {
+    facebookName: String(formData.get("facebookName") || "").trim(),
+    facebookUrl: normalizeSocialUrl(String(formData.get("facebookUrl") || "")),
+    instagramName: String(formData.get("instagramName") || "").trim(),
+    instagramUrl: normalizeSocialUrl(String(formData.get("instagramUrl") || "")),
+    tiktokName: String(formData.get("tiktokName") || "").trim(),
+    tiktokUrl: normalizeSocialUrl(String(formData.get("tiktokUrl") || "")),
+  };
+
+  const hasAnySocial = Object.values(socials).some((v) => v.length > 0);
+
   const existing = await prisma.agency.findUnique({
     where: { id: agencyId },
     select: { id: true, name: true, address: true, createdAt: true },
   });
   if (!existing) throw new Error("Agence introuvable");
 
-  // Préserve intact le JSON de licence /owner tout en mettant à jour l'adresse physique (location)
+  // Préserve intact le JSON de licence /owner tout en ajoutant location + socials
   let nextAddressValue: string | null = nextLocation || null;
   if (existing.address && existing.address.trim().startsWith("{")) {
     const currentMeta = parseAgencyAddressMeta(
@@ -32,9 +44,24 @@ export async function updateAgency(formData: FormData) {
       existing.id,
       existing.createdAt
     );
-    nextAddressValue = serializeAgencyMeta({
+    const serializedBase = serializeAgencyMeta({
       ...currentMeta,
       location: nextLocation,
+    });
+    try {
+      const parsedBase = JSON.parse(serializedBase);
+      nextAddressValue = JSON.stringify({
+        ...parsedBase,
+        location: nextLocation,
+        socials,
+      });
+    } catch {
+      nextAddressValue = serializedBase;
+    }
+  } else if (hasAnySocial) {
+    nextAddressValue = JSON.stringify({
+      location: nextLocation,
+      socials,
     });
   }
 
@@ -58,4 +85,6 @@ export async function updateAgency(formData: FormData) {
   revalidatePath("/dashboard/parametres");
   revalidatePath("/dashboard/facturation");
   revalidatePath("/dashboard/marketplace");
+  revalidatePath("/dashboard/ai/studio");
+  revalidatePath(`/agence/${agencyId}`);
 }

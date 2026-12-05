@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { InventraFooter } from "@/components/inventra-brand";
+import type { AgencySocials } from "@/lib/agency-address";
 
 type LangCode = "fr" | "ar" | "en";
 
@@ -261,6 +262,7 @@ export function AgencyStorefrontClient({
     phone: string | null;
     email: string | null;
     address: string;
+    socials?: AgencySocials;
   };
   offers: {
     id: string;
@@ -354,6 +356,13 @@ export function AgencyStorefrontClient({
   const showVisas = activeTab === "ALL" || activeTab === "VISAS";
 
   const heroImage = offers[0]?.imageUrl || HERO_BG;
+
+  const hasSocials = Boolean(
+    agency.socials &&
+      (agency.socials.facebookUrl ||
+        agency.socials.instagramUrl ||
+        agency.socials.tiktokUrl)
+  );
 
   return (
     <div
@@ -505,12 +514,59 @@ export function AgencyStorefrontClient({
                     </a>
                   )}
                 </div>
+
+                {/* RÉSEAUX SOCIAUX DE L'AGENCE */}
+                {hasSocials && agency.socials && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {agency.socials.facebookUrl && (
+                      <a
+                        href={agency.socials.facebookUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-black shadow-sm transition-colors"
+                      >
+                        Facebook
+                        {agency.socials.facebookName
+                          ? ` • ${agency.socials.facebookName}`
+                          : ""}
+                      </a>
+                    )}
+                    {agency.socials.instagramUrl && (
+                      <a
+                        href={agency.socials.instagramUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 hover:opacity-90 text-white text-xs font-black shadow-sm transition-opacity"
+                      >
+                        Instagram
+                        {agency.socials.instagramName
+                          ? ` • ${agency.socials.instagramName}`
+                          : ""}
+                      </a>
+                    )}
+                    {agency.socials.tiktokUrl && (
+                      <a
+                        href={agency.socials.tiktokUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-white/25 text-white text-xs font-black shadow-sm transition-colors"
+                      >
+                        TikTok
+                        {agency.socials.tiktokName
+                          ? ` • ${agency.socials.tiktokName}`
+                          : ""}
+                      </a>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="bg-white/95 backdrop-blur-xl rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl border border-white/80 w-full lg:w-80 space-y-4 flex-shrink-0">
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="p-2 sm:p-2.5 rounded-2xl bg-sky-50">
-                    <p className="text-lg sm:text-xl font-black text-sky-700">{offers.length}</p>
+                    <p className="text-lg sm:text-xl font-black text-sky-700">
+                      {offers.length}
+                    </p>
                     <p className="text-[10px] font-extrabold text-slate-500 uppercase truncate">
                       {t.statsTrips}
                     </p>
@@ -562,7 +618,7 @@ export function AgencyStorefrontClient({
             </div>
           </div>
 
-          {/* BARRE DE RECHERCHE & FILTRES (ESPACÉE SUR MOBILE, FLOTTANTE SUR PC) */}
+          {/* BARRE DE RECHERCHE & FILTRES */}
           <div className="relative z-20 mt-4 lg:-mt-9 max-w-4xl mx-auto sm:px-2">
             <div className="bg-white rounded-3xl sm:rounded-[1.75rem] p-3 sm:p-4 shadow-[0_14px_45px_rgba(15,23,42,0.09)] border border-slate-200/80 flex flex-col md:flex-row items-stretch md:items-center gap-3">
               <div className="relative flex-1">
@@ -618,7 +674,7 @@ export function AgencyStorefrontClient({
         </div>
       </header>
 
-      {/* BANDEAU DE CONFIANCE (3 ATOUTS CLÉS) */}
+      {/* BANDEAU DE CONFIANCE */}
       <section className="relative z-20 max-w-6xl w-full mx-auto px-3 sm:px-6 mt-2 mb-10 sm:mb-14">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
           <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-md shadow-slate-200/40 flex items-center gap-3.5 sm:gap-4">
@@ -764,7 +820,7 @@ export function AgencyStorefrontClient({
           </section>
         )}
 
-        {/* SECTION 2 : PROGRAMMES OMRA & HAJJ (IVOIRE, ÉMERAUDE & OR) */}
+        {/* SECTION 2 : PROGRAMMES OMRA & HAJJ */}
         {showOmra && (
           <section className="space-y-5 sm:space-y-7">
             <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
@@ -943,7 +999,7 @@ export function AgencyStorefrontClient({
               </div>
             )}
 
-            {/* BANNIÈRE VISA EXPRESS ÉCLATANTE */}
+            {/* BANNIÈRE VISA EXPRESS */}
             <div className="relative overflow-hidden rounded-[1.75rem] sm:rounded-[2.25rem] bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 p-6 sm:p-10 text-white shadow-[0_20px_50px_rgba(37,99,235,0.25)] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
               <div className="pointer-events-none absolute -end-16 -top-16 w-64 h-64 rounded-full bg-white/15 blur-2xl" />
               <div className="pointer-events-none absolute -start-10 -bottom-16 w-56 h-56 rounded-full bg-amber-300/20 blur-2xl" />
@@ -973,7 +1029,7 @@ export function AgencyStorefrontClient({
         )}
       </main>
 
-      {/* BOUTON WHATSAPP FLOTTANT DISCRET */}
+      {/* BOUTON WHATSAPP FLOTTANT */}
       {waPhone && (
         <a
           href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
@@ -988,7 +1044,6 @@ export function AgencyStorefrontClient({
         </a>
       )}
 
-      {/* FOOTER CLAIR SAFAR BY INVENTRA TECH */}
       <InventraFooter variant="light" />
     </div>
   );

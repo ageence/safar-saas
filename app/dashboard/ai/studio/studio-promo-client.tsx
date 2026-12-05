@@ -798,7 +798,13 @@ export function StudioPromoClient({
   agency,
   items,
 }: {
-  agency: { id: string; name: string; phone: string; address: string };
+  agency: {
+    id: string;
+    name: string;
+    phone: string;
+    address: string;
+    socialsLine?: string;
+  };
   items: PromoItemOption[];
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -833,7 +839,7 @@ export function StudioPromoClient({
   const [photoBlur, setPhotoBlur] = useState(0);
   const [photoZoom, setPhotoZoom] = useState(100);
   const [showQrCode, setShowQrCode] = useState(false);
-  const [socialHandle, setSocialHandle] = useState("");
+  const [socialHandle, setSocialHandle] = useState(agency.socialsLine || "");
 
   // Champs éditables du flyer
   const [badge, setBadge] = useState(

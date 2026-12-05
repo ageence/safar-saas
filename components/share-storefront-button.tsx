@@ -40,9 +40,6 @@ export function ShareStorefrontButton({ agencyId }: { agencyId?: string | null }
               Mon Site Vitrine
               <ExternalLink className="w-3 h-3 flex-shrink-0" />
             </span>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">
-              Lien bio Instagram / TikTok
-            </p>
           </div>
         </a>
 
