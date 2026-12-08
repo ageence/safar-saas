@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { INVENTRA_BRAND } from "@/lib/brand";
+import { useLanguage } from "@/components/language-provider";
 import {
   Moon,
   Users,
@@ -61,7 +62,8 @@ function escapeHtml(value: unknown): string {
 
 function getPassportValidity(
   passportExpiry: string | null | undefined,
-  departureDate: string
+  departureDate: string,
+  locale = "fr-FR"
 ): { status: PassportValidity; expiryLabel: string; daysRemaining: number | null } {
   if (!passportExpiry) {
     return { status: "MISSING", expiryLabel: "", daysRemaining: null };
@@ -72,7 +74,7 @@ function getPassportValidity(
     return { status: "MISSING", expiryLabel: "", daysRemaining: null };
   }
 
-  const expiryLabel = exp.toLocaleDateString("fr-FR");
+  const expiryLabel = exp.toLocaleDateString(locale);
   const diffDays = Math.floor(
     (exp.getTime() - dep.getTime()) / (1000 * 60 * 60 * 24)
   );
@@ -224,6 +226,61 @@ export function OmraDetailClient({
   clients: any[];
 }) {
   const router = useRouter();
+  const { lang, dir, tr } = useLanguage();
+  const isAr = lang === "ar";
+  const dateLocale = lang === "en" ? "en-US" : "fr-FR";
+  const currency = isAr ? "دج" : "DA";
+
+  const visaStatusLabel = (status: string) => {
+    const map: Record<string, [string, string, string]> = {
+      EN_ATTENTE: ["En attente", "قيد الانتظار", "Pending"],
+      DEPOSE: ["Déposé", "تم الإيداع", "Submitted"],
+      OBTENU: ["Obtenu", "تم القبول", "Approved"],
+      REFUSE: ["Refusé", "مرفوض", "Refused"],
+    };
+    const found = map[status];
+    return found ? tr(found[0], found[1], found[2]) : status;
+  };
+
+  const dossierStatusLabel = (status: string) => {
+    const map: Record<string, [string, string, string]> = {
+      INSCRIT: ["Inscrit", "مسجل", "Registered"],
+      CONFIRME: ["Confirmé", "مؤكد", "Confirmed"],
+      ANNULE: ["Annulé", "ملغى", "Cancelled"],
+    };
+    const found = map[status];
+    return found ? tr(found[0], found[1], found[2]) : status;
+  };
+
+  const cityLabel = (c: string) => {
+    if (c === "MAKKAH") return tr("Makkah", "مكة المكرمة", "Makkah");
+    if (c === "MADINAH") return tr("Madinah", "المدينة المنورة", "Madinah");
+    return c;
+  };
+
+  const roomTypeLabel = (rt: string) => {
+    const map: Record<string, [string, string, string]> = {
+      SINGLE: ["Single", "فردية", "Single"],
+      DOUBLE: ["Double", "ثنائية", "Double"],
+      TRIPLE: ["Triple", "ثلاثية", "Triple"],
+      QUADRUPLE: ["Quadruple", "رباعية", "Quadruple"],
+    };
+    const found = map[rt];
+    return found ? tr(found[0], found[1], found[2]) : rt;
+  };
+
+  const relationLabel = (rel: string) => {
+    const map: Record<string, [string, string, string]> = {
+      "Épouse": ["Épouse", "زوجة", "Wife"],
+      "Mère": ["Mère", "أم", "Mother"],
+      Fille: ["Fille", "ابنة", "Daughter"],
+      "Sœur": ["Sœur", "أخت", "Sister"],
+      Famille: ["Famille", "عائلة", "Family"],
+    };
+    const found = map[rel];
+    return found ? tr(found[0], found[1], found[2]) : rel;
+  };
+
   const [modal, setModal] = useState<
     "pilgrim" | "room" | "bus" | "guide" | "badges" | "exports" | null
   >(null);
@@ -345,10 +402,11 @@ export function OmraDetailClient({
       ...bk,
       passportCheck: getPassportValidity(
         bk.client?.passportExpiry,
-        program.departureDate
+        program.departureDate,
+        dateLocale
       ),
     }));
-  }, [program.bookings, program.departureDate]);
+  }, [program.bookings, program.departureDate, dateLocale]);
 
   const passportAlertBookings = useMemo(
     () =>
@@ -392,14 +450,20 @@ export function OmraDetailClient({
     if (!clientId) return null;
     const found = mergedClients.find((c) => c.id === clientId);
     if (!found) return null;
-    return getPassportValidity(found.passportExpiry, program.departureDate);
-  }, [clientId, mergedClients, program.departureDate]);
+    return getPassportValidity(
+      found.passportExpiry,
+      program.departureDate,
+      dateLocale
+    );
+  }, [clientId, mergedClients, program.departureDate, dateLocale]);
 
-  // Impression A4 isolée (toujours blanc pur en mode clair et sombre)
+  // Impression A4 isolée (toujours blanc pur en mode clair et sombre + trilingue)
   const triggerPrint = (mode: "manifest" | "badges" | "rooming" | "flight") => {
-    const depStr = new Date(program.departureDate).toLocaleDateString("fr-FR");
-    const retStr = new Date(program.returnDate).toLocaleDateString("fr-FR");
-    const todayStr = new Date().toLocaleDateString("fr-FR");
+    const depStr = new Date(program.departureDate).toLocaleDateString(dateLocale);
+    const retStr = new Date(program.returnDate).toLocaleDateString(dateLocale);
+    const todayStr = new Date().toLocaleDateString(dateLocale);
+    const alignStart = isAr ? "right" : "left";
+    const alignEnd = isAr ? "left" : "right";
 
     const baseStyles = `
       @page { size: A4 portrait; margin: 12mm; }
@@ -409,10 +473,10 @@ export function OmraDetailClient({
       .header h1 { margin: 0; font-size: 20px; font-weight: 900; text-transform: uppercase; }
       .header h2 { margin: 0; font-size: 15px; font-weight: 900; text-transform: uppercase; }
       .muted { color: #555; margin: 2px 0 0 0; }
-      .right { text-align: right; }
+      .end { text-align: ${alignEnd}; }
       .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; margin-bottom: 14px; }
       table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-      th, td { border: 1px solid #94a3b8; padding: 6px 7px; text-align: left; vertical-align: middle; }
+      th, td { border: 1px solid #94a3b8; padding: 6px 7px; text-align: ${alignStart}; vertical-align: middle; }
       th { background: #e2e8f0; font-weight: 800; font-size: 10px; text-transform: uppercase; }
       tr.alt { background: #f8fafc; }
       .center { text-align: center; }
@@ -424,7 +488,7 @@ export function OmraDetailClient({
       .room-head { background: #e2e8f0; padding: 7px 10px; font-weight: 800; display: flex; justify-content: space-between; }
       .room-box table { margin-bottom: 0; }
       .room-box th, .room-box td { border-left: none; border-right: none; border-bottom: none; }
-      .room-box td + td, .room-box th + th { border-left: 1px solid #cbd5e1; }
+      .room-box td + td, .room-box th + th { border-inline-start: 1px solid #cbd5e1; }
       .signatures { display: flex; justify-content: space-between; margin-top: 32px; padding-top: 8px; font-weight: 700; }
       .inventra-footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 9px; color: #64748b; }
       .badges-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -442,19 +506,19 @@ export function OmraDetailClient({
         <div>
           <h1>${escapeHtml(agency.name)}</h1>
           ${agency.address ? `<p class="muted">${escapeHtml(agency.address)}</p>` : ""}
-          ${agency.phone ? `<p class="muted">Tél : ${escapeHtml(agency.phone)}</p>` : ""}
+          ${agency.phone ? `<p class="muted" dir="ltr">${tr("Tél", "الهاتف", "Tel")} : ${escapeHtml(agency.phone)}</p>` : ""}
         </div>
-        <div class="right">
+        <div class="end">
           <h2>${escapeHtml(docTitle)}</h2>
           <p class="bold" style="margin:3px 0 0 0; font-size:12px;">${escapeHtml(program.title)}</p>
-          <p class="muted">Du ${escapeHtml(depStr)} au ${escapeHtml(retStr)}${subtitleExtra}</p>
+          <p class="muted">${tr("Du", "من", "From")} ${escapeHtml(depStr)} ${tr("au", "إلى", "to")} ${escapeHtml(retStr)}${subtitleExtra}</p>
         </div>
       </div>
     `;
 
     const printFooterHtml = `
       <div class="inventra-footer">
-        Édité via <strong>${escapeHtml(INVENTRA_BRAND.fullName)}</strong> • ${escapeHtml(INVENTRA_BRAND.phoneDisplay)} • ${escapeHtml(INVENTRA_BRAND.email)} • IG/TikTok : @${escapeHtml(INVENTRA_BRAND.instagramLabel)}
+        ${escapeHtml(INVENTRA_BRAND.fullName)} • ${escapeHtml(INVENTRA_BRAND.phoneDisplay)} • ${escapeHtml(INVENTRA_BRAND.email)} • IG/TikTok : @${escapeHtml(INVENTRA_BRAND.instagramLabel)}
       </div>
     `;
 
@@ -463,12 +527,14 @@ export function OmraDetailClient({
     if (mode === "manifest") {
       const guidesHtml =
         program.guides.length === 0
-          ? `<p class="muted">Aucun guide assigné</p>`
+          ? `<p class="muted">${tr("Aucun guide assigné", "لا يوجد مرافق معيّن", "No guide assigned")}</p>`
           : `<ul style="margin:4px 0 0 14px; padding:0;">${program.guides
               .map(
                 (g: any) =>
                   `<li><strong>${escapeHtml(g.name)}</strong> ${
-                    g.isPrincipal ? "(CHEF PRINCIPAL)" : ""
+                    g.isPrincipal
+                      ? `(${tr("CHEF PRINCIPAL", "المشرف الرئيسي", "LEAD GUIDE")})`
+                      : ""
                   } ${g.phone ? `— ${escapeHtml(g.phone)}` : ""}</li>`
               )
               .join("")}</ul>`;
@@ -477,27 +543,29 @@ export function OmraDetailClient({
         .map((bk: any, idx: number) => {
           const reste = Math.max(0, (bk.totalPrice || 0) - (bk.paidAmount || 0));
           const roomLabel = bk.room
-            ? `${bk.room.hotelName} (${bk.room.type}${
-                bk.room.roomNumber ? ` - Ch.${bk.room.roomNumber}` : ""
+            ? `${bk.room.hotelName} (${roomTypeLabel(bk.room.type)}${
+                bk.room.roomNumber ? ` - ${tr("Ch.", "غ.", "Rm.")}${bk.room.roomNumber}` : ""
               })`
             : "—";
           const mahramLabel = bk.mahram
-            ? `${bk.mahram.firstName} ${bk.mahram.lastName} (${bk.relationType})`
+            ? `${bk.mahram.firstName} ${bk.mahram.lastName} (${relationLabel(
+                bk.relationType || ""
+              )})`
             : "—";
           return `
             <tr class="${idx % 2 === 1 ? "alt" : ""}">
               <td class="center bold">${idx + 1}</td>
               <td class="bold">${escapeHtml(bk.client.lastName)} ${escapeHtml(bk.client.firstName)}</td>
-              <td>${escapeHtml(bk.client.phone || "—")}</td>
+              <td dir="ltr">${escapeHtml(bk.client.phone || "—")}</td>
               <td class="mono">${escapeHtml(bk.client.passport || "—")}</td>
               <td>${escapeHtml(roomLabel)}</td>
               <td>${escapeHtml(bk.bus ? bk.bus.name : "—")}</td>
               <td>${escapeHtml(mahramLabel)}</td>
-              <td>${escapeHtml(bk.visaStatus || "—")}</td>
-              <td class="right bold">${
+              <td>${escapeHtml(visaStatusLabel(bk.visaStatus || ""))}</td>
+              <td class="end bold">${
                 reste > 0
                   ? `${new Intl.NumberFormat("fr-DZ").format(reste)}`
-                  : "Soldé"
+                  : tr("Soldé", "خالص", "Paid")
               }</td>
             </tr>
           `;
@@ -505,43 +573,45 @@ export function OmraDetailClient({
         .join("");
 
       bodyHtml = `
-        ${agencyHeaderHtml("Manifeste Officiel des Pèlerins")}
+        ${agencyHeaderHtml(
+          tr("Manifeste Officiel des Pèlerins", "القائمة الرسمية للمعتمرين", "Official Pilgrims Manifest")
+        )}
         <div class="summary">
           <div>
-            <div class="bold upper" style="margin-bottom:4px;">Encadrement (Mourafiqs)</div>
+            <div class="bold upper" style="margin-bottom:4px;">${tr("Encadrement (Mourafiqs)", "التأطير والمرافقون", "Guides / Group Leaders")}</div>
             ${guidesHtml}
           </div>
-          <div class="right">
-            <div>Total Pèlerins : <strong>${totalPilgrims}</strong></div>
-            <div>Chambres : <strong>${program.rooms.length}</strong> (${reservedBeds}/${totalBeds} lits)</div>
-            <div>Bus : <strong>${program.buses.length}</strong> (${reservedBusSeats}/${totalBusSeats} sièges)</div>
-            <div class="muted" style="margin-top:4px;">Édité le ${escapeHtml(todayStr)}</div>
+          <div class="end">
+            <div>${tr("Total Pèlerins", "إجمالي المعتمرين", "Total Pilgrims")} : <strong>${totalPilgrims}</strong></div>
+            <div>${tr("Chambres", "الغرف", "Rooms")} : <strong>${program.rooms.length}</strong> (${reservedBeds}/${totalBeds} ${tr("lits", "سرير", "beds")})</div>
+            <div>${tr("Bus", "الحافلات", "Buses")} : <strong>${program.buses.length}</strong> (${reservedBusSeats}/${totalBusSeats} ${tr("sièges", "مقعد", "seats")})</div>
+            <div class="muted" style="margin-top:4px;">${tr("Édité le", "بتاريخ", "Issued on")} ${escapeHtml(todayStr)}</div>
           </div>
         </div>
         <table>
           <thead>
             <tr>
               <th class="center" style="width:28px;">N°</th>
-              <th>Nom &amp; Prénom</th>
-              <th>Téléphone</th>
-              <th>N° Passeport</th>
-              <th>Hôtel / Chambre</th>
-              <th>Bus</th>
-              <th>Mahram</th>
-              <th>Visa</th>
-              <th class="right">Reste (DA)</th>
+              <th>${tr("Nom & Prénom", "الاسم واللقب", "Full Name")}</th>
+              <th>${tr("Téléphone", "الهاتف", "Phone")}</th>
+              <th>${tr("N° Passeport", "رقم الجواز", "Passport No.")}</th>
+              <th>${tr("Hôtel / Chambre", "الفندق / الغرفة", "Hotel / Room")}</th>
+              <th>${tr("Bus", "الحافلة", "Bus")}</th>
+              <th>${tr("Mahram", "المحرم", "Mahram")}</th>
+              <th>${tr("Visa", "التأشيرة", "Visa")}</th>
+              <th class="end">${tr("Reste", "المتبقي", "Due")} (${currency})</th>
             </tr>
           </thead>
           <tbody>
             ${
               rowsHtml ||
-              `<tr><td colspan="9" class="center muted">Aucun pèlerin inscrit.</td></tr>`
+              `<tr><td colspan="9" class="center muted">${tr("Aucun pèlerin inscrit.", "لا يوجد معتمرون مسجلون.", "No pilgrims registered.")}</td></tr>`
             }
           </tbody>
         </table>
         <div class="signatures">
-          <div>Signature du Responsable d'Agence :</div>
-          <div>Signature du Chef Mourafiq :</div>
+          <div>${tr("Signature du Responsable d'Agence :", "توقيع مدير الوكالة :", "Agency Manager Signature:")}</div>
+          <div>${tr("Signature du Chef Mourafiq :", "توقيع المشرف الرئيسي :", "Lead Guide Signature:")}</div>
         </div>
         ${printFooterHtml}
       `;
@@ -550,7 +620,7 @@ export function OmraDetailClient({
         .map((g: any) => {
           const rows =
             g.occupants.length === 0
-              ? `<tr><td colspan="5" class="center muted">Chambre vide</td></tr>`
+              ? `<tr><td colspan="5" class="center muted">${tr("Chambre vide", "غرفة فارغة", "Empty room")}</td></tr>`
               : g.occupants
                   .map(
                     (bk: any, i: number) => `
@@ -558,11 +628,13 @@ export function OmraDetailClient({
                     <td class="center bold" style="width:28px;">${i + 1}</td>
                     <td class="bold upper">${escapeHtml(bk.client.lastName)} ${escapeHtml(bk.client.firstName)}</td>
                     <td class="mono">${escapeHtml(bk.client.passport || "—")}</td>
-                    <td>${escapeHtml(bk.client.phone || "—")}</td>
+                    <td dir="ltr">${escapeHtml(bk.client.phone || "—")}</td>
                     <td>${
                       bk.mahram
                         ? escapeHtml(
-                            `${bk.mahram.firstName} ${bk.mahram.lastName} (${bk.relationType})`
+                            `${bk.mahram.firstName} ${bk.mahram.lastName} (${relationLabel(
+                              bk.relationType || ""
+                            )})`
                           )
                         : "—"
                     }</td>
@@ -574,21 +646,21 @@ export function OmraDetailClient({
           return `
             <div class="room-box">
               <div class="room-head">
-                <span>${escapeHtml(g.room.city)} — ${escapeHtml(g.room.hotelName)} • ${escapeHtml(g.room.type)}${
+                <span>${escapeHtml(cityLabel(g.room.city))} — ${escapeHtml(g.room.hotelName)} • ${escapeHtml(roomTypeLabel(g.room.type))}${
             g.room.roomNumber
-              ? ` (Chambre ${escapeHtml(g.room.roomNumber)})`
+              ? ` (${tr("Chambre", "غرفة", "Room")} ${escapeHtml(g.room.roomNumber)})`
               : ""
           }</span>
-                <span>${g.occupants.length} / ${g.room.capacity} lit(s)</span>
+                <span>${g.occupants.length} / ${g.room.capacity} ${tr("lit(s)", "سرير", "bed(s)")}</span>
               </div>
               <table>
                 <thead>
                   <tr>
                     <th class="center" style="width:28px;">N°</th>
-                    <th>Nom &amp; Prénom</th>
-                    <th>N° Passeport</th>
-                    <th>Téléphone</th>
-                    <th>Mahram / Lien</th>
+                    <th>${tr("Nom & Prénom", "الاسم واللقب", "Full Name")}</th>
+                    <th>${tr("N° Passeport", "رقم الجواز", "Passport No.")}</th>
+                    <th>${tr("Téléphone", "الهاتف", "Phone")}</th>
+                    <th>${tr("Mahram / Lien", "المحرم / الصلة", "Mahram / Relation")}</th>
                   </tr>
                 </thead>
                 <tbody>${rows}</tbody>
@@ -603,15 +675,15 @@ export function OmraDetailClient({
           ? `
           <div class="room-box">
             <div class="room-head">
-              <span>Pèlerins sans chambre assignée (${roomingGroups.unassigned.length})</span>
+              <span>${tr("Pèlerins sans chambre assignée", "معتمرون بدون غرفة", "Pilgrims without assigned room")} (${roomingGroups.unassigned.length})</span>
             </div>
             <table>
               <thead>
                 <tr>
                   <th class="center" style="width:28px;">N°</th>
-                  <th>Nom &amp; Prénom</th>
-                  <th>N° Passeport</th>
-                  <th>Téléphone</th>
+                  <th>${tr("Nom & Prénom", "الاسم واللقب", "Full Name")}</th>
+                  <th>${tr("N° Passeport", "رقم الجواز", "Passport No.")}</th>
+                  <th>${tr("Téléphone", "الهاتف", "Phone")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -622,7 +694,7 @@ export function OmraDetailClient({
                     <td class="center bold">${i + 1}</td>
                     <td class="bold upper">${escapeHtml(bk.client.lastName)} ${escapeHtml(bk.client.firstName)}</td>
                     <td class="mono">${escapeHtml(bk.client.passport || "—")}</td>
-                    <td>${escapeHtml(bk.client.phone || "—")}</td>
+                    <td dir="ltr">${escapeHtml(bk.client.phone || "—")}</td>
                   </tr>
                 `
                   )
@@ -634,12 +706,14 @@ export function OmraDetailClient({
           : "";
 
       bodyHtml = `
-        ${agencyHeaderHtml("Rooming List Hôtels")}
+        ${agencyHeaderHtml(
+          tr("Rooming List Hôtels", "قائمة توزيع الغرف والفنادق", "Hotel Rooming List")
+        )}
         ${groupsHtml}
         ${unassignedHtml}
         ${
           !groupsHtml && !unassignedHtml
-            ? `<p class="center muted" style="padding:20px 0;">Aucune chambre ou pèlerin à afficher.</p>`
+            ? `<p class="center muted" style="padding:20px 0;">${tr("Aucune chambre ou pèlerin à afficher.", "لا توجد غرف أو معتمرون للعرض.", "No rooms or pilgrims to display.")}</p>`
             : ""
         }
         ${printFooterHtml}
@@ -651,7 +725,7 @@ export function OmraDetailClient({
             bk.passportCheck.status === "EXPIRED" ||
             bk.passportCheck.status === "LESS_THAN_6M";
           const birthStr = bk.client.birthDate
-            ? new Date(bk.client.birthDate).toLocaleDateString("fr-FR")
+            ? new Date(bk.client.birthDate).toLocaleDateString(dateLocale)
             : "—";
           return `
             <tr class="${idx % 2 === 1 ? "alt" : ""}">
@@ -664,8 +738,8 @@ export function OmraDetailClient({
               <td class="${warn ? "warn" : ""}">${escapeHtml(
                 bk.passportCheck.expiryLabel || "—"
               )}${warn ? " (!)" : ""}</td>
-              <td>${escapeHtml(bk.client.phone || "—")}</td>
-              <td>${escapeHtml(bk.visaStatus || "—")}</td>
+              <td dir="ltr">${escapeHtml(bk.client.phone || "—")}</td>
+              <td>${escapeHtml(visaStatusLabel(bk.visaStatus || ""))}</td>
             </tr>
           `;
         })
@@ -673,27 +747,27 @@ export function OmraDetailClient({
 
       bodyHtml = `
         ${agencyHeaderHtml(
-          "Flight List — Manifeste Passagers",
+          tr("Flight List — Manifeste Passagers", "قائمة المسافرين للطيران", "Flight List — Passenger Manifest"),
           ` • <strong>${totalPilgrims} PAX</strong>`
         )}
         <table>
           <thead>
             <tr>
               <th class="center" style="width:28px;">N°</th>
-              <th>NOM (LAST NAME)</th>
-              <th>PRÉNOM (FIRST NAME)</th>
-              <th>NAT.</th>
-              <th>NAISSANCE</th>
-              <th>N° PASSEPORT</th>
-              <th>EXPIRATION</th>
-              <th>TÉLÉPHONE</th>
-              <th>VISA</th>
+              <th>${tr("NOM (LAST NAME)", "اللقب", "LAST NAME")}</th>
+              <th>${tr("PRÉNOM (FIRST NAME)", "الاسم", "FIRST NAME")}</th>
+              <th>${tr("NAT.", "الجنسية", "NAT.")}</th>
+              <th>${tr("NAISSANCE", "تاريخ الميلاد", "DOB")}</th>
+              <th>${tr("N° PASSEPORT", "رقم الجواز", "PASSPORT NO.")}</th>
+              <th>${tr("EXPIRATION", "تاريخ الانتهاء", "EXPIRY")}</th>
+              <th>${tr("TÉLÉPHONE", "الهاتف", "PHONE")}</th>
+              <th>${tr("VISA", "التأشيرة", "VISA")}</th>
             </tr>
           </thead>
           <tbody>
             ${
               rowsHtml ||
-              `<tr><td colspan="9" class="center muted">Aucun passager inscrit.</td></tr>`
+              `<tr><td colspan="9" class="center muted">${tr("Aucun passager inscrit.", "لا يوجد مسافرون مسجلون.", "No passengers registered.")}</td></tr>`
             }
           </tbody>
         </table>
@@ -704,10 +778,14 @@ export function OmraDetailClient({
         .map((bk: any) => {
           const qrUrl = buildPilgrimQrUrl(bk, agency, program.title, chiefGuide);
           const roomTxt = bk.room
-            ? `${bk.room.hotelName} (${bk.room.city} - ${bk.room.type}${
-                bk.room.roomNumber ? ` Ch.${bk.room.roomNumber}` : ""
+            ? `${bk.room.hotelName} (${cityLabel(bk.room.city)} - ${roomTypeLabel(
+                bk.room.type
+              )}${
+                bk.room.roomNumber
+                  ? ` ${tr("Ch.", "غ.", "Rm.")}${bk.room.roomNumber}`
+                  : ""
               })`
-            : "Non assigné";
+            : tr("Non assigné", "غير معيّن", "Unassigned");
           return `
             <div class="badge-card">
               <div class="badge-top">
@@ -715,17 +793,17 @@ export function OmraDetailClient({
                   <div style="font-size:10px; font-weight:900; text-transform:uppercase;">${escapeHtml(agency.name)}</div>
                   <div style="font-size:9.5px; opacity:0.9;">${escapeHtml(program.title)}</div>
                 </div>
-                <span class="badge-pill">BADGE PÈLERIN</span>
+                <span class="badge-pill">${tr("BADGE PÈLERIN", "بطاقة معتمر", "PILGRIM BADGE")}</span>
               </div>
               <div class="badge-body">
                 <div class="badge-info">
                   <p class="badge-name">${escapeHtml(bk.client.lastName)} ${escapeHtml(bk.client.firstName)}</p>
-                  <p class="mono bold">Passeport : ${escapeHtml(bk.client.passport || "—")}</p>
-                  <p><strong>Hôtel :</strong> ${escapeHtml(roomTxt)}</p>
-                  <p><strong>Bus :</strong> ${escapeHtml(bk.bus ? bk.bus.name : "Non assigné")}</p>
+                  <p class="mono bold">${tr("Passeport", "جواز السفر", "Passport")} : ${escapeHtml(bk.client.passport || "—")}</p>
+                  <p><strong>${tr("Hôtel", "الفندق", "Hotel")} :</strong> ${escapeHtml(roomTxt)}</p>
+                  <p><strong>${tr("Bus", "الحافلة", "Bus")} :</strong> ${escapeHtml(bk.bus ? bk.bus.name : tr("Non assigné", "غير معيّن", "Unassigned"))}</p>
                   ${
                     chiefGuide
-                      ? `<p><strong>Mourafiq :</strong> ${escapeHtml(chiefGuide.name)}${
+                      ? `<p><strong>${tr("Mourafiq", "المرافق", "Guide")} :</strong> ${escapeHtml(chiefGuide.name)}${
                           chiefGuide.phone
                             ? ` — ${escapeHtml(chiefGuide.phone)}`
                             : ""
@@ -734,7 +812,7 @@ export function OmraDetailClient({
                   }
                   ${
                     agency.phone
-                      ? `<p style="font-size:9.5px; color:#475569;"><strong>Tél Agence :</strong> ${escapeHtml(agency.phone)}</p>`
+                      ? `<p style="font-size:9.5px; color:#475569;" dir="ltr"><strong>${tr("Tél Agence", "هاتف الوكالة", "Agency Tel")} :</strong> ${escapeHtml(agency.phone)}</p>`
                       : ""
                   }
                 </div>
@@ -749,7 +827,7 @@ export function OmraDetailClient({
     }
 
     const fullHtml = `<!DOCTYPE html>
-<html lang="fr">
+<html lang="${lang}" dir="${dir}">
 <head>
   <meta charset="utf-8" />
   <title>${escapeHtml(program.title)} — ${escapeHtml(agency.name)}</title>
@@ -768,18 +846,18 @@ export function OmraDetailClient({
       .replace(/[^a-z0-9]+/gi, "-");
 
     const headers = [
-      "Ville",
-      "Hôtel",
-      "N° Chambre",
-      "Type Chambre",
-      "Occupation",
-      "Nom",
-      "Prénom",
-      "Téléphone",
-      "N° Passeport",
-      "Expiration Passeport",
-      "Mahram / Lien",
-      "Bus",
+      tr("Ville", "المدينة", "City"),
+      tr("Hôtel", "الفندق", "Hotel"),
+      tr("N° Chambre", "رقم الغرفة", "Room No."),
+      tr("Type Chambre", "نوع الغرفة", "Room Type"),
+      tr("Occupation", "الإشغال", "Occupancy"),
+      tr("Nom", "اللقب", "Last Name"),
+      tr("Prénom", "الاسم", "First Name"),
+      tr("Téléphone", "الهاتف", "Phone"),
+      tr("N° Passeport", "رقم الجواز", "Passport No."),
+      tr("Expiration Passeport", "انتهاء الجواز", "Passport Expiry"),
+      tr("Mahram / Lien", "المحرم / الصلة", "Mahram / Relation"),
+      tr("Bus", "الحافلة", "Bus"),
     ];
 
     const rows: unknown[][] = [];
@@ -787,12 +865,12 @@ export function OmraDetailClient({
     for (const g of roomingGroups.groups) {
       if (g.occupants.length === 0) {
         rows.push([
-          g.room.city,
+          cityLabel(g.room.city),
           g.room.hotelName,
           g.room.roomNumber || "—",
-          g.room.type,
+          roomTypeLabel(g.room.type),
           `0/${g.room.capacity}`,
-          "(Chambre vide)",
+          tr("(Chambre vide)", "(غرفة فارغة)", "(Empty room)"),
           "",
           "",
           "",
@@ -803,10 +881,10 @@ export function OmraDetailClient({
       } else {
         for (const bk of g.occupants) {
           rows.push([
-            g.room.city,
+            cityLabel(g.room.city),
             g.room.hotelName,
             g.room.roomNumber || "—",
-            g.room.type,
+            roomTypeLabel(g.room.type),
             `${g.occupants.length}/${g.room.capacity}`,
             (bk.client.lastName || "").toUpperCase(),
             bk.client.firstName || "",
@@ -814,9 +892,9 @@ export function OmraDetailClient({
             bk.client.passport || "",
             bk.passportCheck.expiryLabel || "",
             bk.mahram
-              ? `${bk.mahram.firstName} ${bk.mahram.lastName} (${
+              ? `${bk.mahram.firstName} ${bk.mahram.lastName} (${relationLabel(
                   bk.relationType || ""
-                })`
+                )})`
               : "",
             bk.bus?.name || "",
           ]);
@@ -826,8 +904,8 @@ export function OmraDetailClient({
 
     for (const bk of roomingGroups.unassigned) {
       rows.push([
-        "NON ASSIGNÉ",
-        "Sans chambre",
+        tr("NON ASSIGNÉ", "غير معيّن", "UNASSIGNED"),
+        tr("Sans chambre", "بدون غرفة", "No room"),
         "—",
         "—",
         "—",
@@ -837,9 +915,9 @@ export function OmraDetailClient({
         bk.client.passport || "",
         bk.passportCheck.expiryLabel || "",
         bk.mahram
-          ? `${bk.mahram.firstName} ${bk.mahram.lastName} (${
+          ? `${bk.mahram.firstName} ${bk.mahram.lastName} (${relationLabel(
               bk.relationType || ""
-            })`
+            )})`
           : "",
         bk.bus?.name || "",
       ]);
@@ -856,45 +934,45 @@ export function OmraDetailClient({
 
     const headers = [
       "N°",
-      "NOM (LAST NAME)",
-      "PRÉNOM (FIRST NAME)",
-      "NATIONALITÉ",
-      "DATE NAISSANCE",
-      "N° PASSEPORT",
-      "DATE EXPIRATION",
-      "VALIDITÉ (< 6 MOIS)",
-      "TÉLÉPHONE",
-      "STATUT VISA",
-      "BUS",
-      "HÔTEL / CHAMBRE",
+      tr("NOM (LAST NAME)", "اللقب", "LAST NAME"),
+      tr("PRÉNOM (FIRST NAME)", "الاسم", "FIRST NAME"),
+      tr("NATIONALITÉ", "الجنسية", "NATIONALITY"),
+      tr("DATE NAISSANCE", "تاريخ الميلاد", "DATE OF BIRTH"),
+      tr("N° PASSEPORT", "رقم الجواز", "PASSPORT NO."),
+      tr("DATE EXPIRATION", "تاريخ الانتهاء", "EXPIRY DATE"),
+      tr("VALIDITÉ (< 6 MOIS)", "الصلاحية (< 6 أشهر)", "VALIDITY (< 6M)"),
+      tr("TÉLÉPHONE", "الهاتف", "PHONE"),
+      tr("STATUT VISA", "حالة التأشيرة", "VISA STATUS"),
+      tr("BUS", "الحافلة", "BUS"),
+      tr("HÔTEL / CHAMBRE", "الفندق / الغرفة", "HOTEL / ROOM"),
     ];
 
     const rows = bookingsWithPassportCheck.map((bk: any, idx: number) => {
       const validityLabel =
         bk.passportCheck.status === "EXPIRED"
-          ? "EXPIRÉ"
+          ? tr("EXPIRÉ", "منتهي الصلاحية", "EXPIRED")
           : bk.passportCheck.status === "LESS_THAN_6M"
-          ? "ALERTE < 6 MOIS"
+          ? tr("ALERTE < 6 MOIS", "تنبيه أقل من 6 أشهر", "ALERT < 6 MONTHS")
           : bk.passportCheck.status === "OK"
-          ? "VALIDE"
-          : "NON RENSEIGNÉ";
+          ? tr("VALIDE", "صالح", "VALID")
+          : tr("NON RENSEIGNÉ", "غير محدد", "NOT PROVIDED");
 
       return [
         idx + 1,
         (bk.client.lastName || "").toUpperCase(),
         (bk.client.firstName || "").toUpperCase(),
-        bk.client.nationality || "ALGÉRIENNE",
+        bk.client.nationality || tr("ALGÉRIENNE", "جزائرية", "ALGERIAN"),
         bk.client.birthDate
-          ? new Date(bk.client.birthDate).toLocaleDateString("fr-FR")
+          ? new Date(bk.client.birthDate).toLocaleDateString(dateLocale)
           : "",
         (bk.client.passport || "").toUpperCase(),
         bk.passportCheck.expiryLabel || "",
         validityLabel,
         bk.client.phone || "",
-        bk.visaStatus || "",
+        visaStatusLabel(bk.visaStatus || ""),
         bk.bus?.name || "",
         bk.room
-          ? `${bk.room.hotelName} (${bk.room.type}${
+          ? `${bk.room.hotelName} (${roomTypeLabel(bk.room.type)}${
               bk.room.roomNumber ? ` Ch.${bk.room.roomNumber}` : ""
             })`
           : "",
@@ -929,7 +1007,16 @@ export function OmraDetailClient({
   };
 
   const handleDeleteGuide = async (guideId: string) => {
-    if (!confirm("Retirer ce Mourafiq du programme ?")) return;
+    if (
+      !confirm(
+        tr(
+          "Retirer ce Mourafiq du programme ?",
+          "هل تريد إزالة هذا المرافق من البرنامج؟",
+          "Remove this guide from the program?"
+        )
+      )
+    )
+      return;
     await deleteGuideFromProgram(program.id, guideId);
     router.refresh();
   };
@@ -1037,7 +1124,16 @@ export function OmraDetailClient({
   };
 
   const handleDeleteBooking = async (bookingId: string) => {
-    if (!confirm("Supprimer ce pèlerin du programme ?")) return;
+    if (
+      !confirm(
+        tr(
+          "Supprimer ce pèlerin du programme ?",
+          "هل تريد حذف هذا المعتمر من البرنامج؟",
+          "Remove this pilgrim from the program?"
+        )
+      )
+    )
+      return;
     await deletePilgrimFromProgram(program.id, bookingId);
     router.refresh();
   };
@@ -1076,13 +1172,17 @@ export function OmraDetailClient({
   };
 
   return (
-    <div className="max-w-7xl mx-auto font-sans text-slate-800 space-y-8 pb-20">
+    <div
+      dir={dir}
+      className="max-w-7xl mx-auto font-sans text-slate-800 space-y-8 pb-20"
+    >
       <div>
         <Link
           href="/dashboard/omra"
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 font-bold text-slate-600 hover:bg-slate-50"
         >
-          <ArrowLeft className="w-4 h-4" /> Tous les programmes Omra
+          <ArrowLeft className={`w-4 h-4 ${isAr ? "rotate-180" : ""}`} />{" "}
+          {tr("Tous les programmes Omra", "جميع برامج العمرة", "All Umrah Programs")}
         </Link>
       </div>
 
@@ -1096,23 +1196,24 @@ export function OmraDetailClient({
           </div>
           <div>
             <div className="text-emerald-400 font-bold text-sm tracking-widest uppercase mb-1 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4" /> Programme Omra
+              <ShieldCheck className="w-4 h-4" />{" "}
+              {tr("Programme Omra", "برنامج العمرة", "Umrah Program")}
             </div>
             <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
               {program.title}
             </h1>
             <p className="text-slate-400 mt-2 font-medium flex flex-wrap items-center gap-3">
               <span>
-                Départ :{" "}
-                <strong className="text-amber-400">
-                  {new Date(program.departureDate).toLocaleDateString("fr-FR")}
+                {tr("Départ", "الذهاب", "Departure")} :{" "}
+                <strong className="text-amber-400" dir="ltr">
+                  {new Date(program.departureDate).toLocaleDateString(dateLocale)}
                 </strong>
               </span>
               <span>•</span>
               <span>
-                Retour :{" "}
-                <strong className="text-amber-400">
-                  {new Date(program.returnDate).toLocaleDateString("fr-FR")}
+                {tr("Retour", "العودة", "Return")} :{" "}
+                <strong className="text-amber-400" dir="ltr">
+                  {new Date(program.returnDate).toLocaleDateString(dateLocale)}
                 </strong>
               </span>
             </p>
@@ -1125,25 +1226,28 @@ export function OmraDetailClient({
             onClick={() => setModal("badges")}
             className="px-4 py-3 bg-amber-400 text-slate-950 font-black rounded-xl hover:bg-amber-300 transition-all flex items-center gap-2 text-sm shadow-lg"
           >
-            <QrCode className="w-4 h-4" /> Badges QR
+            <QrCode className="w-4 h-4" />{" "}
+            {tr("Badges QR", "بطاقات QR", "QR Badges")}
           </button>
           <button
             type="button"
             onClick={() => setModal("exports")}
             className="px-4 py-3 bg-slate-800 text-amber-300 font-black rounded-xl hover:bg-slate-700 transition-all flex items-center gap-2 border border-amber-400/30 text-sm"
           >
-            <FileSpreadsheet className="w-4 h-4" /> Rooming & Flight List
+            <FileSpreadsheet className="w-4 h-4" />{" "}
+            {tr("Rooming & Flight List", "توزيع الغرف والطيران", "Rooming & Flight List")}
           </button>
           <button
             type="button"
             onClick={() => triggerPrint("manifest")}
             className="px-4 py-3 bg-slate-800 text-white font-black rounded-xl hover:bg-slate-700 transition-all flex items-center gap-2 border border-slate-700 text-sm"
           >
-            <Printer className="w-4 h-4" /> Manifeste
+            <Printer className="w-4 h-4" />{" "}
+            {tr("Manifeste", "القائمة الرسمية", "Manifest")}
           </button>
           <ScanPassportDialog
             onClientSaved={handleScannedClientSaved}
-            triggerLabel="Scan Passeport"
+            triggerLabel={tr("Scan Passeport", "مسح الجواز", "Scan Passport")}
             triggerClassName="px-4 py-3 bg-amber-500 text-slate-950 font-black rounded-xl hover:bg-amber-400 transition-all flex items-center gap-2 text-sm shadow-lg"
           />
           <button
@@ -1151,7 +1255,8 @@ export function OmraDetailClient({
             onClick={() => setModal("pilgrim")}
             className="px-5 py-3 bg-emerald-500 text-slate-950 font-black rounded-xl hover:bg-emerald-400 transition-all flex items-center gap-2 shadow-lg text-sm"
           >
-            <UserPlus className="w-4 h-4" /> Ajouter Pèlerin
+            <UserPlus className="w-4 h-4" />{" "}
+            {tr("Ajouter Pèlerin", "إضافة معتمر", "Add Pilgrim")}
           </button>
         </div>
       </div>
@@ -1165,14 +1270,24 @@ export function OmraDetailClient({
             </div>
             <div>
               <h3 className="font-black text-rose-900 text-base">
-                Alerte Passeport (&lt; 6 mois avant départ) —{" "}
-                {passportAlertBookings.length} pèlerin(s) concerné(s)
+                {tr(
+                  `Alerte Passeport (< 6 mois avant départ) — ${passportAlertBookings.length} pèlerin(s) concerné(s)`,
+                  `تنبيه جواز السفر (أقل من 6 أشهر قبل الذهاب) — ${passportAlertBookings.length} معتمر(ين)`,
+                  `Passport Alert (< 6 months before departure) — ${passportAlertBookings.length} pilgrim(s)`
+                )}
               </h3>
               <p className="text-xs font-bold text-rose-700 mt-0.5">
-                Les autorités saoudiennes exigent un passeport valide au moins 6
-                mois après la date de départ (
-                {new Date(program.departureDate).toLocaleDateString("fr-FR")}).
-                Vérifiez les dossiers signalés en rouge.
+                {tr(
+                  `Les autorités saoudiennes exigent un passeport valide au moins 6 mois après la date de départ (${new Date(
+                    program.departureDate
+                  ).toLocaleDateString(dateLocale)}). Vérifiez les dossiers signalés en rouge.`,
+                  `تشترط السلطات السعودية صلاحية جواز السفر لمدة لا تقل عن 6 أشهر بعد تاريخ السفر (${new Date(
+                    program.departureDate
+                  ).toLocaleDateString(dateLocale)}). راجع الملفات المحددة بالأحمر.`,
+                  `Saudi authorities require passports valid for at least 6 months after departure (${new Date(
+                    program.departureDate
+                  ).toLocaleDateString(dateLocale)}). Review highlighted records.`
+                )}
               </p>
             </div>
           </div>
@@ -1187,8 +1302,12 @@ export function OmraDetailClient({
             }`}
           >
             {onlyPassportAlerts
-              ? "Afficher tous les pèlerins"
-              : `Voir les ${passportAlertBookings.length} alertes`}
+              ? tr("Afficher tous les pèlerins", "عرض كل المعتمرين", "Show all pilgrims")
+              : tr(
+                  `Voir les ${passportAlertBookings.length} alertes`,
+                  `عرض ${passportAlertBookings.length} تنبيهات`,
+                  `View ${passportAlertBookings.length} alerts`
+                )}
           </button>
         </div>
       )}
@@ -1201,7 +1320,7 @@ export function OmraDetailClient({
           </div>
           <div>
             <p className="text-slate-400 text-xs font-bold uppercase">
-              Pèlerins
+              {tr("Pèlerins", "المعتمرون", "Pilgrims")}
             </p>
             <p className="text-2xl font-black text-slate-800">
               {totalPilgrims}
@@ -1215,7 +1334,7 @@ export function OmraDetailClient({
           </div>
           <div>
             <p className="text-slate-400 text-xs font-bold uppercase">
-              Lits Réservés
+              {tr("Lits Réservés", "الأسرّة المحجوزة", "Booked Beds")}
             </p>
             <p className="text-2xl font-black text-slate-800">
               <span className="text-emerald-600">{reservedBeds}</span> /{" "}
@@ -1230,7 +1349,7 @@ export function OmraDetailClient({
           </div>
           <div>
             <p className="text-slate-400 text-xs font-bold uppercase">
-              Sièges Bus
+              {tr("Sièges Bus", "مقاعد الحافلة", "Bus Seats")}
             </p>
             <p className="text-2xl font-black text-slate-800">
               <span className="text-amber-600">{reservedBusSeats}</span> /{" "}
@@ -1245,17 +1364,17 @@ export function OmraDetailClient({
           </div>
           <div>
             <p className="text-slate-400 text-xs font-bold uppercase">
-              Encaissé
+              {tr("Encaissé", "المحصّل", "Collected")}
             </p>
             <p className="text-xl font-black text-slate-800">
-              {new Intl.NumberFormat("fr-DZ").format(totalCollected)} DA
+              {new Intl.NumberFormat("fr-DZ").format(totalCollected)} {currency}
             </p>
             <p className="text-[11px] font-bold text-rose-500">
-              Reste :{" "}
+              {tr("Reste", "المتبقي", "Due")} :{" "}
               {new Intl.NumberFormat("fr-DZ").format(
                 Math.max(0, totalExpected - totalCollected)
               )}{" "}
-              DA
+              {currency}
             </p>
           </div>
         </div>
@@ -1267,7 +1386,8 @@ export function OmraDetailClient({
         <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
           <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
             <h3 className="text-xl font-black text-slate-800 flex items-center gap-2">
-              <Users className="w-5 h-5 text-indigo-500" /> Liste des Pèlerins (
+              <Users className="w-5 h-5 text-indigo-500" />{" "}
+              {tr("Liste des Pèlerins", "قائمة المعتمرين", "Pilgrims List")} (
               {visibleBookings.length}
               {onlyPassportAlerts ? ` / ${totalPilgrims}` : ""})
             </h3>
@@ -1277,7 +1397,7 @@ export function OmraDetailClient({
                 onClick={() => setOnlyPassportAlerts(false)}
                 className="text-xs font-black text-indigo-600 hover:underline"
               >
-                Réinitialiser le filtre
+                {tr("Réinitialiser le filtre", "إلغاء التصفية", "Reset filter")}
               </button>
             )}
           </div>
@@ -1287,8 +1407,16 @@ export function OmraDetailClient({
               <Users className="w-10 h-10 text-slate-300 mx-auto mb-3" />
               <p className="text-slate-500 font-medium">
                 {onlyPassportAlerts
-                  ? "Aucun passeport en alerte."
-                  : "Aucun pèlerin inscrit pour le moment."}
+                  ? tr(
+                      "Aucun passeport en alerte.",
+                      "لا توجد تنبيهات لجوازات السفر.",
+                      "No passport alerts."
+                    )
+                  : tr(
+                      "Aucun pèlerin inscrit pour le moment.",
+                      "لا يوجد معتمرون مسجلون حالياً.",
+                      "No pilgrims registered yet."
+                    )}
               </p>
             </div>
           ) : (
@@ -1319,38 +1447,48 @@ export function OmraDetailClient({
                           </h4>
                           {pc.status === "EXPIRED" && (
                             <span className="px-2.5 py-0.5 bg-rose-600 text-white text-[10px] font-black uppercase rounded-full inline-flex items-center gap-1">
-                              <AlertTriangle className="w-3 h-3" /> Passeport
-                              expiré ({pc.expiryLabel})
+                              <AlertTriangle className="w-3 h-3" />{" "}
+                              {tr("Passeport expiré", "جواز منتهي", "Expired passport")}{" "}
+                              ({pc.expiryLabel})
                             </span>
                           )}
                           {pc.status === "LESS_THAN_6M" && (
                             <span className="px-2.5 py-0.5 bg-amber-500 text-slate-950 text-[10px] font-black uppercase rounded-full inline-flex items-center gap-1">
-                              <AlertTriangle className="w-3 h-3" /> Expire &lt; 6
-                              mois ({pc.expiryLabel})
+                              <AlertTriangle className="w-3 h-3" />{" "}
+                              {tr("Expire < 6 mois", "ينتهي < 6 أشهر", "Expires < 6m")}{" "}
+                              ({pc.expiryLabel})
                             </span>
                           )}
                           {pc.status === "OK" && (
                             <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-black rounded-full">
-                              Exp: {pc.expiryLabel}
+                              {tr("Exp", "ينتهي", "Exp")}: {pc.expiryLabel}
                             </span>
                           )}
                         </div>
 
                         <p className="text-xs text-slate-500 font-bold mt-0.5">
-                          {booking.client.phone} • Passeport :{" "}
-                          {booking.client.passport || "Non renseigné"}
+                          <span dir="ltr">{booking.client.phone}</span> •{" "}
+                          {tr("Passeport", "الجواز", "Passport")} :{" "}
+                          {booking.client.passport ||
+                            tr("Non renseigné", "غير محدد", "Not provided")}
                           {pc.status === "MISSING" && (
                             <span className="text-amber-600">
                               {" "}
-                              • Date exp. manquante
+                              •{" "}
+                              {tr(
+                                "Date exp. manquante",
+                                "تاريخ الانتهاء مفقود",
+                                "Expiry date missing"
+                              )}
                             </span>
                           )}
                         </p>
                         {booking.mahram && (
                           <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md mt-1.5 w-max">
-                            <LinkIcon className="w-3 h-3" /> Mahram :{" "}
+                            <LinkIcon className="w-3 h-3" />{" "}
+                            {tr("Mahram", "المحرم", "Mahram")} :{" "}
                             {booking.mahram.firstName} {booking.mahram.lastName}{" "}
-                            ({booking.relationType})
+                            ({relationLabel(booking.relationType || "")})
                           </div>
                         )}
                       </div>
@@ -1391,7 +1529,8 @@ export function OmraDetailClient({
                           }
                           className="px-3 py-1.5 bg-amber-50 text-amber-700 text-xs font-black rounded-lg hover:bg-amber-100 inline-flex items-center gap-1"
                         >
-                          <Pencil className="w-3.5 h-3.5" /> Modifier
+                          <Pencil className="w-3.5 h-3.5" />{" "}
+                          {tr("Modifier", "تعديل", "Edit")}
                         </button>
                         <button
                           type="button"
@@ -1407,22 +1546,24 @@ export function OmraDetailClient({
                       <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg flex items-center gap-1">
                         <BedDouble className="w-3.5 h-3.5" />{" "}
                         {booking.room
-                          ? `${booking.room.hotelName} (${booking.room.type}${
+                          ? `${booking.room.hotelName} (${roomTypeLabel(
+                              booking.room.type
+                            )}${
                               booking.room.roomNumber
-                                ? ` • Ch.${booking.room.roomNumber}`
+                                ? ` • ${tr("Ch.", "غ.", "Rm.")}${booking.room.roomNumber}`
                                 : ""
                             })`
-                          : "Sans chambre"}
+                          : tr("Sans chambre", "بدون غرفة", "No room")}
                       </span>
                       <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg flex items-center gap-1">
                         <BusFront className="w-3.5 h-3.5" />{" "}
                         {booking.bus
                           ? `${booking.bus.name}${
                               booking.seatNumber
-                                ? ` (Siège ${booking.seatNumber})`
+                                ? ` (${tr("Siège", "مقعد", "Seat")} ${booking.seatNumber})`
                                 : ""
                             }`
-                          : "Sans bus"}
+                          : tr("Sans bus", "بدون حافلة", "No bus")}
                       </span>
                       <span
                         className={`px-2.5 py-1 rounded-lg ${
@@ -1431,7 +1572,8 @@ export function OmraDetailClient({
                             : "bg-purple-50 text-purple-700"
                         }`}
                       >
-                        Visa : {booking.visaStatus}
+                        {tr("Visa", "التأشيرة", "Visa")} :{" "}
+                        {visaStatusLabel(booking.visaStatus)}
                       </span>
                       <span
                         className={`px-2.5 py-1 rounded-lg flex items-center gap-1 ${
@@ -1446,19 +1588,20 @@ export function OmraDetailClient({
                           <AlertCircle className="w-3.5 h-3.5" />
                         )}
                         {booking.passportReady
-                          ? "Passeport OK"
-                          : "Passeport manquant"}
+                          ? tr("Passeport OK", "الجواز مستلم", "Passport OK")
+                          : tr("Passeport manquant", "الجواز ناقص", "Passport missing")}
                       </span>
-                      <span className="ml-auto font-black text-slate-800">
-                        Payé :{" "}
+                      <span className="ms-auto font-black text-slate-800">
+                        {tr("Payé", "المدفوع", "Paid")} :{" "}
                         {new Intl.NumberFormat("fr-DZ").format(
                           booking.paidAmount
                         )}{" "}
-                        DA{" "}
+                        {currency}{" "}
                         {reste > 0 && (
                           <span className="text-rose-600">
-                            (Reste{" "}
-                            {new Intl.NumberFormat("fr-DZ").format(reste)} DA)
+                            ({tr("Reste", "المتبقي", "Due")}{" "}
+                            {new Intl.NumberFormat("fr-DZ").format(reste)}{" "}
+                            {currency})
                           </span>
                         )}
                       </span>
@@ -1476,20 +1619,20 @@ export function OmraDetailClient({
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
-                <UserCheck className="w-5 h-5 text-indigo-500" /> Mourafiqs
-                (Guides)
+                <UserCheck className="w-5 h-5 text-indigo-500" />{" "}
+                {tr("Mourafiqs (Guides)", "المرافقون (المرشدون)", "Guides / Leaders")}
               </h3>
               <button
                 type="button"
                 onClick={() => setModal("guide")}
                 className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-full hover:bg-indigo-100"
               >
-                + Ajouter
+                + {tr("Ajouter", "إضافة", "Add")}
               </button>
             </div>
             {program.guides.length === 0 ? (
               <p className="text-sm text-slate-500 text-center py-4">
-                Aucun Mourafiq assigné.
+                {tr("Aucun Mourafiq assigné.", "لا يوجد مرافق معيّن.", "No guide assigned.")}
               </p>
             ) : (
               <div className="space-y-3">
@@ -1507,12 +1650,13 @@ export function OmraDetailClient({
                         {guide.name}
                         {guide.isPrincipal && (
                           <span className="px-2 py-0.5 bg-amber-400 text-slate-950 text-[10px] font-black uppercase rounded-full inline-flex items-center gap-1">
-                            <Crown className="w-3 h-3" /> Chef
+                            <Crown className="w-3 h-3" />{" "}
+                            {tr("Chef", "المشرف", "Lead")}
                           </span>
                         )}
                       </div>
                       {guide.phone && (
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-slate-500" dir="ltr">
                           {guide.phone}
                         </div>
                       )}
@@ -1522,8 +1666,8 @@ export function OmraDetailClient({
                         type="button"
                         title={
                           guide.isPrincipal
-                            ? "Retirer le statut Chef"
-                            : "Définir comme Chef"
+                            ? tr("Retirer le statut Chef", "إزالة صفة المشرف", "Remove lead status")
+                            : tr("Définir comme Chef", "تعيين كمشرف رئيسي", "Set as lead guide")
                         }
                         onClick={() =>
                           handleTogglePrincipal(guide.id, guide.isPrincipal)
@@ -1554,19 +1698,20 @@ export function OmraDetailClient({
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
-                <BedDouble className="w-5 h-5 text-emerald-500" /> Chambres
+                <BedDouble className="w-5 h-5 text-emerald-500" />{" "}
+                {tr("Chambres", "الغرف", "Rooms")}
               </h3>
               <button
                 type="button"
                 onClick={() => setModal("room")}
                 className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full hover:bg-emerald-100"
               >
-                + Ajouter
+                + {tr("Ajouter", "إضافة", "Add")}
               </button>
             </div>
             {program.rooms.length === 0 ? (
               <p className="text-sm text-slate-500 text-center py-4">
-                Aucune chambre configurée.
+                {tr("Aucune chambre configurée.", "لم يتم إضافة أي غرفة بعد.", "No rooms configured.")}
               </p>
             ) : (
               <div className="space-y-3">
@@ -1577,11 +1722,13 @@ export function OmraDetailClient({
                   >
                     <div>
                       <div className="font-bold text-slate-800 text-sm">
-                        {room.hotelName} • {room.city}
+                        {room.hotelName} • {cityLabel(room.city)}
                       </div>
                       <div className="text-xs text-slate-500">
-                        {room.type}{" "}
-                        {room.roomNumber ? `(Ch. ${room.roomNumber})` : ""}
+                        {roomTypeLabel(room.type)}{" "}
+                        {room.roomNumber
+                          ? `(${tr("Ch.", "غ.", "Rm.")} ${room.roomNumber})`
+                          : ""}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -1591,7 +1738,7 @@ export function OmraDetailClient({
                       <button
                         type="button"
                         onClick={() => setEditingRoom({ ...room })}
-                        title="Modifier la chambre"
+                        title={tr("Modifier la chambre", "تعديل الغرفة", "Edit room")}
                         className="p-1.5 bg-white text-amber-600 hover:bg-amber-50 rounded-lg border border-slate-200"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -1607,19 +1754,20 @@ export function OmraDetailClient({
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
-                <BusFront className="w-5 h-5 text-amber-500" /> Bus & Transport
+                <BusFront className="w-5 h-5 text-amber-500" />{" "}
+                {tr("Bus & Transport", "الحافلات والنقل", "Buses & Transport")}
               </h3>
               <button
                 type="button"
                 onClick={() => setModal("bus")}
                 className="text-xs font-bold text-amber-600 bg-amber-50 px-3 py-1.5 rounded-full hover:bg-amber-100"
               >
-                + Ajouter
+                + {tr("Ajouter", "إضافة", "Add")}
               </button>
             </div>
             {program.buses.length === 0 ? (
               <p className="text-sm text-slate-500 text-center py-4">
-                Aucun bus configuré.
+                {tr("Aucun bus configuré.", "لم يتم إضافة أي حافلة بعد.", "No buses configured.")}
               </p>
             ) : (
               <div className="space-y-3">
@@ -1633,12 +1781,13 @@ export function OmraDetailClient({
                     </span>
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs font-black bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
-                        {bus.occupied}/{bus.capacity} places
+                        {bus.occupied}/{bus.capacity}{" "}
+                        {tr("places", "مقعد", "seats")}
                       </span>
                       <button
                         type="button"
                         onClick={() => setEditingBus({ ...bus })}
-                        title="Modifier le bus"
+                        title={tr("Modifier le bus", "تعديل الحافلة", "Edit bus")}
                         className="p-1.5 bg-white text-amber-600 hover:bg-amber-50 rounded-lg border border-slate-200"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -1659,12 +1808,20 @@ export function OmraDetailClient({
             <div className="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-4">
               <div>
                 <h3 className="text-xl font-black text-slate-900 flex items-center gap-2">
-                  <QrCode className="w-6 h-6 text-amber-500" /> Badges Pèlerins
-                  avec QR Code ({badgeBookings.length})
+                  <QrCode className="w-6 h-6 text-amber-500" />{" "}
+                  {tr(
+                    "Badges Pèlerins avec QR Code",
+                    "بطاقات المعتمرين برمز QR",
+                    "Pilgrim QR Code Badges"
+                  )}{" "}
+                  ({badgeBookings.length})
                 </h3>
                 <p className="text-xs font-bold text-slate-500">
-                  Scannables hors-ligne par tout téléphone (Nom, Passeport,
-                  Hôtel/Chambre, Bus, Mourafiq & Agence).
+                  {tr(
+                    "Scannables hors-ligne par tout téléphone (Nom, Passeport, Hôtel/Chambre, Bus, Mourafiq & Agence).",
+                    "قابلة للمسح دون إنترنت من أي هاتف (الاسم، الجواز، الفندق/الغرفة، الحافلة، المرافق والوكالة).",
+                    "Offline scannable by any phone (Name, Passport, Hotel/Room, Bus, Guide & Agency)."
+                  )}
                 </p>
               </div>
 
@@ -1675,14 +1832,17 @@ export function OmraDetailClient({
                   className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-black"
                 >
                   <option value="ALL">
-                    Tous les pèlerins ({totalPilgrims})
+                    {tr("Tous les pèlerins", "كل المعتمرين", "All pilgrims")} (
+                    {totalPilgrims})
                   </option>
                   {program.buses.map((b: any) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
                     </option>
                   ))}
-                  <option value="NONE">Sans bus assigné</option>
+                  <option value="NONE">
+                    {tr("Sans bus assigné", "بدون حافلة", "No bus assigned")}
+                  </option>
                 </select>
 
                 <button
@@ -1691,7 +1851,8 @@ export function OmraDetailClient({
                   onClick={() => triggerPrint("badges")}
                   className="px-4 py-2.5 bg-slate-900 hover:bg-amber-400 hover:text-slate-950 disabled:opacity-50 text-white rounded-xl text-xs font-black inline-flex items-center gap-2 transition-colors"
                 >
-                  <Printer className="w-4 h-4" /> Imprimer / PDF (
+                  <Printer className="w-4 h-4" />{" "}
+                  {tr("Imprimer / PDF", "طباعة / PDF", "Print / PDF")} (
                   {badgeBookings.length})
                 </button>
 
@@ -1707,7 +1868,11 @@ export function OmraDetailClient({
 
             {badgeBookings.length === 0 ? (
               <p className="text-center py-12 text-slate-400 font-bold">
-                Aucun pèlerin pour ce filtre.
+                {tr(
+                  "Aucun pèlerin pour ce filtre.",
+                  "لا يوجد معتمرون لهذا الاختيار.",
+                  "No pilgrims match this filter."
+                )}
               </p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1726,7 +1891,7 @@ export function OmraDetailClient({
                         </p>
                       </div>
                       <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black uppercase">
-                        OMRA
+                        {tr("OMRA", "عمرة", "UMRAH")}
                       </span>
                     </div>
 
@@ -1736,35 +1901,42 @@ export function OmraDetailClient({
                           {bk.client.lastName} {bk.client.firstName}
                         </h4>
                         <p className="font-mono font-bold text-slate-700">
-                          Passeport : {bk.client.passport || "—"}
+                          {tr("Passeport", "جواز السفر", "Passport")} :{" "}
+                          {bk.client.passport || "—"}
                         </p>
                         <p className="font-bold text-slate-600">
-                          Hôtel :{" "}
+                          {tr("Hôtel", "الفندق", "Hotel")} :{" "}
                           <span className="text-slate-900">
                             {bk.room
-                              ? `${bk.room.hotelName} (${bk.room.type}${
+                              ? `${bk.room.hotelName} (${roomTypeLabel(
+                                  bk.room.type
+                                )}${
                                   bk.room.roomNumber
-                                    ? ` • Ch.${bk.room.roomNumber}`
+                                    ? ` • ${tr("Ch.", "غ.", "Rm.")}${bk.room.roomNumber}`
                                     : ""
                                 })`
-                              : "Non assigné"}
+                              : tr("Non assigné", "غير معيّن", "Unassigned")}
                           </span>
                         </p>
                         <p className="font-bold text-slate-600">
-                          Bus :{" "}
+                          {tr("Bus", "الحافلة", "Bus")} :{" "}
                           <span className="text-slate-900">
-                            {bk.bus ? bk.bus.name : "Non assigné"}
+                            {bk.bus
+                              ? bk.bus.name
+                              : tr("Non assigné", "غير معيّن", "Unassigned")}
                           </span>
                         </p>
                         {chiefGuide && (
                           <p className="font-bold text-emerald-700">
-                            Mourafiq : {chiefGuide.name}
+                            {tr("Mourafiq", "المرافق", "Guide")} :{" "}
+                            {chiefGuide.name}
                             {chiefGuide.phone ? ` (${chiefGuide.phone})` : ""}
                           </p>
                         )}
                         {agency.phone && (
-                          <p className="text-[11px] font-bold text-slate-500">
-                            Urgence Agence : {agency.phone}
+                          <p className="text-[11px] font-bold text-slate-500" dir="ltr">
+                            {tr("Urgence Agence", "طوارئ الوكالة", "Agency Emergency")} :{" "}
+                            {agency.phone}
                           </p>
                         )}
                       </div>
@@ -1797,12 +1969,15 @@ export function OmraDetailClient({
             <div className="flex justify-between items-center">
               <div>
                 <h3 className="text-xl font-black text-slate-900 flex items-center gap-2">
-                  <FileSpreadsheet className="w-6 h-6 text-amber-500" /> Exports
-                  Officiels Omra
+                  <FileSpreadsheet className="w-6 h-6 text-amber-500" />{" "}
+                  {tr("Exports Officiels Omra", "تصدير قوائم العمرة الرسمية", "Official Umrah Exports")}
                 </h3>
                 <p className="text-xs font-bold text-slate-500 mt-0.5">
-                  Télécharge en Excel (.csv) ou imprime en PDF A4 pour tes
-                  hôtels et compagnies aériennes.
+                  {tr(
+                    "Télécharge en Excel (.csv) ou imprime en PDF A4 pour tes hôtels et compagnies aériennes.",
+                    "حمّل بصيغة إكسل (.csv) أو اطبع PDF A4 للفنادق وشركات الطيران.",
+                    "Download as Excel (.csv) or print A4 PDF for hotels and airlines."
+                  )}
                 </p>
               </div>
               <button
@@ -1823,17 +1998,21 @@ export function OmraDetailClient({
                   </div>
                   <div>
                     <h4 className="font-black text-slate-900">
-                      Rooming List Hôtels
+                      {tr("Rooming List Hôtels", "قائمة توزيع الغرف", "Hotel Rooming List")}
                     </h4>
                     <p className="text-xs font-bold text-slate-500">
-                      {program.rooms.length} chambre(s) • {reservedBeds}/
-                      {totalPilgrims} assigné(s)
+                      {program.rooms.length} {tr("chambre(s)", "غرفة", "room(s)")} •{" "}
+                      {reservedBeds}/{totalPilgrims}{" "}
+                      {tr("assigné(s)", "موزّع", "assigned")}
                     </p>
                   </div>
                 </div>
                 <p className="text-xs text-slate-600 font-medium">
-                  Liste groupée par ville (Makkah / Madinah), hôtel, numéro et
-                  type de chambre avec noms, passeports et liens Mahram.
+                  {tr(
+                    "Liste groupée par ville (Makkah / Madinah), hôtel, numéro et type de chambre avec noms, passeports et liens Mahram.",
+                    "قائمة مجمّعة حسب المدينة (مكة / المدينة)، الفندق، رقم ونوع الغرفة مع الأسماء والجوازات وصلة المحرم.",
+                    "Grouped by city (Makkah / Madinah), hotel, room number & type with names, passports, and Mahram links."
+                  )}
                 </p>
                 <div className="flex flex-col gap-2">
                   <button
@@ -1841,7 +2020,8 @@ export function OmraDetailClient({
                     onClick={handleExportRoomingExcel}
                     className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black text-xs inline-flex items-center justify-center gap-2"
                   >
-                    <Download className="w-4 h-4" /> Télécharger Excel (.csv)
+                    <Download className="w-4 h-4" />{" "}
+                    {tr("Télécharger Excel (.csv)", "تحميل Excel (.csv)", "Download Excel (.csv)")}
                   </button>
                   <button
                     type="button"
@@ -1851,7 +2031,8 @@ export function OmraDetailClient({
                     }}
                     className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs inline-flex items-center justify-center gap-2"
                   >
-                    <Printer className="w-4 h-4" /> Imprimer / Enregistrer PDF
+                    <Printer className="w-4 h-4" />{" "}
+                    {tr("Imprimer / Enregistrer PDF", "طباعة / حفظ PDF", "Print / Save PDF")}
                   </button>
                 </div>
               </div>
@@ -1864,18 +2045,21 @@ export function OmraDetailClient({
                   </div>
                   <div>
                     <h4 className="font-black text-slate-900">
-                      Flight List (Passagers)
+                      {tr("Flight List (Passagers)", "قائمة الطيران (المسافرين)", "Flight List (Passengers)")}
                     </h4>
                     <p className="text-xs font-bold text-slate-500">
-                      {totalPilgrims} passager(s) •{" "}
-                      {passportAlertBookings.length} alerte(s)
+                      {totalPilgrims} {tr("passager(s)", "مسافر", "passenger(s)")} •{" "}
+                      {passportAlertBookings.length}{" "}
+                      {tr("alerte(s)", "تنبيه", "alert(s)")}
                     </p>
                   </div>
                 </div>
                 <p className="text-xs text-slate-600 font-medium">
-                  Manifeste vol complet : Nom/Prénom en majuscules, nationalité,
-                  date de naissance, N° passeport, expiration et contrôle 6
-                  mois.
+                  {tr(
+                    "Manifeste vol complet : Nom/Prénom en majuscules, nationalité, date de naissance, N° passeport, expiration et contrôle 6 mois.",
+                    "بيان رحلة كامل: الاسم واللقب بالأحرف الكبيرة، الجنسية، تاريخ الميلاد، رقم الجواز، تاريخ الانتهاء وفحص 6 أشهر.",
+                    "Full flight manifest: uppercase names, nationality, DOB, passport number, expiry, and 6-month check."
+                  )}
                 </p>
                 <div className="flex flex-col gap-2">
                   <button
@@ -1883,7 +2067,8 @@ export function OmraDetailClient({
                     onClick={handleExportFlightExcel}
                     className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-black text-xs inline-flex items-center justify-center gap-2"
                   >
-                    <Download className="w-4 h-4" /> Télécharger Excel (.csv)
+                    <Download className="w-4 h-4" />{" "}
+                    {tr("Télécharger Excel (.csv)", "تحميل Excel (.csv)", "Download Excel (.csv)")}
                   </button>
                   <button
                     type="button"
@@ -1893,7 +2078,8 @@ export function OmraDetailClient({
                     }}
                     className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs inline-flex items-center justify-center gap-2"
                   >
-                    <Printer className="w-4 h-4" /> Imprimer / Enregistrer PDF
+                    <Printer className="w-4 h-4" />{" "}
+                    {tr("Imprimer / Enregistrer PDF", "طباعة / حفظ PDF", "Print / Save PDF")}
                   </button>
                 </div>
               </div>
@@ -1908,7 +2094,7 @@ export function OmraDetailClient({
           <div className="bg-white rounded-3xl p-7 w-full max-w-md shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-slate-900">
-                Ajouter un Mourafiq
+                {tr("Ajouter un Mourafiq", "إضافة مرافق / مرشد", "Add a Guide")}
               </h3>
               <button
                 type="button"
@@ -1921,13 +2107,14 @@ export function OmraDetailClient({
             <form onSubmit={handleAddGuide} className="space-y-4">
               <input
                 required
-                placeholder="Nom complet du Mourafiq"
+                placeholder={tr("Nom complet du Mourafiq", "الاسم الكامل للمرافق", "Guide full name")}
                 value={guideName}
                 onChange={(e) => setGuideName(e.target.value)}
                 className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
               />
               <input
-                placeholder="Téléphone (Optionnel)"
+                dir="ltr"
+                placeholder={tr("Téléphone (Optionnel)", "رقم الهاتف (اختياري)", "Phone (Optional)")}
                 value={guidePhone}
                 onChange={(e) => setGuidePhone(e.target.value)}
                 className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
@@ -1939,14 +2126,20 @@ export function OmraDetailClient({
                   onChange={(e) => setGuidePrincipal(e.target.checked)}
                   className="w-5 h-5"
                 />
-                Désigner comme Chef / Mourafiq Principal (Optionnel)
+                {tr(
+                  "Désigner comme Chef / Mourafiq Principal (Optionnel)",
+                  "تعيين كمشرف رئيسي للمجموعة (اختياري)",
+                  "Set as Lead Guide (Optional)"
+                )}
               </label>
               <button
                 type="submit"
                 disabled={loading}
                 className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl"
               >
-                {loading ? "Ajout..." : "Ajouter le Mourafiq"}
+                {loading
+                  ? tr("Ajout...", "جاري الإضافة...", "Adding...")
+                  : tr("Ajouter le Mourafiq", "إضافة المرافق", "Add Guide")}
               </button>
             </form>
           </div>
@@ -1959,7 +2152,7 @@ export function OmraDetailClient({
           <div className="bg-white rounded-3xl p-7 w-full max-w-lg shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-slate-900">
-                Inscrire un Pèlerin
+                {tr("Inscrire un Pèlerin", "تسجيل معتمر جديد", "Register a Pilgrim")}
               </h3>
               <button
                 type="button"
@@ -1972,7 +2165,7 @@ export function OmraDetailClient({
             <form onSubmit={handleAddPilgrim} className="space-y-4">
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Client
+                  {tr("Client", "العميل", "Client")}
                 </label>
                 <select
                   required
@@ -1980,7 +2173,9 @@ export function OmraDetailClient({
                   onChange={(e) => setClientId(e.target.value)}
                   className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
                 >
-                  <option value="">Sélectionner un client...</option>
+                  <option value="">
+                    {tr("Sélectionner un client...", "اختر عميلاً...", "Select a client...")}
+                  </option>
                   {mergedClients.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.firstName} {c.lastName} ({c.phone})
@@ -1995,8 +2190,16 @@ export function OmraDetailClient({
                       <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0" />
                       <span>
                         {selectedClientPassportCheck.status === "EXPIRED"
-                          ? `Attention : le passeport de ce client est expiré (${selectedClientPassportCheck.expiryLabel}).`
-                          : `Attention : le passeport expire dans moins de 6 mois après le départ (${selectedClientPassportCheck.expiryLabel}).`}
+                          ? tr(
+                              `Attention : le passeport de ce client est expiré (${selectedClientPassportCheck.expiryLabel}).`,
+                              `تنبيه: جواز سفر هذا العميل منتهي الصلاحية (${selectedClientPassportCheck.expiryLabel}).`,
+                              `Warning: this client's passport is expired (${selectedClientPassportCheck.expiryLabel}).`
+                            )
+                          : tr(
+                              `Attention : le passeport expire dans moins de 6 mois après le départ (${selectedClientPassportCheck.expiryLabel}).`,
+                              `تنبيه: تنتهي صلاحية جواز السفر خلال أقل من 6 أشهر من السفر (${selectedClientPassportCheck.expiryLabel}).`,
+                              `Warning: passport expires less than 6 months after departure (${selectedClientPassportCheck.expiryLabel}).`
+                            )}
                       </span>
                     </div>
                   )}
@@ -2005,31 +2208,32 @@ export function OmraDetailClient({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Chambre
+                    {tr("Chambre", "الغرفة", "Room")}
                   </label>
                   <select
                     value={roomId}
                     onChange={(e) => setRoomId(e.target.value)}
                     className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
                   >
-                    <option value="">Aucune</option>
+                    <option value="">{tr("Aucune", "بدون", "None")}</option>
                     {program.rooms.map((r: any) => (
                       <option key={r.id} value={r.id}>
-                        {r.hotelName} - {r.type} ({r.occupied}/{r.capacity})
+                        {r.hotelName} - {roomTypeLabel(r.type)} ({r.occupied}/
+                        {r.capacity})
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Bus
+                    {tr("Bus", "الحافلة", "Bus")}
                   </label>
                   <select
                     value={busId}
                     onChange={(e) => setBusId(e.target.value)}
                     className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
                   >
-                    <option value="">Aucun</option>
+                    <option value="">{tr("Aucun", "بدون", "None")}</option>
                     {program.buses.map((b: any) => (
                       <option key={b.id} value={b.id}>
                         {b.name} ({b.occupied}/{b.capacity})
@@ -2042,14 +2246,14 @@ export function OmraDetailClient({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Mahram
+                    {tr("Mahram", "المحرم", "Mahram")}
                   </label>
                   <select
                     value={mahramId}
                     onChange={(e) => setMahramId(e.target.value)}
                     className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
                   >
-                    <option value="">Aucun</option>
+                    <option value="">{tr("Aucun", "بدون", "None")}</option>
                     {program.bookings.map((b: any) => (
                       <option key={b.id} value={b.id}>
                         {b.client.firstName} {b.client.lastName}
@@ -2059,7 +2263,7 @@ export function OmraDetailClient({
                 </div>
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Lien
+                    {tr("Lien", "صلة القرابة", "Relation")}
                   </label>
                   <select
                     value={relationType}
@@ -2067,10 +2271,10 @@ export function OmraDetailClient({
                     disabled={!mahramId}
                     className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold disabled:opacity-50"
                   >
-                    <option value="Épouse">Épouse</option>
-                    <option value="Mère">Mère</option>
-                    <option value="Fille">Fille</option>
-                    <option value="Sœur">Sœur</option>
+                    <option value="Épouse">{relationLabel("Épouse")}</option>
+                    <option value="Mère">{relationLabel("Mère")}</option>
+                    <option value="Fille">{relationLabel("Fille")}</option>
+                    <option value="Sœur">{relationLabel("Sœur")}</option>
                   </select>
                 </div>
               </div>
@@ -2078,7 +2282,7 @@ export function OmraDetailClient({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Prix Total (DA)
+                    {tr("Prix Total (DA)", "السعر الإجمالي (دج)", "Total Price (DA)")}
                   </label>
                   <input
                     type="number"
@@ -2089,7 +2293,7 @@ export function OmraDetailClient({
                 </div>
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Versement (DA)
+                    {tr("Versement (DA)", "الدفعة الأولى (دج)", "Deposit (DA)")}
                   </label>
                   <input
                     type="number"
@@ -2103,17 +2307,17 @@ export function OmraDetailClient({
               <div className="grid grid-cols-2 gap-3 items-center">
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Statut Visa
+                    {tr("Statut Visa", "حالة التأشيرة", "Visa Status")}
                   </label>
                   <select
                     value={visaStatus}
                     onChange={(e) => setVisaStatus(e.target.value)}
                     className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
                   >
-                    <option value="EN_ATTENTE">En attente</option>
-                    <option value="DEPOSE">Déposé</option>
-                    <option value="OBTENU">Obtenu</option>
-                    <option value="REFUSE">Refusé</option>
+                    <option value="EN_ATTENTE">{visaStatusLabel("EN_ATTENTE")}</option>
+                    <option value="DEPOSE">{visaStatusLabel("DEPOSE")}</option>
+                    <option value="OBTENU">{visaStatusLabel("OBTENU")}</option>
+                    <option value="REFUSE">{visaStatusLabel("REFUSE")}</option>
                   </select>
                 </div>
                 <label className="flex items-center gap-2 font-bold text-sm mt-5 cursor-pointer">
@@ -2123,7 +2327,7 @@ export function OmraDetailClient({
                     onChange={(e) => setPassportReady(e.target.checked)}
                     className="w-5 h-5"
                   />
-                  Passeport reçu
+                  {tr("Passeport reçu", "تم استلام الجواز", "Passport received")}
                 </label>
               </div>
 
@@ -2132,7 +2336,9 @@ export function OmraDetailClient({
                 disabled={loading}
                 className="w-full py-3.5 bg-slate-900 hover:bg-emerald-600 text-white font-black rounded-xl transition-colors"
               >
-                {loading ? "Enregistrement..." : "Confirmer l'inscription"}
+                {loading
+                  ? tr("Enregistrement...", "جاري الحفظ...", "Saving...")
+                  : tr("Confirmer l'inscription", "تأكيد التسجيل", "Confirm registration")}
               </button>
             </form>
           </div>
@@ -2145,8 +2351,8 @@ export function OmraDetailClient({
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-7 w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl space-y-5 border border-slate-200 dark:border-slate-800">
             <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-4">
               <h3 className="text-xl font-black text-slate-900 dark:text-white">
-                Modifier le Pèlerin — {editingBooking.firstName}{" "}
-                {editingBooking.lastName}
+                {tr("Modifier le Pèlerin", "تعديل بيانات المعتمر", "Edit Pilgrim")} —{" "}
+                {editingBooking.firstName} {editingBooking.lastName}
               </h3>
               <button
                 type="button"
@@ -2161,12 +2367,16 @@ export function OmraDetailClient({
               {/* SECTION 1 : IDENTITÉ CLIENT */}
               <div className="space-y-3">
                 <p className="text-xs font-black uppercase tracking-wider text-indigo-600">
-                  1. Informations Client &amp; Passeport
+                  {tr(
+                    "1. Informations Client & Passeport",
+                    "1. معلومات المعتمر وجواز السفر",
+                    "1. Client & Passport Info"
+                  )}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      Prénom *
+                      {tr("Prénom *", "الاسم *", "First Name *")}
                     </label>
                     <input
                       required
@@ -2182,7 +2392,7 @@ export function OmraDetailClient({
                   </div>
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      Nom *
+                      {tr("Nom *", "اللقب *", "Last Name *")}
                     </label>
                     <input
                       required
@@ -2198,7 +2408,7 @@ export function OmraDetailClient({
                   </div>
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      Téléphone *
+                      {tr("Téléphone *", "الهاتف *", "Phone *")}
                     </label>
                     <input
                       required
@@ -2218,7 +2428,7 @@ export function OmraDetailClient({
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      N° Passeport
+                      {tr("N° Passeport", "رقم الجواز", "Passport No.")}
                     </label>
                     <input
                       value={editingBooking.passport}
@@ -2233,7 +2443,7 @@ export function OmraDetailClient({
                   </div>
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      Exp. Passeport
+                      {tr("Exp. Passeport", "انتهاء الجواز", "Passport Expiry")}
                     </label>
                     <input
                       type="date"
@@ -2249,7 +2459,7 @@ export function OmraDetailClient({
                   </div>
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      Naissance
+                      {tr("Naissance", "تاريخ الميلاد", "Birth Date")}
                     </label>
                     <input
                       type="date"
@@ -2265,7 +2475,7 @@ export function OmraDetailClient({
                   </div>
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      Nationalité
+                      {tr("Nationalité", "الجنسية", "Nationality")}
                     </label>
                     <input
                       value={editingBooking.nationality}
@@ -2275,7 +2485,7 @@ export function OmraDetailClient({
                           nationality: e.target.value,
                         })
                       }
-                      placeholder="Algérienne"
+                      placeholder={tr("Algérienne", "جزائرية", "Algerian")}
                       className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
                     />
                   </div>
@@ -2286,7 +2496,11 @@ export function OmraDetailClient({
               <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-black uppercase tracking-wider text-emerald-600">
-                    2. Hébergement (Hôtel &amp; Chambre)
+                    {tr(
+                      "2. Hébergement (Hôtel & Chambre)",
+                      "2. الإيواء (الفندق والغرفة)",
+                      "2. Accommodation (Hotel & Room)"
+                    )}
                   </p>
                   <label className="inline-flex items-center gap-2 text-xs font-black text-emerald-700 cursor-pointer">
                     <input
@@ -2300,7 +2514,11 @@ export function OmraDetailClient({
                       }
                       className="w-4 h-4 accent-emerald-600"
                     />
-                    + Assigner un nouvel hôtel / nouvelle chambre
+                    {tr(
+                      "+ Assigner un nouvel hôtel / nouvelle chambre",
+                      "+ تعيين فندق جديد / غرفة جديدة",
+                      "+ Assign a new hotel / new room"
+                    )}
                   </label>
                 </div>
 
@@ -2315,12 +2533,17 @@ export function OmraDetailClient({
                     }
                     className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
                   >
-                    <option value="">Aucune chambre assignée</option>
+                    <option value="">
+                      {tr("Aucune chambre assignée", "بدون غرفة معيّنة", "No room assigned")}
+                    </option>
                     {program.rooms.map((r: any) => (
                       <option key={r.id} value={r.id}>
-                        {r.city} — {r.hotelName} • {r.type}
-                        {r.roomNumber ? ` (Ch. ${r.roomNumber})` : ""} [
-                        {r.occupied}/{r.capacity} lits]
+                        {cityLabel(r.city)} — {r.hotelName} •{" "}
+                        {roomTypeLabel(r.type)}
+                        {r.roomNumber
+                          ? ` (${tr("Ch.", "غ.", "Rm.")} ${r.roomNumber})`
+                          : ""}{" "}
+                        [{r.occupied}/{r.capacity} {tr("lits", "سرير", "beds")}]
                       </option>
                     ))}
                   </select>
@@ -2328,7 +2551,11 @@ export function OmraDetailClient({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200">
                     <input
                       required
-                      placeholder="Nom du nouvel hôtel (ex: Hilton Makkah)"
+                      placeholder={tr(
+                        "Nom du nouvel hôtel (ex: Hilton Makkah)",
+                        "اسم الفندق الجديد (مثال: هيلتون مكة)",
+                        "New hotel name (e.g. Hilton Makkah)"
+                      )}
                       value={editingBooking.newHotelName || ""}
                       onChange={(e) =>
                         setEditingBooking({
@@ -2348,8 +2575,8 @@ export function OmraDetailClient({
                       }
                       className="p-2.5 rounded-xl bg-white border border-slate-200 font-bold text-sm"
                     >
-                      <option value="MAKKAH">Makkah</option>
-                      <option value="MADINAH">Madinah</option>
+                      <option value="MAKKAH">{cityLabel("MAKKAH")}</option>
+                      <option value="MADINAH">{cityLabel("MADINAH")}</option>
                     </select>
                     <select
                       value={editingBooking.newRoomType || "QUADRUPLE"}
@@ -2361,13 +2588,25 @@ export function OmraDetailClient({
                       }
                       className="p-2.5 rounded-xl bg-white border border-slate-200 font-bold text-sm"
                     >
-                      <option value="SINGLE">Single (1 lit)</option>
-                      <option value="DOUBLE">Double (2 lits)</option>
-                      <option value="TRIPLE">Triple (3 lits)</option>
-                      <option value="QUADRUPLE">Quadruple (4 lits)</option>
+                      <option value="SINGLE">
+                        {roomTypeLabel("SINGLE")} (1)
+                      </option>
+                      <option value="DOUBLE">
+                        {roomTypeLabel("DOUBLE")} (2)
+                      </option>
+                      <option value="TRIPLE">
+                        {roomTypeLabel("TRIPLE")} (3)
+                      </option>
+                      <option value="QUADRUPLE">
+                        {roomTypeLabel("QUADRUPLE")} (4)
+                      </option>
                     </select>
                     <input
-                      placeholder="N° de chambre (Optionnel)"
+                      placeholder={tr(
+                        "N° de chambre (Optionnel)",
+                        "رقم الغرفة (اختياري)",
+                        "Room number (Optional)"
+                      )}
                       value={editingBooking.newRoomNumber || ""}
                       onChange={(e) =>
                         setEditingBooking({
@@ -2384,13 +2623,17 @@ export function OmraDetailClient({
               {/* SECTION 3 : BUS, MAHRAM, FINANCES & VISA */}
               <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <p className="text-xs font-black uppercase tracking-wider text-amber-600">
-                  3. Bus, Mahram, Paiement &amp; Visa
+                  {tr(
+                    "3. Bus, Mahram, Paiement & Visa",
+                    "3. الحافلة، المحرم، الدفع والتأشيرة",
+                    "3. Bus, Mahram, Payment & Visa"
+                  )}
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-2">
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      Bus
+                      {tr("Bus", "الحافلة", "Bus")}
                     </label>
                     <select
                       value={editingBooking.busId || ""}
@@ -2402,7 +2645,9 @@ export function OmraDetailClient({
                       }
                       className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
                     >
-                      <option value="">Aucun bus</option>
+                      <option value="">
+                        {tr("Aucun bus", "بدون حافلة", "No bus")}
+                      </option>
                       {program.buses.map((b: any) => (
                         <option key={b.id} value={b.id}>
                           {b.name} ({b.occupied}/{b.capacity})
@@ -2412,7 +2657,7 @@ export function OmraDetailClient({
                   </div>
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      N° Siège
+                      {tr("N° Siège", "رقم المقعد", "Seat No.")}
                     </label>
                     <input
                       type="number"
@@ -2424,7 +2669,7 @@ export function OmraDetailClient({
                           seatNumber: e.target.value,
                         })
                       }
-                      placeholder="Optionnel"
+                      placeholder={tr("Optionnel", "اختياري", "Optional")}
                       className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
                     />
                   </div>
@@ -2433,7 +2678,7 @@ export function OmraDetailClient({
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      Mahram
+                      {tr("Mahram", "المحرم", "Mahram")}
                     </label>
                     <select
                       value={editingBooking.mahramId || ""}
@@ -2445,7 +2690,7 @@ export function OmraDetailClient({
                       }
                       className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
                     >
-                      <option value="">Aucun</option>
+                      <option value="">{tr("Aucun", "بدون", "None")}</option>
                       {program.bookings
                         .filter((b: any) => b.id !== editingBooking.id)
                         .map((b: any) => (
@@ -2457,7 +2702,7 @@ export function OmraDetailClient({
                   </div>
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      Lien
+                      {tr("Lien", "صلة القرابة", "Relation")}
                     </label>
                     <select
                       value={editingBooking.relationType || "Épouse"}
@@ -2470,10 +2715,10 @@ export function OmraDetailClient({
                       }
                       className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm disabled:opacity-50"
                     >
-                      <option value="Épouse">Épouse</option>
-                      <option value="Mère">Mère</option>
-                      <option value="Fille">Fille</option>
-                      <option value="Sœur">Sœur</option>
+                      <option value="Épouse">{relationLabel("Épouse")}</option>
+                      <option value="Mère">{relationLabel("Mère")}</option>
+                      <option value="Fille">{relationLabel("Fille")}</option>
+                      <option value="Sœur">{relationLabel("Sœur")}</option>
                     </select>
                   </div>
                 </div>
@@ -2481,7 +2726,7 @@ export function OmraDetailClient({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      Prix Total (DA)
+                      {tr("Prix Total (DA)", "السعر الإجمالي", "Total Price")}
                     </label>
                     <input
                       type="number"
@@ -2497,7 +2742,7 @@ export function OmraDetailClient({
                   </div>
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      Total Payé (DA)
+                      {tr("Total Payé (DA)", "إجمالي المدفوع", "Total Paid")}
                     </label>
                     <input
                       type="number"
@@ -2513,7 +2758,7 @@ export function OmraDetailClient({
                   </div>
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      Statut Visa
+                      {tr("Statut Visa", "حالة التأشيرة", "Visa Status")}
                     </label>
                     <select
                       value={editingBooking.visaStatus}
@@ -2525,15 +2770,15 @@ export function OmraDetailClient({
                       }
                       className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
                     >
-                      <option value="EN_ATTENTE">En attente</option>
-                      <option value="DEPOSE">Déposé</option>
-                      <option value="OBTENU">Obtenu</option>
-                      <option value="REFUSE">Refusé</option>
+                      <option value="EN_ATTENTE">{visaStatusLabel("EN_ATTENTE")}</option>
+                      <option value="DEPOSE">{visaStatusLabel("DEPOSE")}</option>
+                      <option value="OBTENU">{visaStatusLabel("OBTENU")}</option>
+                      <option value="REFUSE">{visaStatusLabel("REFUSE")}</option>
                     </select>
                   </div>
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
-                      Statut Dossier
+                      {tr("Statut Dossier", "حالة الملف", "File Status")}
                     </label>
                     <select
                       value={editingBooking.status || "INSCRIT"}
@@ -2545,9 +2790,9 @@ export function OmraDetailClient({
                       }
                       className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
                     >
-                      <option value="INSCRIT">Inscrit</option>
-                      <option value="CONFIRME">Confirmé</option>
-                      <option value="ANNULE">Annulé</option>
+                      <option value="INSCRIT">{dossierStatusLabel("INSCRIT")}</option>
+                      <option value="CONFIRME">{dossierStatusLabel("CONFIRME")}</option>
+                      <option value="ANNULE">{dossierStatusLabel("ANNULE")}</option>
                     </select>
                   </div>
                 </div>
@@ -2564,7 +2809,11 @@ export function OmraDetailClient({
                     }
                     className="w-4 h-4 accent-emerald-600"
                   />
-                  Passeport physique reçu à l&apos;agence
+                  {tr(
+                    "Passeport physique reçu à l'agence",
+                    "تم استلام جواز السفر الأصلي بالوكالة",
+                    "Physical passport received at agency"
+                  )}
                 </label>
               </div>
 
@@ -2574,7 +2823,7 @@ export function OmraDetailClient({
                   onClick={() => setEditingBooking(null)}
                   className="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm"
                 >
-                  Annuler
+                  {tr("Annuler", "إلغاء", "Cancel")}
                 </button>
                 <button
                   type="submit"
@@ -2582,8 +2831,12 @@ export function OmraDetailClient({
                   className="flex-1 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-sm"
                 >
                   {loading
-                    ? "Enregistrement..."
-                    : "Enregistrer toutes les modifications"}
+                    ? tr("Enregistrement...", "جاري الحفظ...", "Saving...")
+                    : tr(
+                        "Enregistrer toutes les modifications",
+                        "حفظ جميع التعديلات",
+                        "Save all changes"
+                      )}
                 </button>
               </div>
             </form>
@@ -2597,7 +2850,7 @@ export function OmraDetailClient({
           <div className="bg-white rounded-3xl p-7 w-full max-w-md shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-slate-900">
-                Modifier la Chambre
+                {tr("Modifier la Chambre", "تعديل الغرفة", "Edit Room")}
               </h3>
               <button
                 type="button"
@@ -2610,7 +2863,7 @@ export function OmraDetailClient({
             <form onSubmit={handleUpdateRoom} className="space-y-4">
               <input
                 required
-                placeholder="Nom de l'hôtel"
+                placeholder={tr("Nom de l'hôtel", "اسم الفندق", "Hotel name")}
                 value={editingRoom.hotelName}
                 onChange={(e) =>
                   setEditingRoom({ ...editingRoom, hotelName: e.target.value })
@@ -2625,8 +2878,8 @@ export function OmraDetailClient({
                   }
                   className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
                 >
-                  <option value="MAKKAH">Makkah</option>
-                  <option value="MADINAH">Madinah</option>
+                  <option value="MAKKAH">{cityLabel("MAKKAH")}</option>
+                  <option value="MADINAH">{cityLabel("MADINAH")}</option>
                 </select>
                 <select
                   value={editingRoom.type}
@@ -2635,14 +2888,20 @@ export function OmraDetailClient({
                   }
                   className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
                 >
-                  <option value="SINGLE">Single (1)</option>
-                  <option value="DOUBLE">Double (2)</option>
-                  <option value="TRIPLE">Triple (3)</option>
-                  <option value="QUADRUPLE">Quadruple (4)</option>
+                  <option value="SINGLE">{roomTypeLabel("SINGLE")} (1)</option>
+                  <option value="DOUBLE">{roomTypeLabel("DOUBLE")} (2)</option>
+                  <option value="TRIPLE">{roomTypeLabel("TRIPLE")} (3)</option>
+                  <option value="QUADRUPLE">
+                    {roomTypeLabel("QUADRUPLE")} (4)
+                  </option>
                 </select>
               </div>
               <input
-                placeholder="N° de chambre (Optionnel)"
+                placeholder={tr(
+                  "N° de chambre (Optionnel)",
+                  "رقم الغرفة (اختياري)",
+                  "Room number (Optional)"
+                )}
                 value={editingRoom.roomNumber || ""}
                 onChange={(e) =>
                   setEditingRoom({ ...editingRoom, roomNumber: e.target.value })
@@ -2654,7 +2913,9 @@ export function OmraDetailClient({
                 disabled={loading}
                 className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl"
               >
-                {loading ? "Enregistrement..." : "Enregistrer la chambre"}
+                {loading
+                  ? tr("Enregistrement...", "جاري الحفظ...", "Saving...")
+                  : tr("Enregistrer la chambre", "حفظ الغرفة", "Save Room")}
               </button>
             </form>
           </div>
@@ -2667,7 +2928,7 @@ export function OmraDetailClient({
           <div className="bg-white rounded-3xl p-7 w-full max-w-md shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-slate-900">
-                Modifier le Bus
+                {tr("Modifier le Bus", "تعديل الحافلة", "Edit Bus")}
               </h3>
               <button
                 type="button"
@@ -2680,7 +2941,7 @@ export function OmraDetailClient({
             <form onSubmit={handleUpdateBus} className="space-y-4">
               <input
                 required
-                placeholder="Nom du bus"
+                placeholder={tr("Nom du bus", "اسم الحافلة", "Bus name")}
                 value={editingBus.name}
                 onChange={(e) =>
                   setEditingBus({ ...editingBus, name: e.target.value })
@@ -2706,7 +2967,9 @@ export function OmraDetailClient({
                 disabled={loading}
                 className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl"
               >
-                {loading ? "Enregistrement..." : "Enregistrer le bus"}
+                {loading
+                  ? tr("Enregistrement...", "جاري الحفظ...", "Saving...")
+                  : tr("Enregistrer le bus", "حفظ الحافلة", "Save Bus")}
               </button>
             </form>
           </div>
@@ -2719,7 +2982,7 @@ export function OmraDetailClient({
           <div className="bg-white rounded-3xl p-7 w-full max-w-md shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-slate-900">
-                Ajouter une Chambre
+                {tr("Ajouter une Chambre", "إضافة غرفة", "Add a Room")}
               </h3>
               <button
                 type="button"
@@ -2732,7 +2995,11 @@ export function OmraDetailClient({
             <form onSubmit={handleAddRoom} className="space-y-4">
               <input
                 required
-                placeholder="Nom de l'hôtel (Ex: Swissotel Makkah)"
+                placeholder={tr(
+                  "Nom de l'hôtel (Ex: Swissotel Makkah)",
+                  "اسم الفندق (مثال: سويس أوتيل مكة)",
+                  "Hotel name (e.g. Swissotel Makkah)"
+                )}
                 value={hotelName}
                 onChange={(e) => setHotelName(e.target.value)}
                 className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
@@ -2743,22 +3010,28 @@ export function OmraDetailClient({
                   onChange={(e) => setCity(e.target.value)}
                   className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
                 >
-                  <option value="MAKKAH">Makkah</option>
-                  <option value="MADINAH">Madinah</option>
+                  <option value="MAKKAH">{cityLabel("MAKKAH")}</option>
+                  <option value="MADINAH">{cityLabel("MADINAH")}</option>
                 </select>
                 <select
                   value={roomType}
                   onChange={(e) => setRoomType(e.target.value)}
                   className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
                 >
-                  <option value="SINGLE">Single (1)</option>
-                  <option value="DOUBLE">Double (2)</option>
-                  <option value="TRIPLE">Triple (3)</option>
-                  <option value="QUADRUPLE">Quadruple (4)</option>
+                  <option value="SINGLE">{roomTypeLabel("SINGLE")} (1)</option>
+                  <option value="DOUBLE">{roomTypeLabel("DOUBLE")} (2)</option>
+                  <option value="TRIPLE">{roomTypeLabel("TRIPLE")} (3)</option>
+                  <option value="QUADRUPLE">
+                    {roomTypeLabel("QUADRUPLE")} (4)
+                  </option>
                 </select>
               </div>
               <input
-                placeholder="N° de chambre (Optionnel)"
+                placeholder={tr(
+                  "N° de chambre (Optionnel)",
+                  "رقم الغرفة (اختياري)",
+                  "Room number (Optional)"
+                )}
                 value={roomNumber}
                 onChange={(e) => setRoomNumber(e.target.value)}
                 className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
@@ -2768,7 +3041,9 @@ export function OmraDetailClient({
                 disabled={loading}
                 className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl"
               >
-                {loading ? "Ajout..." : "Ajouter la chambre"}
+                {loading
+                  ? tr("Ajout...", "جاري الإضافة...", "Adding...")
+                  : tr("Ajouter la chambre", "إضافة الغرفة", "Add Room")}
               </button>
             </form>
           </div>
@@ -2781,7 +3056,7 @@ export function OmraDetailClient({
           <div className="bg-white rounded-3xl p-7 w-full max-w-md shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-slate-900">
-                Ajouter un Bus
+                {tr("Ajouter un Bus", "إضافة حافلة", "Add a Bus")}
               </h3>
               <button
                 type="button"
@@ -2794,7 +3069,11 @@ export function OmraDetailClient({
             <form onSubmit={handleAddBus} className="space-y-4">
               <input
                 required
-                placeholder="Nom du bus (Ex: Bus 1 - VIP)"
+                placeholder={tr(
+                  "Nom du bus (Ex: Bus 1 - VIP)",
+                  "اسم الحافلة (مثال: حافلة 1 - VIP)",
+                  "Bus name (e.g. Bus 1 - VIP)"
+                )}
                 value={busName}
                 onChange={(e) => setBusName(e.target.value)}
                 className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
@@ -2813,7 +3092,9 @@ export function OmraDetailClient({
                 disabled={loading}
                 className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl"
               >
-                {loading ? "Ajout..." : "Ajouter le bus"}
+                {loading
+                  ? tr("Ajout...", "جاري الإضافة...", "Adding...")
+                  : tr("Ajouter le bus", "إضافة الحافلة", "Add Bus")}
               </button>
             </form>
           </div>
