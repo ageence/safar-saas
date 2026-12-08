@@ -64,11 +64,10 @@ export default function LayoutClient({
   children: React.ReactNode;
   session: any;
 }) {
-  const { t, lang } = useLanguage();
+  const { t, tr, lang } = useLanguage();
   const pathname = usePathname();
   const currentLang = String(lang);
   const isAr = currentLang === "ar";
-  const isEn = currentLang === "en";
 
   const userRole = (session?.user as any)?.role as string | undefined;
   const isAdmin = isAdminRole(userRole);
@@ -103,7 +102,7 @@ export default function LayoutClient({
   const navGroups: NavGroup[] = [
     {
       id: "overview",
-      title: isAr ? "لوحة القيادة" : isEn ? "Overview" : "Pilotage",
+      title: tr("Pilotage", "لوحة القيادة", "Overview"),
       items: [
         {
           key: "dashboard",
@@ -118,7 +117,7 @@ export default function LayoutClient({
     },
     {
       id: "crm",
-      title: isAr ? "الزبائن والمتابعة" : isEn ? "Clients & CRM" : "Clients & Suivi",
+      title: tr("Clients & Suivi", "الزبائن والمتابعة", "Clients & CRM"),
       items: [
         {
           key: "clients",
@@ -130,7 +129,7 @@ export default function LayoutClient({
         },
         {
           key: "crm",
-          name: isAr ? "إدارة العملاء CRM" : isEn ? "CRM & Reminders" : "CRM & Rappels",
+          name: tr("CRM & Rappels", "إدارة العملاء CRM", "CRM & Reminders"),
           href: "/dashboard/crm",
           icon: PhoneCall,
           color: "text-cyan-500",
@@ -139,7 +138,7 @@ export default function LayoutClient({
         },
         {
           key: "crm",
-          name: isAr ? "التقويم والتنبيهات" : isEn ? "Calendar & Alerts" : "Calendrier & Alertes",
+          name: tr("Calendrier & Alertes", "التقويم والتنبيهات", "Calendar & Alerts"),
           href: "/dashboard/crm/calendrier",
           icon: CalendarClock,
           color: "text-rose-500",
@@ -149,7 +148,7 @@ export default function LayoutClient({
     },
     {
       id: "operations",
-      title: isAr ? "الرحلات والعمليات" : isEn ? "Trips & Operations" : "Production & Opérations",
+      title: tr("Production & Opérations", "الرحلات والعمليات", "Trips & Operations"),
       items: [
         {
           key: "offres",
@@ -161,7 +160,7 @@ export default function LayoutClient({
         },
         {
           key: "omra",
-          name: isAr ? "العمرة والحج" : isEn ? "Omra & Hajj" : "Omra & Hajj",
+          name: tr("Omra & Hajj", "العمرة والحج", "Umrah & Hajj"),
           href: "/dashboard/omra",
           icon: Moon,
           color: "text-amber-500",
@@ -177,7 +176,7 @@ export default function LayoutClient({
         },
         {
           key: "outils",
-          name: isAr ? "مخطط الحافلة وواتساب" : isEn ? "Bus Plan & WhatsApp" : "Plan Bus & WhatsApp",
+          name: tr("Plan Bus & WhatsApp", "مخطط الحافلة وواتساب", "Bus Plan & WhatsApp"),
           href: "/dashboard/outils",
           icon: BusFront,
           color: "text-lime-600",
@@ -187,11 +186,11 @@ export default function LayoutClient({
     },
     {
       id: "finance",
-      title: isAr ? "المالية والصندوق" : isEn ? "Finance & Cash" : "Finances & Caisse",
+      title: tr("Finances & Caisse", "المالية والصندوق", "Finance & Cash"),
       items: [
         {
           key: "facturation",
-          name: isAr ? "الفوترة والصندوق" : isEn ? "Billing & Cash" : "Factures & Caisse",
+          name: tr("Factures & Caisse", "الفوترة والصندوق", "Billing & Cash"),
           href: "/dashboard/facturation",
           icon: Receipt,
           color: "text-teal-500",
@@ -200,7 +199,7 @@ export default function LayoutClient({
         },
         {
           key: "facturation",
-          name: isAr ? "فوشر وعقود وشهادات" : isEn ? "Vouchers & Contracts" : "Vouchers & Contrats",
+          name: tr("Vouchers & Contrats", "فوشر وعقود وشهادات", "Vouchers & Contracts"),
           href: "/dashboard/facturation/documents",
           icon: FileCheck,
           color: "text-sky-500",
@@ -208,7 +207,7 @@ export default function LayoutClient({
         },
         {
           key: "dettes",
-          name: isAr ? "الديون والأقساط" : isEn ? "Debts & Advances" : "Dettes & Avances",
+          name: tr("Dettes & Avances", "الديون والأقساط", "Debts & Advances"),
           href: "/dashboard/dettes",
           icon: CreditCard,
           color: "text-amber-500",
@@ -225,7 +224,7 @@ export default function LayoutClient({
         },
         {
           key: "finances",
-          name: isAr ? "حاسبة الربحية والعملات" : isEn ? "Profitability FX" : "Rentabilité Devises",
+          name: tr("Rentabilité Devises", "حاسبة الربحية والعملات", "Profitability FX"),
           href: "/dashboard/finances/rentabilite",
           icon: Calculator,
           color: "text-amber-600",
@@ -235,11 +234,11 @@ export default function LayoutClient({
     },
     {
       id: "growth",
-      title: isAr ? "الشبكة والذكاء" : isEn ? "Network & AI" : "Réseau & IA",
+      title: tr("Réseau & IA", "الشبكة والذكاء", "Network & AI"),
       items: [
         {
           key: "marketplace",
-          name: isAr ? "سوق الوكالات B2B" : isEn ? "B2B Marketplace" : "B2B Marketplace",
+          name: tr("B2B Marketplace", "سوق الوكالات B2B", "B2B Marketplace"),
           href: "/dashboard/marketplace",
           icon: Handshake,
           color: "text-amber-500",
@@ -256,7 +255,7 @@ export default function LayoutClient({
         },
         {
           key: "ai",
-          name: isAr ? "ستوديو الإعلانات IA" : isEn ? "Promo Studio AI" : "Studio Promo IA",
+          name: tr("Studio Promo IA", "ستوديو الإعلانات IA", "Promo Studio AI"),
           href: "/dashboard/ai/studio",
           icon: Megaphone,
           color: "text-orange-500",
@@ -266,13 +265,13 @@ export default function LayoutClient({
     },
     {
       id: "admin",
-      title: isAr ? "الإدارة والإعدادات" : isEn ? "Administration" : "Administration",
+      title: tr("Administration", "الإدارة والإعدادات", "Administration"),
       items: [
         ...(isAdmin
           ? [
               {
                 key: "equipe",
-                name: isAr ? "الفريق والنشاط" : isEn ? "Team & Activity" : "Équipe & Activité",
+                name: tr("Équipe & Activité", "الفريق والنشاط", "Team & Activity"),
                 href: "/dashboard/equipe",
                 icon: ShieldCheck,
                 color: "text-amber-400",
@@ -410,10 +409,8 @@ export default function LayoutClient({
                   </span>
                   <span className="text-[11px] font-bold text-cyan-600 dark:text-amber-400 uppercase tracking-wider truncate">
                     {isAdmin
-                      ? "CEO / Admin"
-                      : isAr
-                      ? "موظف الوكالة"
-                      : "Employé"}
+                      ? tr("Gérant / Admin", "المدير العام", "CEO / Admin")
+                      : tr("Employé", "موظف الوكالة", "Employee")}
                   </span>
                 </div>
               </div>
@@ -522,21 +519,29 @@ export default function LayoutClient({
                       <Lock className="w-8 h-8" />
                     </div>
                     <h2 className="text-xl font-black text-slate-900 dark:text-white">
-                      {isAr
-                        ? "ليس لديك صلاحية الدخول لهذه الصفحة"
-                        : "Accès restreint à cette section"}
+                      {tr(
+                        "Accès restreint à cette section",
+                        "ليس لديك صلاحية الدخول لهذه الصفحة",
+                        "Restricted Access"
+                      )}
                     </h2>
                     <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
-                      {isAr
-                        ? "لم يمنحك المدير صلاحية الوصول إلى هذا القسم."
-                        : "Votre administrateur ne vous a pas accordé l'accès à ce module."}
+                      {tr(
+                        "Votre administrateur ne vous a pas accordé l'accès à ce module.",
+                        "لم يمنحك المدير صلاحية الوصول إلى هذا القسم.",
+                        "Your administrator has not granted you access to this module."
+                      )}
                     </p>
                     {firstAllowedLink !== pathname && (
                       <Link
                         href={firstAllowedLink}
                         className="inline-block px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm"
                       >
-                        {isAr ? "العودة إلى مساحتي" : "Aller à mon espace autorisé"}
+                        {tr(
+                          "Aller à mon espace autorisé",
+                          "العودة إلى مساحتي",
+                          "Go to my allowed workspace"
+                        )}
                       </Link>
                     )}
                   </div>

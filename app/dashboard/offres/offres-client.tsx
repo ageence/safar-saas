@@ -13,7 +13,6 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { AddOfferDialog } from "./add-offer-dialog";
 import { DeleteButton } from "./delete-button";
@@ -25,28 +24,32 @@ export default function OffresClient({
   offers: any[];
   deleteOfferAction: any;
 }) {
-  const { t, lang } = useLanguage();
+  const { t, tr, lang } = useLanguage();
   const currentLang = String(lang);
   const isAr = currentLang === "ar";
   const isEn = currentLang === "en";
+  const dateLocale = isEn ? "en-US" : "fr-FR";
+  const currency = isAr ? "دج" : "DA";
 
   const lbl = {
-    searchPlaceholder: isAr
-      ? "ابحث بالوجهة، اسم الرحلة أو النوع..."
-      : isEn
-      ? "Search by trip title, destination or category..."
-      : "Rechercher par titre, destination ou type de voyage...",
-    allTypes: isAr ? "كل الأنواع" : isEn ? "All types" : "Tous les types",
-    sortNewest: isAr ? "الأحدث أولاً" : isEn ? "Newest first" : "Plus récents",
-    sortDeparture: isAr ? "أقرب موعد انطلاق" : isEn ? "Nearest departure" : "Départ le plus proche",
-    sortPriceAsc: isAr ? "السعر: الأقل أولاً" : isEn ? "Price: Low to High" : "Prix croissant",
-    sortPriceDesc: isAr ? "السعر: الأعلى أولاً" : isEn ? "Price: High to Low" : "Prix décroissant",
-    reset: isAr ? "إعادة ضبط" : isEn ? "Reset" : "Réinitialiser",
-    noResults: isAr
-      ? "لا توجد رحلات مطابقة للبحث."
-      : isEn
-      ? "No matching trips found."
-      : "Aucun voyage ne correspond à votre recherche.",
+    searchPlaceholder: tr(
+      "Rechercher par titre, destination ou type de voyage...",
+      "ابحث بالوجهة، اسم الرحلة أو النوع...",
+      "Search by trip title, destination or category..."
+    ),
+    allTypes: tr("Tous les types", "كل الأنواع", "All types"),
+    sortNewest: tr("Plus récents", "الأحدث أولاً", "Newest first"),
+    sortDeparture: tr("Départ le plus proche", "أقرب موعد انطلاق", "Nearest departure"),
+    sortPriceAsc: tr("Prix croissant", "السعر: الأقل أولاً", "Price: Low to High"),
+    sortPriceDesc: tr("Prix décroissant", "السعر: الأعلى أولاً", "Price: High to Low"),
+    reset: tr("Réinitialiser", "إعادة ضبط", "Reset"),
+    noResults: tr(
+      "Aucun voyage ne correspond à votre recherche.",
+      "لا توجد رحلات مطابقة للبحث.",
+      "No matching trips found."
+    ),
+    onQuote: tr("Sur devis", "حسب الطلب", "On quote"),
+    editTrip: tr("Modifier l'offre", "تعديل العرض", "Edit offer"),
   };
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -75,11 +78,18 @@ export default function OffresClient({
       if (sortBy === "PRICE_ASC") return (a.price || 0) - (b.price || 0);
       if (sortBy === "PRICE_DESC") return (b.price || 0) - (a.price || 0);
       if (sortBy === "DEPARTURE_ASC") {
-        const ta = a.startDate ? new Date(a.startDate).getTime() : Number.MAX_SAFE_INTEGER;
-        const tb = b.startDate ? new Date(b.startDate).getTime() : Number.MAX_SAFE_INTEGER;
+        const ta = a.startDate
+          ? new Date(a.startDate).getTime()
+          : Number.MAX_SAFE_INTEGER;
+        const tb = b.startDate
+          ? new Date(b.startDate).getTime()
+          : Number.MAX_SAFE_INTEGER;
         return ta - tb;
       }
-      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+      return (
+        new Date(b.createdAt || 0).getTime() -
+        new Date(a.createdAt || 0).getTime()
+      );
     });
   }, [offers, searchQuery, typeFilter, sortBy]);
 
@@ -106,7 +116,7 @@ export default function OffresClient({
               {t("tripCatalog")}{" "}
               <span className="text-royal-gold">{t("voyages")}</span>
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 font-medium text-sm mt-1">
+            <p className="text-slate-500 dark:text-slate-300 font-medium text-sm mt-1">
               {t("tripDesc")}
             </p>
           </div>
@@ -183,12 +193,16 @@ export default function OffresClient({
       <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
         {offers.length === 0 ? (
           <div className="col-span-full glass-promax p-16 text-center flex flex-col items-center">
-            <PlaneTakeoff className="h-16 w-16 text-slate-300 mb-4" />
-            <h3 className="text-2xl font-bold text-slate-700">{t("noTrips")}</h3>
-            <p className="text-slate-500 mt-2">{t("createTripBtn")}</p>
+            <PlaneTakeoff className="h-16 w-16 text-slate-400 mb-4" />
+            <h3 className="text-2xl font-bold text-slate-700 dark:text-white">
+              {t("noTrips")}
+            </h3>
+            <p className="text-slate-500 dark:text-slate-300 mt-2">
+              {t("createTripBtn")}
+            </p>
           </div>
         ) : filteredOffers.length === 0 ? (
-          <div className="col-span-full glass-promax p-12 text-center text-slate-500 font-bold">
+          <div className="col-span-full glass-promax p-12 text-center text-slate-500 dark:text-slate-300 font-bold">
             {lbl.noResults}
           </div>
         ) : (
@@ -197,6 +211,7 @@ export default function OffresClient({
             const endDate = offer.endDate;
             const places = offer.totalSpots ?? offer.totalSeats ?? "—";
             const price = offer.price || 0;
+            const isOmra = offer.type === "OMRA";
 
             return (
               <div
@@ -205,6 +220,7 @@ export default function OffresClient({
                   isAr ? "text-right" : "text-left"
                 }`}
               >
+                {/* BOUTONS MODIFIER / SUPPRIMER */}
                 <div
                   className={`absolute top-4 z-50 flex items-center gap-2 ${
                     isAr ? "left-4" : "right-4"
@@ -212,7 +228,8 @@ export default function OffresClient({
                 >
                   <Link
                     href={`/dashboard/offres/${offer.id}/edit`}
-                    className="p-2.5 bg-white/90 hover:bg-cyan-50 text-cyan-600 rounded-xl shadow-lg backdrop-blur-md transition-all hover:scale-110 border border-white"
+                    title={lbl.editTrip}
+                    className="p-2.5 bg-slate-900/85 hover:bg-cyan-600 text-white rounded-xl shadow-lg backdrop-blur-md transition-all hover:scale-110 border border-white/25"
                   >
                     <Edit className="h-4 w-4" />
                   </Link>
@@ -222,11 +239,12 @@ export default function OffresClient({
                   </form>
                 </div>
 
+                {/* IMAGE & BADGE CATÉGORIE (CONTRASTE GARANTI CLAIR + SOMBRE) */}
                 <div className="h-48 bg-gradient-to-br from-slate-800 to-slate-900 relative overflow-hidden">
                   {offer.imageUrl ? (
                     <img
                       src={offer.imageUrl}
-                      alt="Affiche"
+                      alt={offer.title || tr("Affiche", "ملصق", "Poster")}
                       className="w-full h-full object-cover opacity-80 group-hover:scale-110 group-hover:opacity-100 transition-all duration-700"
                     />
                   ) : (
@@ -239,51 +257,60 @@ export default function OffresClient({
                       isAr ? "right-4" : "left-4"
                     }`}
                   >
-                    <Badge className="bg-white/95 text-slate-900 font-black backdrop-blur-md shadow-lg border-none px-4 py-1.5 uppercase tracking-wider text-xs">
-                      {offer.type === "OMRA" ? t("catOmra") : t("catVoyage")}
-                    </Badge>
+                    <span
+                      className={`inline-flex items-center px-4 py-1.5 rounded-full font-black uppercase tracking-wider text-xs shadow-lg border ${
+                        isOmra
+                          ? "bg-emerald-600 text-white border-emerald-400/50"
+                          : "bg-sky-600 text-white border-sky-400/50"
+                      }`}
+                    >
+                      {isOmra ? t("catOmra") : t("catVoyage")}
+                    </span>
                   </div>
                 </div>
 
+                {/* CORPS DE LA CARTE */}
                 <div className="p-6 flex-1 flex flex-col">
-                  <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-4 line-clamp-2 leading-tight group-hover:text-cyan-600 transition-colors">
+                  <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-4 line-clamp-2 leading-tight group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
                     {offer.title}
                   </h3>
 
                   <div className="space-y-3 mt-2 flex-1">
                     {offer.destination && (
-                      <div className="flex items-center text-slate-600 dark:text-slate-300 font-medium">
+                      <div className="flex items-center text-slate-600 dark:text-slate-200 font-medium">
                         <MapPin
-                          className={`h-5 w-5 text-cyan-500 ${
-                            isAr ? "ml-3" : "mr-3"
-                          }`}
-                        />{" "}
-                        {offer.destination}
-                      </div>
-                    )}
-                    {startDate && (
-                      <div className="flex items-center text-slate-600 dark:text-slate-300 font-medium">
-                        <Calendar
-                          className={`h-5 w-5 text-orange-500 ${
+                          className={`h-5 w-5 text-cyan-500 flex-shrink-0 ${
                             isAr ? "ml-3" : "mr-3"
                           }`}
                         />
-                        {new Date(startDate).toLocaleDateString(
-                          isAr ? "ar-EG" : "fr-FR"
-                        )}{" "}
-                        {endDate &&
-                          ` - ${new Date(endDate).toLocaleDateString(
-                            isAr ? "ar-EG" : "fr-FR"
-                          )}`}
+                        <span>{offer.destination}</span>
                       </div>
                     )}
-                    <div className="flex items-center text-slate-600 dark:text-slate-300 font-medium">
+                    {startDate && (
+                      <div className="flex items-center text-slate-600 dark:text-slate-200 font-medium">
+                        <Calendar
+                          className={`h-5 w-5 text-orange-500 flex-shrink-0 ${
+                            isAr ? "ml-3" : "mr-3"
+                          }`}
+                        />
+                        <span dir="ltr">
+                          {new Date(startDate).toLocaleDateString(dateLocale)}
+                          {endDate &&
+                            ` → ${new Date(endDate).toLocaleDateString(
+                              dateLocale
+                            )}`}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex items-center text-slate-600 dark:text-slate-200 font-medium">
                       <Users
-                        className={`h-5 w-5 text-purple-500 ${
+                        className={`h-5 w-5 text-purple-500 flex-shrink-0 ${
                           isAr ? "ml-3" : "mr-3"
                         }`}
-                      />{" "}
-                      {places} {t("availableSeats")}
+                      />
+                      <span>
+                        {places} {t("availableSeats")}
+                      </span>
                     </div>
                   </div>
 
@@ -298,15 +325,19 @@ export default function OffresClient({
                       >
                         {price > 0
                           ? new Intl.NumberFormat("fr-DZ").format(price)
-                          : "Sur devis"}{" "}
-                        <span className="text-sm text-slate-500">DA</span>
+                          : lbl.onQuote}{" "}
+                        {price > 0 && (
+                          <span className="text-sm text-slate-500 dark:text-slate-300">
+                            {currency}
+                          </span>
+                        )}
                       </p>
                     </div>
                     <a
                       href={`/offre/${offer.id}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="w-full bg-slate-50 dark:bg-slate-800 hover:bg-cyan-50 border border-slate-200 dark:border-slate-700 hover:border-cyan-200 text-slate-700 dark:text-slate-200 hover:text-cyan-700 font-bold transition-all shadow-sm rounded-xl py-3 flex justify-center items-center gap-2"
+                      className="w-full bg-slate-100 dark:bg-slate-800 hover:bg-cyan-50 dark:hover:bg-cyan-950/60 border border-slate-200 dark:border-slate-700 hover:border-cyan-300 text-slate-800 dark:text-white hover:text-cyan-700 dark:hover:text-cyan-300 font-bold transition-all shadow-sm rounded-xl py-3 flex justify-center items-center gap-2"
                     >
                       {t("viewPublicPage")}
                     </a>
