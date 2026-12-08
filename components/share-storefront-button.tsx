@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { Globe, Check, Copy, ExternalLink } from "lucide-react";
+import { useLanguage } from "@/components/language-provider";
 
 export function ShareStorefrontButton({ agencyId }: { agencyId?: string | null }) {
   const [copied, setCopied] = useState(false);
+  const { t } = useLanguage();
 
   if (!agencyId) return null;
 
@@ -30,14 +32,14 @@ export function ShareStorefrontButton({ agencyId }: { agencyId?: string | null }
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-2.5 min-w-0 group"
-          title="Ouvrir mon Site Vitrine public"
+          title={t("openStorefront")}
         >
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white flex items-center justify-center shadow-sm flex-shrink-0">
             <Globe className="w-4 h-4" />
           </div>
           <div className="min-w-0">
             <span className="flex items-center gap-1 text-xs font-black text-slate-800 dark:text-emerald-400 truncate group-hover:underline">
-              Mon Site Vitrine
+              {t("myStorefront")}
               <ExternalLink className="w-3 h-3 flex-shrink-0" />
             </span>
           </div>
@@ -46,7 +48,7 @@ export function ShareStorefrontButton({ agencyId }: { agencyId?: string | null }
         <button
           type="button"
           onClick={handleCopy}
-          title="Copier le lien de ma vitrine"
+          title={t("copyStorefrontLink")}
           className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-200 hover:border-emerald-400 hover:text-emerald-600 transition-colors flex-shrink-0"
         >
           {copied ? (

@@ -23,7 +23,7 @@ import {
 } from "@/lib/agency-address";
 
 export default function SettingsClient({ agency }: { agency: any }) {
-  const { lang, setLang, t } = useLanguage();
+  const { lang, setLang, t, tr } = useLanguage();
   const isAr = lang === "ar";
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -45,6 +45,7 @@ export default function SettingsClient({ agency }: { agency: any }) {
 
   return (
     <div
+      dir={isAr ? "rtl" : "ltr"}
       className={`space-y-10 animate-in fade-in slide-in-from-bottom-8 duration-700 pb-12 w-full max-w-5xl mx-auto ${
         isAr ? "text-right" : "text-left"
       }`}
@@ -144,7 +145,7 @@ export default function SettingsClient({ agency }: { agency: any }) {
                 />
               </div>
 
-              {/* RÉSEAUX SOCIAUX DE L'AGENCE (VITRINE + STUDIO PROMO) */}
+              {/* RÉSEAUX SOCIAUX DE L'AGENCE */}
               <div className="pt-6 border-t border-slate-200/70 dark:border-slate-800/70 space-y-5">
                 <div className="flex items-center gap-3">
                   <div className="p-2.5 bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-xl">
@@ -152,14 +153,18 @@ export default function SettingsClient({ agency }: { agency: any }) {
                   </div>
                   <div>
                     <h3 className="text-base font-black text-slate-800 dark:text-white">
-                      {isAr
-                        ? "حسابات التواصل الاجتماعي للوكالة"
-                        : "Réseaux Sociaux de l'Agence"}
+                      {tr(
+                        "Réseaux Sociaux de l'Agence",
+                        "حسابات التواصل الاجتماعي للوكالة",
+                        "Agency Social Networks"
+                      )}
                     </h3>
                     <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      {isAr
-                        ? "تظهر تلقائياً في موقع الوكالة وفي ستوديو الإعلانات."
-                        : "Affichés automatiquement sur votre Site Vitrine et pré-remplis dans le Studio Promo."}
+                      {tr(
+                        "Affichés automatiquement sur votre Site Vitrine et pré-remplis dans le Studio Promo.",
+                        "تظهر تلقائياً في موقع الوكالة وتُملأ تلقائياً في ستوديو الإعلانات.",
+                        "Automatically displayed on your Storefront and pre-filled in Promo Studio."
+                      )}
                     </p>
                   </div>
                 </div>
@@ -168,24 +173,32 @@ export default function SettingsClient({ agency }: { agency: any }) {
                   {/* Facebook */}
                   <div className="space-y-2">
                     <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
-                      Facebook — Nom de la page
+                      {tr(
+                        "Facebook — Nom de la page",
+                        "فيسبوك — اسم الصفحة",
+                        "Facebook — Page Name"
+                      )}
                     </label>
                     <input
                       name="facebookName"
                       defaultValue={socials.facebookName}
-                      placeholder="Ex: Safar Voyages"
+                      placeholder={tr(
+                        "Ex: Safar Voyages",
+                        "مثال: وكالة سفر",
+                        "e.g. Safar Travel"
+                      )}
                       className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-4 py-3.5 text-slate-800 dark:text-white font-bold text-sm focus:ring-2 focus:ring-cyan-500 outline-none transition-all"
                     />
                   </div>
                   <div className="space-y-2">
                     <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
-                      Facebook — Lien
+                      {tr("Facebook — Lien", "فيسبوك — الرابط", "Facebook — Link")}
                     </label>
                     <input
                       name="facebookUrl"
                       defaultValue={socials.facebookUrl}
                       dir="ltr"
-                      placeholder="https://facebook.com/votre-page"
+                      placeholder="https://facebook.com/your-page"
                       className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-4 py-3.5 text-slate-800 dark:text-white font-bold text-sm focus:ring-2 focus:ring-cyan-500 outline-none transition-all"
                     />
                   </div>
@@ -193,25 +206,29 @@ export default function SettingsClient({ agency }: { agency: any }) {
                   {/* Instagram */}
                   <div className="space-y-2">
                     <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
-                      Instagram — Nom / @compte
+                      {tr(
+                        "Instagram — Nom / @compte",
+                        "إنستغرام — اسم الحساب",
+                        "Instagram — Handle"
+                      )}
                     </label>
                     <input
                       name="instagramName"
                       defaultValue={socials.instagramName}
                       dir="ltr"
-                      placeholder="@votre_agence"
+                      placeholder="@your_agency"
                       className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-4 py-3.5 text-slate-800 dark:text-white font-bold text-sm focus:ring-2 focus:ring-cyan-500 outline-none transition-all"
                     />
                   </div>
                   <div className="space-y-2">
                     <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
-                      Instagram — Lien
+                      {tr("Instagram — Lien", "إنستغرام — الرابط", "Instagram — Link")}
                     </label>
                     <input
                       name="instagramUrl"
                       defaultValue={socials.instagramUrl}
                       dir="ltr"
-                      placeholder="https://instagram.com/votre_agence"
+                      placeholder="https://instagram.com/your_agency"
                       className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-4 py-3.5 text-slate-800 dark:text-white font-bold text-sm focus:ring-2 focus:ring-cyan-500 outline-none transition-all"
                     />
                   </div>
@@ -219,25 +236,29 @@ export default function SettingsClient({ agency }: { agency: any }) {
                   {/* TikTok */}
                   <div className="space-y-2">
                     <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
-                      TikTok — Nom / @compte
+                      {tr(
+                        "TikTok — Nom / @compte",
+                        "تيك توك — اسم الحساب",
+                        "TikTok — Handle"
+                      )}
                     </label>
                     <input
                       name="tiktokName"
                       defaultValue={socials.tiktokName}
                       dir="ltr"
-                      placeholder="@votre_agence"
+                      placeholder="@your_agency"
                       className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-4 py-3.5 text-slate-800 dark:text-white font-bold text-sm focus:ring-2 focus:ring-cyan-500 outline-none transition-all"
                     />
                   </div>
                   <div className="space-y-2">
                     <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
-                      TikTok — Lien
+                      {tr("TikTok — Lien", "تيك توك — الرابط", "TikTok — Link")}
                     </label>
                     <input
                       name="tiktokUrl"
                       defaultValue={socials.tiktokUrl}
                       dir="ltr"
-                      placeholder="https://tiktok.com/@votre_agence"
+                      placeholder="https://tiktok.com/@your_agency"
                       className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-4 py-3.5 text-slate-800 dark:text-white font-bold text-sm focus:ring-2 focus:ring-cyan-500 outline-none transition-all"
                     />
                   </div>

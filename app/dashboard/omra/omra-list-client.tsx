@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { createOmraProgram } from "@/app/actions/omra";
 import { updateOmraProgramAction, deleteOmraProgramAction } from "./actions";
+import { useLanguage } from "@/components/language-provider";
 
 type ProgramItem = {
   id: string;
@@ -53,6 +54,23 @@ export function OmraListClient({
   programs: ProgramItem[];
 }) {
   const router = useRouter();
+  const { lang, dir, tr } = useLanguage();
+  const isAr = lang === "ar";
+  const dateLocale = lang === "en" ? "en-US" : "fr-FR";
+  const currency = isAr ? "دج" : "DA";
+
+  const statusLabel = (s: string) => {
+    const map: Record<string, [string, string, string]> = {
+      OUVERT: ["OUVERT", "مفتوح", "OPEN"],
+      COMPLET: ["COMPLET", "مكتمل", "FULL"],
+      EN_COURS: ["EN COURS", "جاري", "IN PROGRESS"],
+      TERMINE: ["TERMINÉ", "منتهي", "COMPLETED"],
+      ANNULE: ["ANNULÉ", "ملغى", "CANCELLED"],
+    };
+    const entry = map[s];
+    return entry ? tr(entry[0], entry[1], entry[2]) : s;
+  };
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -81,12 +99,17 @@ export function OmraListClient({
       if (sortBy === "PRICE_ASC") return a.price - b.price;
       if (sortBy === "PRICE_DESC") return b.price - a.price;
       if (sortBy === "PILGRIMS_DESC") return b.bookingsCount - a.bookingsCount;
-      return new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime();
+      return (
+        new Date(a.departureDate).getTime() -
+        new Date(b.departureDate).getTime()
+      );
     });
   }, [programs, searchQuery, statusFilter, sortBy]);
 
   const hasActiveFilters =
-    searchQuery.trim() !== "" || statusFilter !== "ALL" || sortBy !== "DEPARTURE_ASC";
+    searchQuery.trim() !== "" ||
+    statusFilter !== "ALL" ||
+    sortBy !== "DEPARTURE_ASC";
 
   // Création
   const [title, setTitle] = useState("");
@@ -178,7 +201,7 @@ export function OmraListClient({
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-20">
+    <div dir={dir} className="max-w-7xl mx-auto space-y-8 pb-20">
       <div className="bg-slate-900 rounded-[2.5rem] p-8 md:p-10 shadow-2xl border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-72 h-72 bg-emerald-500/15 rounded-full blur-[90px] pointer-events-none" />
         <div className="relative z-10 flex items-center gap-5">
@@ -187,38 +210,44 @@ export function OmraListClient({
           </div>
           <div>
             <p className="text-emerald-400 text-xs font-black uppercase tracking-widest mb-1">
-              Gestion Pèlerinage
+              {tr("Gestion Pèlerinage", "تسيير رحلات العمرة والحج", "Pilgrimage Management")}
             </p>
             <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
-              Programmes Omra & Hajj
+              {tr("Programmes Omra & Hajj", "برامج العمرة والحج", "Umrah & Hajj Programs")}
             </h1>
           </div>
         </div>
 
         <button
+          type="button"
           onClick={() => setIsModalOpen(true)}
           className="relative z-10 px-6 py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-2xl transition-all flex items-center gap-2 shadow-lg"
         >
-          <Plus className="w-5 h-5" /> Nouveau Programme
+          <Plus className="w-5 h-5" />{" "}
+          {tr("Nouveau Programme", "برنامج جديد", "New Program")}
         </button>
       </div>
 
       {/* BARRE DE RECHERCHE, FILTRE & TRI */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 md:p-5 rounded-3xl flex flex-col lg:flex-row items-stretch lg:items-center gap-3 shadow-sm">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+          <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-3.5" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Rechercher un programme Omra, guide / mourafiq, téléphone..."
-            className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+            placeholder={tr(
+              "Rechercher un programme Omra, guide / mourafiq, téléphone...",
+              "ابحث عن برنامج عمرة، مرشد / مرافق، أو رقم هاتف...",
+              "Search an Umrah program, guide, or phone..."
+            )}
+            className="w-full ps-10 pe-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-emerald-500"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+              className="absolute end-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-white"
             >
               <X className="w-4 h-4" />
             </button>
@@ -231,12 +260,14 @@ export function OmraListClient({
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 outline-none focus:border-emerald-500"
           >
-            <option value="ALL">Tous les statuts</option>
-            <option value="OUVERT">OUVERT</option>
-            <option value="COMPLET">COMPLET</option>
-            <option value="EN_COURS">EN_COURS</option>
-            <option value="TERMINE">TERMINE</option>
-            <option value="ANNULE">ANNULE</option>
+            <option value="ALL">
+              {tr("Tous les statuts", "كل الحالات", "All statuses")}
+            </option>
+            <option value="OUVERT">{statusLabel("OUVERT")}</option>
+            <option value="COMPLET">{statusLabel("COMPLET")}</option>
+            <option value="EN_COURS">{statusLabel("EN_COURS")}</option>
+            <option value="TERMINE">{statusLabel("TERMINE")}</option>
+            <option value="ANNULE">{statusLabel("ANNULE")}</option>
           </select>
 
           <div className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
@@ -246,10 +277,18 @@ export function OmraListClient({
               onChange={(e) => setSortBy(e.target.value as any)}
               className="bg-transparent text-xs font-black text-slate-700 dark:text-slate-200 outline-none"
             >
-              <option value="DEPARTURE_ASC">Départ le plus proche</option>
-              <option value="PRICE_ASC">Prix croissant</option>
-              <option value="PRICE_DESC">Prix décroissant</option>
-              <option value="PILGRIMS_DESC">Plus de pèlerins</option>
+              <option value="DEPARTURE_ASC">
+                {tr("Départ le plus proche", "الأقرب انطلاقاً", "Earliest departure")}
+              </option>
+              <option value="PRICE_ASC">
+                {tr("Prix croissant", "السعر: الأقل أولاً", "Price: Low to High")}
+              </option>
+              <option value="PRICE_DESC">
+                {tr("Prix décroissant", "السعر: الأعلى أولاً", "Price: High to Low")}
+              </option>
+              <option value="PILGRIMS_DESC">
+                {tr("Plus de pèlerins", "الأكثر معتمرين", "Most pilgrims")}
+              </option>
             </select>
           </div>
 
@@ -263,7 +302,8 @@ export function OmraListClient({
               }}
               className="px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-black inline-flex items-center gap-1.5"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Réinitialiser
+              <RotateCcw className="w-3.5 h-3.5" />{" "}
+              {tr("Réinitialiser", "إعادة ضبط", "Reset")}
             </button>
           )}
         </div>
@@ -273,21 +313,31 @@ export function OmraListClient({
         <div className="bg-white dark:bg-slate-900 rounded-[2rem] border-2 border-dashed border-slate-200 dark:border-slate-800 p-16 text-center">
           <Moon className="w-12 h-12 text-slate-300 dark:text-slate-700 mx-auto mb-4" />
           <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">
-            Aucun programme Omra créé
+            {tr("Aucun programme Omra créé", "لا يوجد أي برنامج عمرة بعد", "No Umrah program created yet")}
           </h3>
           <p className="text-slate-500 dark:text-slate-400 font-medium mb-6">
-            Crée ton premier départ pour gérer les pèlerins, chambres, bus, Mahrams, guides et paiements.
+            {tr(
+              "Crée ton premier départ pour gérer les pèlerins, chambres, bus, Mahrams, guides et paiements.",
+              "أنشئ أول برنامج لتسيير المعتمرين، الغرف، الحافلات، المحارم، المرافقين والمدفوعات.",
+              "Create your first departure to manage pilgrims, rooms, buses, Mahrams, guides, and payments."
+            )}
           </p>
           <button
+            type="button"
             onClick={() => setIsModalOpen(true)}
             className="px-6 py-3 bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950 font-black rounded-xl inline-flex items-center gap-2"
           >
-            <Plus className="w-5 h-5" /> Créer un programme
+            <Plus className="w-5 h-5" />{" "}
+            {tr("Créer un programme", "إنشاء برنامج", "Create program")}
           </button>
         </div>
       ) : filteredPrograms.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 p-12 text-center text-slate-400 font-bold">
-          Aucun programme Omra ne correspond à votre recherche.
+          {tr(
+            "Aucun programme Omra ne correspond à votre recherche.",
+            "لا يوجد برنامج عمرة مطابق لبحثك.",
+            "No Umrah programs match your search."
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -299,14 +349,14 @@ export function OmraListClient({
               <div>
                 <div className="flex justify-between items-center gap-2 mb-4">
                   <span className="px-3 py-1 rounded-full text-xs font-black uppercase bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                    {program.status}
+                    {statusLabel(program.status)}
                   </span>
 
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => openEditModal(program)}
-                      title="Modifier le programme"
+                      title={tr("Modifier le programme", "تعديل البرنامج", "Edit program")}
                       className="p-2 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-500/25 transition-all"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -314,17 +364,19 @@ export function OmraListClient({
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(program)}
-                      title="Supprimer le programme"
+                      title={tr("Supprimer le programme", "حذف البرنامج", "Delete program")}
                       className="p-2 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/25 transition-all"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                     <Link
                       href={`/dashboard/omra/${program.id}`}
-                      title="Ouvrir le programme"
+                      title={tr("Ouvrir le programme", "فتح البرنامج", "Open program")}
                       className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-emerald-500 transition-all"
                     >
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight
+                        className={`w-4 h-4 ${isAr ? "rotate-180" : ""}`}
+                      />
                     </Link>
                   </div>
                 </div>
@@ -335,21 +387,30 @@ export function OmraListClient({
                   </h2>
 
                   <p className="text-lg font-black text-emerald-600 dark:text-emerald-400 mb-3">
-                    {new Intl.NumberFormat("fr-DZ").format(program.price)} DA
+                    {new Intl.NumberFormat("fr-DZ").format(program.price)}{" "}
+                    {currency}
                   </p>
 
                   <div className="space-y-1.5 text-sm font-bold text-slate-500 dark:text-slate-400">
                     <div className="flex items-center gap-2">
                       <Calendar className="w-4 h-4 text-emerald-500" />
-                      <span>
-                        {new Date(program.departureDate).toLocaleDateString("fr-FR")} →{" "}
-                        {new Date(program.returnDate).toLocaleDateString("fr-FR")}
+                      <span dir="ltr">
+                        {new Date(program.departureDate).toLocaleDateString(
+                          dateLocale
+                        )}{" "}
+                        →{" "}
+                        {new Date(program.returnDate).toLocaleDateString(
+                          dateLocale
+                        )}
                       </span>
                     </div>
                     {program.guideName && (
                       <div className="flex items-center gap-2">
                         <UserCheck className="w-4 h-4 text-amber-500" />
-                        <span>Mourafiq : {program.guideName}</span>
+                        <span>
+                          {tr("Mourafiq", "المرافق", "Guide")} :{" "}
+                          {program.guideName}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -365,21 +426,27 @@ export function OmraListClient({
                   <p className="text-sm font-black text-slate-800 dark:text-white">
                     {program.bookingsCount}
                   </p>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase">Pèlerins</p>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">
+                    {tr("Pèlerins", "المعتمرين", "Pilgrims")}
+                  </p>
                 </div>
                 <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 text-center">
                   <BedDouble className="w-4 h-4 text-emerald-500 mx-auto mb-1" />
                   <p className="text-sm font-black text-slate-800 dark:text-white">
                     {program.roomsCount}
                   </p>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase">Chambres</p>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">
+                    {tr("Chambres", "الغرف", "Rooms")}
+                  </p>
                 </div>
                 <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 text-center">
                   <BusFront className="w-4 h-4 text-amber-500 mx-auto mb-1" />
                   <p className="text-sm font-black text-slate-800 dark:text-white">
                     {program.busesCount}
                   </p>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase">Bus</p>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">
+                    {tr("Bus", "الحافلات", "Buses")}
+                  </p>
                 </div>
               </Link>
             </div>
@@ -393,9 +460,10 @@ export function OmraListClient({
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-8 w-full max-w-lg border border-slate-200 dark:border-slate-800 shadow-2xl">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-2xl font-black text-slate-900 dark:text-white">
-                Nouveau Programme Omra
+                {tr("Nouveau Programme Omra", "برنامج عمرة جديد", "New Umrah Program")}
               </h2>
               <button
+                type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500"
               >
@@ -406,14 +474,18 @@ export function OmraListClient({
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
                 <label className="block text-xs font-black uppercase text-slate-500 mb-1">
-                  Titre du programme
+                  {tr("Titre du programme", "عنوان البرنامج", "Program title")}
                 </label>
                 <input
                   required
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Ex: Omra Ramadan 2027 - 15 Jours"
+                  placeholder={tr(
+                    "Ex: Omra Ramadan 2027 - 15 Jours",
+                    "مثال: عمرة رمضان 2027 - 15 يوماً",
+                    "e.g. Ramadan Umrah 2027 - 15 Days"
+                  )}
                   className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                 />
               </div>
@@ -421,7 +493,7 @@ export function OmraListClient({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-black uppercase text-slate-500 mb-1">
-                    Départ
+                    {tr("Départ", "تاريخ الذهاب", "Departure")}
                   </label>
                   <input
                     required
@@ -433,7 +505,7 @@ export function OmraListClient({
                 </div>
                 <div>
                   <label className="block text-xs font-black uppercase text-slate-500 mb-1">
-                    Retour
+                    {tr("Retour", "تاريخ العودة", "Return")}
                   </label>
                   <input
                     required
@@ -447,7 +519,7 @@ export function OmraListClient({
 
               <div>
                 <label className="block text-xs font-black uppercase text-slate-500 mb-1">
-                  Tarif de base (DA)
+                  {tr("Tarif de base (DA)", "السعر الأساسي (دج)", "Base price (DA)")}
                 </label>
                 <input
                   required
@@ -461,22 +533,23 @@ export function OmraListClient({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-black uppercase text-slate-500 mb-1">
-                    Guide / Mourafiq
+                    {tr("Guide / Mourafiq", "المرشد / المرافق", "Guide / Leader")}
                   </label>
                   <input
                     type="text"
                     value={guideName}
                     onChange={(e) => setGuideName(e.target.value)}
-                    placeholder="Nom du guide"
+                    placeholder={tr("Nom du guide", "اسم المرشد", "Guide name")}
                     className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-black uppercase text-slate-500 mb-1">
-                    Tél. Guide
+                    {tr("Tél. Guide", "هاتف المرشد", "Guide Phone")}
                   </label>
                   <input
                     type="text"
+                    dir="ltr"
                     value={guidePhone}
                     onChange={(e) => setGuidePhone(e.target.value)}
                     placeholder="0550..."
@@ -490,7 +563,9 @@ export function OmraListClient({
                 disabled={isSubmitting}
                 className="w-full py-4 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl transition-all shadow-lg"
               >
-                {isSubmitting ? "Création..." : "Créer le programme"}
+                {isSubmitting
+                  ? tr("Création...", "جاري الإنشاء...", "Creating...")
+                  : tr("Créer le programme", "إنشاء البرنامج", "Create program")}
               </button>
             </form>
           </div>
@@ -503,7 +578,7 @@ export function OmraListClient({
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-7 w-full max-w-lg max-h-[90vh] overflow-y-auto border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-black text-slate-900 dark:text-white">
-                Modifier le Programme Omra
+                {tr("Modifier le Programme Omra", "تعديل برنامج العمرة", "Edit Umrah Program")}
               </h2>
               <button
                 type="button"
@@ -517,13 +592,15 @@ export function OmraListClient({
             <form onSubmit={handleSaveEdit} className="space-y-4">
               <div>
                 <label className="block text-xs font-black uppercase text-slate-500 mb-1">
-                  Titre du programme *
+                  {tr("Titre du programme *", "عنوان البرنامج *", "Program title *")}
                 </label>
                 <input
                   required
                   type="text"
                   value={editForm.title}
-                  onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, title: e.target.value })
+                  }
                   className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                 />
               </div>
@@ -531,7 +608,7 @@ export function OmraListClient({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-black uppercase text-slate-500 mb-1">
-                    Départ *
+                    {tr("Départ *", "الذهاب *", "Departure *")}
                   </label>
                   <input
                     required
@@ -545,7 +622,7 @@ export function OmraListClient({
                 </div>
                 <div>
                   <label className="block text-xs font-black uppercase text-slate-500 mb-1">
-                    Retour *
+                    {tr("Retour *", "العودة *", "Return *")}
                   </label>
                   <input
                     required
@@ -562,7 +639,7 @@ export function OmraListClient({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-black uppercase text-slate-500 mb-1">
-                    Tarif de base (DA) *
+                    {tr("Tarif de base (DA) *", "السعر الأساسي (دج) *", "Base price (DA) *")}
                   </label>
                   <input
                     required
@@ -577,7 +654,7 @@ export function OmraListClient({
                 </div>
                 <div>
                   <label className="block text-xs font-black uppercase text-slate-500 mb-1">
-                    Statut
+                    {tr("Statut", "الحالة", "Status")}
                   </label>
                   <select
                     value={editForm.status}
@@ -586,11 +663,11 @@ export function OmraListClient({
                     }
                     className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                   >
-                    <option value="OUVERT">OUVERT</option>
-                    <option value="COMPLET">COMPLET</option>
-                    <option value="EN_COURS">EN_COURS</option>
-                    <option value="TERMINE">TERMINE</option>
-                    <option value="ANNULE">ANNULE</option>
+                    <option value="OUVERT">{statusLabel("OUVERT")}</option>
+                    <option value="COMPLET">{statusLabel("COMPLET")}</option>
+                    <option value="EN_COURS">{statusLabel("EN_COURS")}</option>
+                    <option value="TERMINE">{statusLabel("TERMINE")}</option>
+                    <option value="ANNULE">{statusLabel("ANNULE")}</option>
                   </select>
                 </div>
               </div>
@@ -598,7 +675,7 @@ export function OmraListClient({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-black uppercase text-slate-500 mb-1">
-                    Guide / Mourafiq
+                    {tr("Guide / Mourafiq", "المرشد / المرافق", "Guide / Leader")}
                   </label>
                   <input
                     type="text"
@@ -611,10 +688,11 @@ export function OmraListClient({
                 </div>
                 <div>
                   <label className="block text-xs font-black uppercase text-slate-500 mb-1">
-                    Tél. Guide
+                    {tr("Tél. Guide", "هاتف المرشد", "Guide Phone")}
                   </label>
                   <input
                     type="text"
+                    dir="ltr"
                     value={editForm.guidePhone}
                     onChange={(e) =>
                       setEditForm({ ...editForm, guidePhone: e.target.value })
@@ -630,7 +708,7 @@ export function OmraListClient({
                   onClick={() => setEditTarget(null)}
                   className="flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm"
                 >
-                  Annuler
+                  {tr("Annuler", "إلغاء", "Cancel")}
                 </button>
                 <button
                   type="submit"
@@ -638,7 +716,9 @@ export function OmraListClient({
                   className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2"
                 >
                   {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {isSubmitting ? "Enregistrement..." : "Enregistrer"}
+                  {isSubmitting
+                    ? tr("Enregistrement...", "جاري الحفظ...", "Saving...")
+                    : tr("Enregistrer", "حفظ", "Save")}
                 </button>
               </div>
             </form>
@@ -656,7 +736,7 @@ export function OmraListClient({
               </div>
               <div>
                 <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                  Supprimer le programme ?
+                  {tr("Supprimer le programme ?", "حذف البرنامج؟", "Delete program?")}
                 </h3>
                 <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
                   {deleteTarget.title}
@@ -665,7 +745,11 @@ export function OmraListClient({
             </div>
 
             <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
-              Cette action supprime définitivement le programme ainsi que ses chambres, bus, guides et inscriptions ({deleteTarget.bookingsCount} pèlerin(s)).
+              {tr(
+                `Cette action supprime définitivement le programme ainsi que ses chambres, bus, guides et inscriptions (${deleteTarget.bookingsCount} pèlerin(s)).`,
+                `سيحذف هذا الإجراء البرنامج نهائياً مع الغرف والحافلات والمرشدين والتسجيلات (${deleteTarget.bookingsCount} معتمر).`,
+                `This permanently deletes the program along with its rooms, buses, guides, and registrations (${deleteTarget.bookingsCount} pilgrim(s)).`
+              )}
             </p>
 
             <div className="flex gap-3">
@@ -674,7 +758,7 @@ export function OmraListClient({
                 onClick={() => setDeleteTarget(null)}
                 className="flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm"
               >
-                Annuler
+                {tr("Annuler", "إلغاء", "Cancel")}
               </button>
               <button
                 type="button"
@@ -683,7 +767,9 @@ export function OmraListClient({
                 className="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm flex items-center justify-center gap-2"
               >
                 {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                {isSubmitting ? "Suppression..." : "Supprimer"}
+                {isSubmitting
+                  ? tr("Suppression...", "جاري الحذف...", "Deleting...")
+                  : tr("Supprimer", "حذف", "Delete")}
               </button>
             </div>
           </div>

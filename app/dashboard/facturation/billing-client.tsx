@@ -27,6 +27,7 @@ import {
   type LineItem,
 } from "@/app/actions/billing";
 import { INVENTRA_BRAND } from "@/lib/brand";
+import { useLanguage } from "@/components/language-provider";
 
 function getCleanAgencyAddress(raw?: string | null): string {
   if (!raw) return "";
@@ -102,6 +103,36 @@ export function BillingClient({
   };
 }) {
   const router = useRouter();
+  const { lang, dir, tr } = useLanguage();
+  const isAr = lang === "ar";
+  const dateLocale = lang === "en" ? "en-US" : "fr-FR";
+  const currency = isAr ? "دج" : "DA";
+
+  const docTypeLabel = (code: string) => {
+    if (code === "FACTURE") return tr("FACTURE", "فاتورة", "INVOICE");
+    if (code === "RECU") return tr("REÇU", "وصل دفع", "RECEIPT");
+    if (code === "CONTRAT") return tr("CONTRAT", "عقد سفر", "CONTRACT");
+    return code;
+  };
+
+  const quoteStatusLabel = (code: string) => {
+    if (code === "BROUILLON") return tr("Brouillon", "مسودة", "Draft");
+    if (code === "ENVOYE") return tr("Envoyé", "مرسل", "Sent");
+    if (code === "ACCEPTE") return tr("Accepté", "مقبول", "Accepted");
+    if (code === "CONVERTI") return tr("Converti", "محوّل لفاتورة", "Converted");
+    return code;
+  };
+
+  const categoryLabel = (code: string) => {
+    if (code === "CAISSE_JOUR")
+      return tr("Frais Caisse du Jour", "مصاريف الصندوق اليومي", "Daily Cash Expenses");
+    if (code === "FOURNISSEUR")
+      return tr("Règlement Fournisseur", "تسديد مورد", "Supplier Payment");
+    if (code === "BUREAU")
+      return tr("Frais Bureau / Transport", "مصاريف المكتب / النقل", "Office / Transport");
+    return code;
+  };
+
   const [tab, setTab] = useState<"invoices" | "quotes" | "cash">("invoices");
   const [docModalType, setDocModalType] = useState<"QUOTE" | "INVOICE" | null>(
     null
@@ -327,7 +358,11 @@ export function BillingClient({
     currentReste: number
   ) => {
     const input = prompt(
-      `Montant à encaisser (Reste dû : ${currentReste} DA) :`,
+      tr(
+        `Montant à encaisser (Reste dû : ${currentReste} DA) :`,
+        `المبلغ المراد تحصيله (المتبقي : ${currentReste} دج) :`,
+        `Amount to collect (Balance due: ${currentReste} DA):`
+      ),
       String(currentReste)
     );
     if (!input) return;
@@ -356,7 +391,7 @@ export function BillingClient({
     }
   };
 
-  // IMPRESSION A4 ISOLÉE FACTURE / DEVIS / REÇU / CONTRAT (TOUJOURS BLANC)
+  // IMPRESSION A4 ISOLÉE FACTURE / DEVIS / REÇU / CONTRAT (TOUJOURS BLANC + TRILINGUE)
   const triggerPrint = (doc: any, kind: "DEVIS" | "FACTURE") => {
     let parsedItems: LineItem[] = [];
     try {
@@ -367,8 +402,12 @@ export function BillingClient({
 
     const fmt = (n: number) => new Intl.NumberFormat("fr-DZ").format(n || 0);
     const docTitle =
-      kind === "DEVIS" ? "DEVIS COMMERCIAL" : doc.docType || "FACTURE";
-    const dateStr = new Date(doc.createdAt).toLocaleDateString("fr-FR");
+      kind === "DEVIS"
+        ? tr("DEVIS COMMERCIAL", "عرض سعر تجاري", "COMMERCIAL QUOTE")
+        : docTypeLabel(doc.docType || "FACTURE");
+    const dateStr = new Date(doc.createdAt).toLocaleDateString(dateLocale);
+    const alignStart = isAr ? "right" : "left";
+    const alignEnd = isAr ? "left" : "right";
 
     const rowsHtml = parsedItems
       .map(
@@ -376,10 +415,10 @@ export function BillingClient({
         <tr>
           <td style="font-weight:700;">${escapeHtml(row.label)}</td>
           <td style="text-align:center;">${row.qty}</td>
-          <td style="text-align:right;">${fmt(row.unitPrice)} DA</td>
-          <td style="text-align:right; font-weight:700;">${fmt(
+          <td style="text-align:${alignEnd};">${fmt(row.unitPrice)} ${currency}</td>
+          <td style="text-align:${alignEnd}; font-weight:700;">${fmt(
             row.qty * row.unitPrice
-          )} DA</td>
+          )} ${currency}</td>
         </tr>`
       )
       .join("");
@@ -387,19 +426,19 @@ export function BillingClient({
     const paidSection =
       typeof doc.paidAmount === "number"
         ? `
-          <div class="tot-row"><span>Payé :</span><span>${fmt(
+          <div class="tot-row"><span>${tr("Payé", "المدفوع", "Paid")} :</span><span>${fmt(
             doc.paidAmount
-          )} DA</span></div>
+          )} ${currency}</span></div>
           <div class="tot-row bold border-top">
-            <span>Reste à payer :</span>
+            <span>${tr("Reste à payer", "المتبقي للدفع", "Balance Due")} :</span>
             <span>${fmt(
               Math.max(0, (doc.totalAmount || 0) - doc.paidAmount)
-            )} DA</span>
+            )} ${currency}</span>
           </div>`
         : "";
 
     const html = `<!DOCTYPE html>
-<html lang="fr">
+<html lang="${lang}" dir="${dir}">
 <head>
   <meta charset="utf-8" />
   <title>${escapeHtml(doc.number)} — ${escapeHtml(agency.name)}</title>
@@ -409,11 +448,11 @@ export function BillingClient({
     :root, html, body { color-scheme: light only !important; margin: 0; padding: 0; background: #ffffff !important; background-color: #ffffff !important; color: #0f172a !important; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.5; }
     .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 18px; }
     .header h1 { margin: 0; font-size: 20px; font-weight: 900; text-transform: uppercase; color: #0f172a; }
-    .header h2 { margin: 0; font-size: 16px; font-weight: 900; text-transform: uppercase; text-align: right; color: #0f172a; }
+    .header h2 { margin: 0; font-size: 16px; font-weight: 900; text-transform: uppercase; text-align: ${alignEnd}; color: #0f172a; }
     .muted { color: #475569; margin: 2px 0 0 0; font-size: 11px; }
     .client-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px; margin-bottom: 18px; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 11.5px; }
-    th, td { border: 1px solid #94a3b8; padding: 8px 10px; text-align: left; color: #0f172a; background: #ffffff; }
+    th, td { border: 1px solid #94a3b8; padding: 8px 10px; text-align: ${alignStart}; color: #0f172a; background: #ffffff; }
     th { background: #e2e8f0 !important; font-weight: 800; text-transform: uppercase; font-size: 10.5px; }
     .totals-wrap { display: flex; justify-content: flex-end; margin-bottom: 22px; }
     .totals { width: 270px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px; }
@@ -429,29 +468,29 @@ export function BillingClient({
     <div>
       <h1>${escapeHtml(agency.name)}</h1>
       ${cleanAddress ? `<p class="muted">${escapeHtml(cleanAddress)}</p>` : ""}
-      ${agency.phone ? `<p class="muted">Tél : ${escapeHtml(agency.phone)}</p>` : ""}
+      ${agency.phone ? `<p class="muted" dir="ltr">${tr("Tél", "الهاتف", "Tel")} : ${escapeHtml(agency.phone)}</p>` : ""}
     </div>
-    <div style="text-align:right;">
+    <div style="text-align:${alignEnd};">
       <h2>${escapeHtml(docTitle)}</h2>
       <p style="margin:3px 0 0 0; font-family:monospace; font-weight:700;">${escapeHtml(doc.number)}</p>
-      <p class="muted">Date : ${escapeHtml(dateStr)}</p>
+      <p class="muted">${tr("Date", "التاريخ", "Date")} : ${escapeHtml(dateStr)}</p>
     </div>
   </div>
 
   <div class="client-box">
-    <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:#64748b;">Client</div>
+    <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:#64748b;">${tr("Client", "العميل", "Client")}</div>
     <div style="font-size:15px; font-weight:900; margin-top:2px;">${escapeHtml(doc.clientName)}</div>
-    ${doc.clientPhone ? `<div class="muted">${escapeHtml(doc.clientPhone)}</div>` : ""}
-    <div style="margin-top:6px; font-weight:700;">Objet : ${escapeHtml(doc.subject)}</div>
+    ${doc.clientPhone ? `<div class="muted" dir="ltr">${escapeHtml(doc.clientPhone)}</div>` : ""}
+    <div style="margin-top:6px; font-weight:700;">${tr("Objet", "الموضوع", "Subject")} : ${escapeHtml(doc.subject)}</div>
   </div>
 
   <table>
     <thead>
       <tr>
-        <th>Désignation</th>
-        <th style="text-align:center; width:65px;">Qté</th>
-        <th style="text-align:right; width:120px;">Prix Unitaire</th>
-        <th style="text-align:right; width:130px;">Total (DA)</th>
+        <th>${tr("Désignation", "البيان", "Description")}</th>
+        <th style="text-align:center; width:65px;">${tr("Qté", "الكمية", "Qty")}</th>
+        <th style="text-align:${alignEnd}; width:120px;">${tr("Prix Unitaire", "سعر الوحدة", "Unit Price")}</th>
+        <th style="text-align:${alignEnd}; width:130px;">${tr("Total", "المجموع", "Total")} (${currency})</th>
       </tr>
     </thead>
     <tbody>${rowsHtml}</tbody>
@@ -459,26 +498,26 @@ export function BillingClient({
 
   <div class="totals-wrap">
     <div class="totals">
-      <div class="tot-row bold"><span>TOTAL :</span><span>${fmt(doc.totalAmount)} DA</span></div>
+      <div class="tot-row bold"><span>${tr("TOTAL", "الإجمالي", "TOTAL")} :</span><span>${fmt(doc.totalAmount)} ${currency}</span></div>
       ${paidSection}
     </div>
   </div>
 
   ${
     doc.notes
-      ? `<p class="muted" style="border-top:1px solid #e2e8f0; padding-top:8px;"><strong>Notes :</strong> ${escapeHtml(
+      ? `<p class="muted" style="border-top:1px solid #e2e8f0; padding-top:8px;"><strong>${tr("Notes", "ملاحظات", "Notes")} :</strong> ${escapeHtml(
           doc.notes
         )}</p>`
       : ""
   }
 
   <div class="sigs">
-    <div>Cachet &amp; Signature de l'Agence</div>
-    <div>Signature du Client</div>
+    <div>${tr("Cachet & Signature de l'Agence", "ختم وتوقيع الوكالة", "Agency Stamp & Signature")}</div>
+    <div>${tr("Signature du Client", "توقيع العميل", "Client Signature")}</div>
   </div>
 
   <div class="footer">
-    Édité via <strong>${escapeHtml(INVENTRA_BRAND.fullName)}</strong> • ${escapeHtml(
+    ${escapeHtml(INVENTRA_BRAND.fullName)} • ${escapeHtml(
       INVENTRA_BRAND.phoneDisplay
     )} • ${escapeHtml(INVENTRA_BRAND.email)}
   </div>
@@ -488,10 +527,13 @@ export function BillingClient({
     printIsolatedHtml(html);
   };
 
-  // IMPRESSION A4 ISOLÉE CAISSE DU JOUR (TOUJOURS BLANC)
+  // IMPRESSION A4 ISOLÉE CAISSE DU JOUR (TOUJOURS BLANC + TRILINGUE)
   const triggerPrintCashReport = () => {
     const fmt = (n: number) => new Intl.NumberFormat("fr-DZ").format(n || 0);
-    const todayStr = new Date().toLocaleDateString("fr-FR");
+    const todayStr = new Date().toLocaleDateString(dateLocale);
+    const alignStart = isAr ? "right" : "left";
+    const alignEnd = isAr ? "left" : "right";
+
     const rowsHtml =
       todayExpenses.length > 0
         ? todayExpenses
@@ -499,35 +541,39 @@ export function BillingClient({
               (ex, i) => `
               <tr>
                 <td style="text-align:center;">${i + 1}</td>
-                <td>${escapeHtml(ex.category)}</td>
+                <td>${escapeHtml(categoryLabel(ex.category))}</td>
                 <td style="font-weight:700;">${escapeHtml(ex.description)}</td>
-                <td style="text-align:right; font-weight:700; color:#dc2626;">-${fmt(
+                <td style="text-align:${alignEnd}; font-weight:700; color:#dc2626;">-${fmt(
                   ex.amount
-                )} DA</td>
+                )} ${currency}</td>
               </tr>`
             )
             .join("")
-        : `<tr><td colspan="4" style="text-align:center; color:#64748b;">Aucune sortie de caisse enregistrée aujourd'hui</td></tr>`;
+        : `<tr><td colspan="4" style="text-align:center; color:#64748b;">${tr(
+            "Aucune sortie de caisse enregistrée aujourd'hui",
+            "لا توجد مصاريف مسجلة اليوم",
+            "No cash expenses recorded today"
+          )}</td></tr>`;
 
     const html = `<!DOCTYPE html>
-<html lang="fr">
+<html lang="${lang}" dir="${dir}">
 <head>
   <meta charset="utf-8" />
-  <title>Rapport Caisse du Jour — ${escapeHtml(todayStr)}</title>
+  <title>${tr("Rapport Caisse du Jour", "تقرير الصندوق اليومي", "Daily Cash Report")} — ${escapeHtml(todayStr)}</title>
   <style>
     @page { size: A4 portrait; margin: 12mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     :root, html, body { color-scheme: light only !important; margin: 0; padding: 0; background: #ffffff !important; background-color: #ffffff !important; color: #0f172a !important; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.5; }
     .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 18px; }
     .header h1 { margin: 0; font-size: 20px; font-weight: 900; text-transform: uppercase; color: #0f172a; }
-    .header h2 { margin: 0; font-size: 16px; font-weight: 900; text-transform: uppercase; text-align: right; color: #0f172a; }
+    .header h2 { margin: 0; font-size: 16px; font-weight: 900; text-transform: uppercase; text-align: ${alignEnd}; color: #0f172a; }
     .muted { color: #475569; margin: 2px 0 0 0; font-size: 11px; }
     .kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
     .kpi-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; }
     .kpi-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; color: #64748b; }
     .kpi-val { font-size: 16px; font-weight: 900; margin-top: 4px; color: #0f172a; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 11.5px; }
-    th, td { border: 1px solid #94a3b8; padding: 8px 10px; text-align: left; color: #0f172a; background: #ffffff; }
+    th, td { border: 1px solid #94a3b8; padding: 8px 10px; text-align: ${alignStart}; color: #0f172a; background: #ffffff; }
     th { background: #e2e8f0 !important; font-weight: 800; text-transform: uppercase; font-size: 10.5px; }
     .sigs { display: flex; justify-content: space-between; margin-top: 40px; font-weight: 700; }
     .footer { margin-top: 36px; padding-top: 8px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 9.5px; color: #64748b; }
@@ -538,26 +584,26 @@ export function BillingClient({
     <div>
       <h1>${escapeHtml(agency.name)}</h1>
       ${cleanAddress ? `<p class="muted">${escapeHtml(cleanAddress)}</p>` : ""}
-      ${agency.phone ? `<p class="muted">Tél : ${escapeHtml(agency.phone)}</p>` : ""}
+      ${agency.phone ? `<p class="muted" dir="ltr">${tr("Tél", "الهاتف", "Tel")} : ${escapeHtml(agency.phone)}</p>` : ""}
     </div>
-    <div style="text-align:right;">
-      <h2>RAPPORT CAISSE DU JOUR</h2>
-      <p class="muted">Date : ${escapeHtml(todayStr)}</p>
+    <div style="text-align:${alignEnd};">
+      <h2>${tr("RAPPORT CAISSE DU JOUR", "تقرير الصندوق اليومي", "DAILY CASH REPORT")}</h2>
+      <p class="muted">${tr("Date", "التاريخ", "Date")} : ${escapeHtml(todayStr)}</p>
     </div>
   </div>
 
   <div class="kpi">
     <div class="kpi-card">
-      <div class="kpi-lbl">Encaissements du Jour</div>
-      <div class="kpi-val" style="color:#059669;">${fmt(cashSummary.todayInflows)} DA</div>
+      <div class="kpi-lbl">${tr("Encaissements du Jour", "مداخيل اليوم", "Today's Inflows")}</div>
+      <div class="kpi-val" style="color:#059669;">${fmt(cashSummary.todayInflows)} ${currency}</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-lbl">Sorties Caisse du Jour</div>
-      <div class="kpi-val" style="color:#dc2626;">${fmt(cashSummary.todayOutflows)} DA</div>
+      <div class="kpi-lbl">${tr("Sorties Caisse du Jour", "مصاريف اليوم", "Today's Outflows")}</div>
+      <div class="kpi-val" style="color:#dc2626;">${fmt(cashSummary.todayOutflows)} ${currency}</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-lbl">Solde Net Caisse</div>
-      <div class="kpi-val">${fmt(cashSummary.todayNetCash)} DA</div>
+      <div class="kpi-lbl">${tr("Solde Net Caisse", "الرصيد الصافي للصندوق", "Net Cash Balance")}</div>
+      <div class="kpi-val">${fmt(cashSummary.todayNetCash)} ${currency}</div>
     </div>
   </div>
 
@@ -565,21 +611,21 @@ export function BillingClient({
     <thead>
       <tr>
         <th style="text-align:center; width:45px;">N°</th>
-        <th style="width:150px;">Catégorie</th>
-        <th>Motif</th>
-        <th style="text-align:right; width:130px;">Montant</th>
+        <th style="width:150px;">${tr("Catégorie", "الفئة", "Category")}</th>
+        <th>${tr("Motif", "السبب / البيان", "Reason")}</th>
+        <th style="text-align:${alignEnd}; width:130px;">${tr("Montant", "المبلغ", "Amount")}</th>
       </tr>
     </thead>
     <tbody>${rowsHtml}</tbody>
   </table>
 
   <div class="sigs">
-    <div>Responsable Caisse</div>
-    <div>Visa Direction / Cachet Agence</div>
+    <div>${tr("Responsable Caisse", "مسؤول الصندوق", "Cashier")}</div>
+    <div>${tr("Visa Direction / Cachet Agence", "تأشيرة الإدارة / ختم الوكالة", "Management / Agency Stamp")}</div>
   </div>
 
   <div class="footer">
-    Édité via <strong>${escapeHtml(INVENTRA_BRAND.fullName)}</strong> • ${escapeHtml(
+    ${escapeHtml(INVENTRA_BRAND.fullName)} • ${escapeHtml(
       INVENTRA_BRAND.phoneDisplay
     )} • ${escapeHtml(INVENTRA_BRAND.email)}
   </div>
@@ -590,18 +636,26 @@ export function BillingClient({
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-20">
+    <div dir={dir} className="max-w-7xl mx-auto space-y-8 pb-20">
       {/* HEADER */}
       <div className="bg-slate-900 rounded-[2.5rem] p-8 md:p-10 shadow-2xl border border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
           <p className="text-emerald-400 text-xs font-black uppercase tracking-widest mb-1">
-            Module 3 • Finance & Documents
+            {tr("Finance & Documents", "المالية والوثائق", "Finance & Documents")}
           </p>
           <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
-            Facturation, Devis PDF & Caisse du Jour
+            {tr(
+              "Facturation, Devis PDF & Caisse du Jour",
+              "الفوترة، عروض الأسعار PDF والصندوق اليومي",
+              "Invoices, PDF Quotes & Daily Cash"
+            )}
           </h1>
           <p className="text-slate-400 text-sm font-medium mt-1">
-            Génère des devis, factures, reçus et contrats imprimables, et suis la caisse quotidienne.
+            {tr(
+              "Génère des devis, factures, reçus et contrats imprimables, et suis la caisse quotidienne.",
+              "أنشئ عروض الأسعار، الفواتير، الإيصالات وعقود السفر القابلة للطباعة، وتابع الصندوق اليومي.",
+              "Generate printable quotes, invoices, receipts and contracts, and monitor daily cash."
+            )}
           </p>
         </div>
 
@@ -614,7 +668,8 @@ export function BillingClient({
             }}
             className="px-5 py-3 bg-indigo-500 hover:bg-indigo-400 text-white font-black rounded-xl text-sm flex items-center gap-2 transition-all"
           >
-            <Plus className="w-4 h-4" /> Nouveau Devis
+            <Plus className="w-4 h-4" />{" "}
+            {tr("Nouveau Devis", "عرض سعر جديد", "New Quote")}
           </button>
           <button
             type="button"
@@ -625,7 +680,8 @@ export function BillingClient({
             }}
             className="px-5 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-sm flex items-center gap-2 transition-all"
           >
-            <Plus className="w-4 h-4" /> Nouvelle Facture / Reçu
+            <Plus className="w-4 h-4" />{" "}
+            {tr("Nouvelle Facture / Reçu", "فاتورة / وصل جديد", "New Invoice / Receipt")}
           </button>
         </div>
       </div>
@@ -638,11 +694,11 @@ export function BillingClient({
           </div>
           <div>
             <p className="text-xs font-black uppercase text-slate-400">
-              Encaissements du Jour
+              {tr("Encaissements du Jour", "مداخيل اليوم", "Today's Inflows")}
             </p>
             <p className="text-2xl font-black text-slate-900 dark:text-white">
               {new Intl.NumberFormat("fr-DZ").format(cashSummary.todayInflows)}{" "}
-              DA
+              {currency}
             </p>
           </div>
         </div>
@@ -653,11 +709,11 @@ export function BillingClient({
           </div>
           <div>
             <p className="text-xs font-black uppercase text-slate-400">
-              Sorties Caisse du Jour
+              {tr("Sorties Caisse du Jour", "مصاريف اليوم", "Today's Outflows")}
             </p>
             <p className="text-2xl font-black text-slate-900 dark:text-white">
               {new Intl.NumberFormat("fr-DZ").format(cashSummary.todayOutflows)}{" "}
-              DA
+              {currency}
             </p>
           </div>
         </div>
@@ -668,7 +724,7 @@ export function BillingClient({
           </div>
           <div>
             <p className="text-xs font-black uppercase text-slate-400">
-              Solde Net Caisse du Jour
+              {tr("Solde Net Caisse du Jour", "الرصيد الصافي اليوم", "Net Daily Cash")}
             </p>
             <p
               className={`text-2xl font-black ${
@@ -678,7 +734,7 @@ export function BillingClient({
               }`}
             >
               {new Intl.NumberFormat("fr-DZ").format(cashSummary.todayNetCash)}{" "}
-              DA
+              {currency}
             </p>
           </div>
         </div>
@@ -698,7 +754,8 @@ export function BillingClient({
               : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800"
           }`}
         >
-          <Receipt className="w-4 h-4" /> Factures & Reçus (
+          <Receipt className="w-4 h-4" />{" "}
+          {tr("Factures & Reçus", "الفواتير والإيصالات", "Invoices & Receipts")} (
           {filteredInvoices.length})
         </button>
 
@@ -714,7 +771,8 @@ export function BillingClient({
               : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800"
           }`}
         >
-          <FileSpreadsheet className="w-4 h-4" /> Devis ({filteredQuotes.length})
+          <FileSpreadsheet className="w-4 h-4" />{" "}
+          {tr("Devis", "عروض الأسعار", "Quotes")} ({filteredQuotes.length})
         </button>
 
         <button
@@ -729,7 +787,8 @@ export function BillingClient({
               : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800"
           }`}
         >
-          <Wallet className="w-4 h-4" /> Caisse du Jour (
+          <Wallet className="w-4 h-4" />{" "}
+          {tr("Caisse du Jour", "الصندوق اليومي", "Daily Cash")} (
           {filteredExpenses.length})
         </button>
       </div>
@@ -737,23 +796,31 @@ export function BillingClient({
       {/* BARRE DE RECHERCHE, FILTRE & TRI */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 md:p-5 rounded-3xl flex flex-col lg:flex-row items-stretch lg:items-center gap-3 shadow-sm">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+          <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-3.5" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={
               tab === "cash"
-                ? "Rechercher une sortie de caisse par motif ou catégorie..."
-                : "Rechercher par numéro (FAC/DEV), client, téléphone ou objet..."
+                ? tr(
+                    "Rechercher une sortie de caisse par motif ou catégorie...",
+                    "ابحث في مصاريف الصندوق بالسبب أو الفئة...",
+                    "Search cash expense by reason or category..."
+                  )
+                : tr(
+                    "Rechercher par numéro (FAC/DEV), client, téléphone ou objet...",
+                    "ابحث بالرقم، اسم العميل، الهاتف أو الموضوع...",
+                    "Search by number, client, phone, or subject..."
+                  )
             }
-            className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+            className="w-full ps-10 pe-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-emerald-500"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+              className="absolute end-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-white"
             >
               <X className="w-4 h-4" />
             </button>
@@ -767,12 +834,24 @@ export function BillingClient({
               onChange={(e) => setStatusFilter(e.target.value)}
               className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 outline-none"
             >
-              <option value="ALL">Tous les documents</option>
-              <option value="UNPAID">Impayées / Reste à payer</option>
-              <option value="PAID">Payées intégralement</option>
-              <option value="FACTURE">Factures uniquement</option>
-              <option value="RECU">Reçus uniquement</option>
-              <option value="CONTRAT">Contrats uniquement</option>
+              <option value="ALL">
+                {tr("Tous les documents", "كل الوثائق", "All documents")}
+              </option>
+              <option value="UNPAID">
+                {tr("Impayées / Reste à payer", "غير خالصة / متبقي", "Unpaid / Balance due")}
+              </option>
+              <option value="PAID">
+                {tr("Payées intégralement", "مدفوعة بالكامل", "Paid in full")}
+              </option>
+              <option value="FACTURE">
+                {tr("Factures uniquement", "الفواتير فقط", "Invoices only")}
+              </option>
+              <option value="RECU">
+                {tr("Reçus uniquement", "الإيصالات فقط", "Receipts only")}
+              </option>
+              <option value="CONTRAT">
+                {tr("Contrats uniquement", "العقود فقط", "Contracts only")}
+              </option>
             </select>
           )}
 
@@ -782,11 +861,13 @@ export function BillingClient({
               onChange={(e) => setStatusFilter(e.target.value)}
               className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 outline-none"
             >
-              <option value="ALL">Tous les statuts</option>
-              <option value="BROUILLON">Brouillon</option>
-              <option value="ENVOYE">Envoyé</option>
-              <option value="ACCEPTE">Accepté</option>
-              <option value="CONVERTI">Converti en facture</option>
+              <option value="ALL">
+                {tr("Tous les statuts", "كل الحالات", "All statuses")}
+              </option>
+              <option value="BROUILLON">{quoteStatusLabel("BROUILLON")}</option>
+              <option value="ENVOYE">{quoteStatusLabel("ENVOYE")}</option>
+              <option value="ACCEPTE">{quoteStatusLabel("ACCEPTE")}</option>
+              <option value="CONVERTI">{quoteStatusLabel("CONVERTI")}</option>
             </select>
           )}
 
@@ -797,10 +878,16 @@ export function BillingClient({
               onChange={(e) => setSortBy(e.target.value as any)}
               className="bg-transparent text-xs font-black text-slate-700 dark:text-slate-200 outline-none"
             >
-              <option value="NEWEST">Plus récents</option>
-              <option value="AMOUNT_DESC">Montant le plus élevé</option>
+              <option value="NEWEST">
+                {tr("Plus récents", "الأحدث أولاً", "Newest first")}
+              </option>
+              <option value="AMOUNT_DESC">
+                {tr("Montant le plus élevé", "الأعلى مبلغاً", "Highest amount")}
+              </option>
               {tab === "invoices" && (
-                <option value="REMAINING_DESC">Reste dû le plus élevé</option>
+                <option value="REMAINING_DESC">
+                  {tr("Reste dû le plus élevé", "الأعلى ديناً متبقياً", "Highest balance due")}
+                </option>
               )}
             </select>
           </div>
@@ -815,7 +902,8 @@ export function BillingClient({
               }}
               className="px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-black inline-flex items-center gap-1.5"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Réinitialiser
+              <RotateCcw className="w-3.5 h-3.5" />{" "}
+              {tr("Réinitialiser", "إعادة ضبط", "Reset")}
             </button>
           )}
         </div>
@@ -827,8 +915,16 @@ export function BillingClient({
           {filteredInvoices.length === 0 ? (
             <p className="text-center py-10 text-slate-400 font-bold">
               {invoices.length === 0
-                ? "Aucune facture ou reçu enregistré pour le moment."
-                : "Aucune facture ne correspond à votre recherche."}
+                ? tr(
+                    "Aucune facture ou reçu enregistré pour le moment.",
+                    "لا توجد فواتير أو إيصالات مسجلة حالياً.",
+                    "No invoices or receipts recorded yet."
+                  )
+                : tr(
+                    "Aucune facture ne correspond à votre recherche.",
+                    "لا توجد فاتورة مطابقة لبحثك.",
+                    "No invoices match your search."
+                  )}
             </p>
           ) : (
             filteredInvoices.map((inv) => {
@@ -844,30 +940,30 @@ export function BillingClient({
                         {inv.number}
                       </span>
                       <span className="text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700">
-                        {inv.docType}
+                        {docTypeLabel(inv.docType)}
                       </span>
-                      <span className="text-xs font-bold text-slate-400">
-                        {new Date(inv.createdAt).toLocaleDateString("fr-FR")}
+                      <span className="text-xs font-bold text-slate-400" dir="ltr">
+                        {new Date(inv.createdAt).toLocaleDateString(dateLocale)}
                       </span>
                     </div>
                     <h3 className="font-black text-slate-900 dark:text-white text-base mt-1.5">
                       {inv.clientName} — {inv.subject}
                     </h3>
                     <p className="text-xs font-bold text-slate-500 mt-0.5">
-                      Total :{" "}
+                      {tr("Total", "الإجمالي", "Total")} :{" "}
                       {new Intl.NumberFormat("fr-DZ").format(inv.totalAmount)}{" "}
-                      DA • Payé :{" "}
+                      {currency} • {tr("Payé", "المدفوع", "Paid")} :{" "}
                       <span className="text-emerald-600">
                         {new Intl.NumberFormat("fr-DZ").format(inv.paidAmount)}{" "}
-                        DA
+                        {currency}
                       </span>{" "}
-                      • Reste :{" "}
+                      • {tr("Reste", "المتبقي", "Due")} :{" "}
                       <span
                         className={
                           reste > 0 ? "text-rose-600" : "text-emerald-600"
                         }
                       >
-                        {new Intl.NumberFormat("fr-DZ").format(reste)} DA
+                        {new Intl.NumberFormat("fr-DZ").format(reste)} {currency}
                       </span>
                     </p>
                   </div>
@@ -879,7 +975,7 @@ export function BillingClient({
                         onClick={() => handleRecordPayment(inv.id, reste)}
                         className="px-3.5 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl text-xs font-black"
                       >
-                        Encaisser
+                        {tr("Encaisser", "تحصيل", "Collect")}
                       </button>
                     )}
                     <button
@@ -887,7 +983,8 @@ export function BillingClient({
                       onClick={() => triggerPrint(inv, "FACTURE")}
                       className="px-4 py-2 bg-slate-900 dark:bg-slate-800 text-white rounded-xl text-xs font-black flex items-center gap-1.5 hover:opacity-90"
                     >
-                      <Printer className="w-4 h-4" /> PDF / Imprimer
+                      <Printer className="w-4 h-4" />{" "}
+                      {tr("PDF / Imprimer", "طباعة / PDF", "PDF / Print")}
                     </button>
                   </div>
                 </div>
@@ -903,8 +1000,16 @@ export function BillingClient({
           {filteredQuotes.length === 0 ? (
             <p className="text-center py-10 text-slate-400 font-bold">
               {quotes.length === 0
-                ? "Aucun devis créé pour le moment."
-                : "Aucun devis ne correspond à votre recherche."}
+                ? tr(
+                    "Aucun devis créé pour le moment.",
+                    "لا توجد عروض أسعار حالياً.",
+                    "No quotes created yet."
+                  )
+                : tr(
+                    "Aucun devis ne correspond à votre recherche.",
+                    "لا يوجد عرض سعر مطابق لبحثك.",
+                    "No quotes match your search."
+                  )}
             </p>
           ) : (
             filteredQuotes.map((q) => (
@@ -918,15 +1023,16 @@ export function BillingClient({
                       {q.number}
                     </span>
                     <span className="text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">
-                      {q.status}
+                      {quoteStatusLabel(q.status)}
                     </span>
                   </div>
                   <h3 className="font-black text-slate-900 dark:text-white text-base mt-1.5">
                     {q.clientName} — {q.subject}
                   </h3>
                   <p className="text-xs font-bold text-slate-500 mt-0.5">
-                    Montant :{" "}
-                    {new Intl.NumberFormat("fr-DZ").format(q.totalAmount)} DA
+                    {tr("Montant", "المبلغ", "Amount")} :{" "}
+                    {new Intl.NumberFormat("fr-DZ").format(q.totalAmount)}{" "}
+                    {currency}
                   </p>
                 </div>
 
@@ -938,8 +1044,8 @@ export function BillingClient({
                       onClick={() => handleConvertQuote(q.id)}
                       className="px-3.5 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-xl text-xs font-black flex items-center gap-1.5"
                     >
-                      <ArrowRightLeft className="w-3.5 h-3.5" /> Convertir en
-                      Facture
+                      <ArrowRightLeft className="w-3.5 h-3.5" />{" "}
+                      {tr("Convertir en Facture", "تحويل إلى فاتورة", "Convert to Invoice")}
                     </button>
                   )}
                   <button
@@ -947,7 +1053,8 @@ export function BillingClient({
                     onClick={() => triggerPrint(q, "DEVIS")}
                     className="px-4 py-2 bg-slate-900 dark:bg-slate-800 text-white rounded-xl text-xs font-black flex items-center gap-1.5"
                   >
-                    <Printer className="w-4 h-4" /> PDF / Imprimer
+                    <Printer className="w-4 h-4" />{" "}
+                    {tr("PDF / Imprimer", "طباعة / PDF", "PDF / Print")}
                   </button>
                 </div>
               </div>
@@ -961,7 +1068,11 @@ export function BillingClient({
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
           <div className="flex flex-wrap justify-between items-center gap-3">
             <h3 className="text-lg font-black text-slate-900 dark:text-white">
-              Sorties de Caisse Enregistrées Aujourd&apos;hui
+              {tr(
+                "Sorties de Caisse Enregistrées Aujourd'hui",
+                "مصاريف الصندوق المسجلة اليوم",
+                "Cash Outflows Recorded Today"
+              )}
             </h3>
             <div className="flex flex-wrap gap-2">
               <button
@@ -969,14 +1080,16 @@ export function BillingClient({
                 onClick={triggerPrintCashReport}
                 className="px-4 py-2 bg-slate-900 dark:bg-slate-800 text-white rounded-xl text-xs font-black flex items-center gap-1.5 hover:opacity-90"
               >
-                <Printer className="w-4 h-4" /> Imprimer Caisse PDF
+                <Printer className="w-4 h-4" />{" "}
+                {tr("Imprimer Caisse PDF", "طباعة الصندوق PDF", "Print Cash PDF")}
               </button>
               <button
                 type="button"
                 onClick={() => setExpenseModalOpen(true)}
                 className="px-4 py-2 bg-rose-500 hover:bg-rose-400 text-white rounded-xl text-xs font-black flex items-center gap-1.5"
               >
-                <Plus className="w-4 h-4" /> Nouvelle Sortie Caisse
+                <Plus className="w-4 h-4" />{" "}
+                {tr("Nouvelle Sortie Caisse", "مصروف جديد", "New Cash Outflow")}
               </button>
             </div>
           </div>
@@ -984,8 +1097,16 @@ export function BillingClient({
           {filteredExpenses.length === 0 ? (
             <p className="text-center py-8 text-slate-400 font-bold">
               {todayExpenses.length === 0
-                ? "Aucune sortie de caisse enregistrée aujourd'hui."
-                : "Aucune sortie de caisse ne correspond à votre recherche."}
+                ? tr(
+                    "Aucune sortie de caisse enregistrée aujourd'hui.",
+                    "لا توجد مصاريف مسجلة اليوم.",
+                    "No cash outflows recorded today."
+                  )
+                : tr(
+                    "Aucune sortie de caisse ne correspond à votre recherche.",
+                    "لا توجد مصاريف مطابقة لبحثك.",
+                    "No cash outflows match your search."
+                  )}
             </p>
           ) : (
             <div className="space-y-3">
@@ -999,11 +1120,11 @@ export function BillingClient({
                       {ex.description}
                     </p>
                     <p className="text-xs font-bold text-slate-400">
-                      {ex.category}
+                      {categoryLabel(ex.category)}
                     </p>
                   </div>
                   <span className="font-black text-rose-600 text-base">
-                    -{new Intl.NumberFormat("fr-DZ").format(ex.amount)} DA
+                    -{new Intl.NumberFormat("fr-DZ").format(ex.amount)} {currency}
                   </span>
                 </div>
               ))}
@@ -1019,8 +1140,8 @@ export function BillingClient({
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-slate-900 dark:text-white">
                 {docModalType === "QUOTE"
-                  ? "Créer un Devis"
-                  : "Créer un Document Financier"}
+                  ? tr("Créer un Devis", "إنشاء عرض سعر", "Create a Quote")
+                  : tr("Créer un Document Financier", "إنشاء وثيقة مالية", "Create Financial Document")}
               </h3>
               <button
                 type="button"
@@ -1035,30 +1156,32 @@ export function BillingClient({
               {docModalType === "INVOICE" && (
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Type de document
+                    {tr("Type de document", "نوع الوثيقة", "Document type")}
                   </label>
                   <select
                     value={docKind}
                     onChange={(e) => setDocKind(e.target.value as any)}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                   >
-                    <option value="FACTURE">Facture</option>
-                    <option value="RECU">Reçu de paiement</option>
-                    <option value="CONTRAT">Contrat de voyage</option>
+                    <option value="FACTURE">{docTypeLabel("FACTURE")}</option>
+                    <option value="RECU">{docTypeLabel("RECU")}</option>
+                    <option value="CONTRAT">{docTypeLabel("CONTRAT")}</option>
                   </select>
                 </div>
               )}
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Client existant (optionnel)
+                  {tr("Client existant (optionnel)", "عميل مسجل (اختياري)", "Existing client (optional)")}
                 </label>
                 <select
                   value={selectedClientId}
                   onChange={(e) => handleSelectClient(e.target.value)}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                 >
-                  <option value="">Saisie manuelle...</option>
+                  <option value="">
+                    {tr("Saisie manuelle...", "إدخال يدوي...", "Manual entry...")}
+                  </option>
                   {clients.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.firstName} {c.lastName} ({c.phone})
@@ -1070,21 +1193,22 @@ export function BillingClient({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Nom du Client *
+                    {tr("Nom du Client *", "اسم العميل *", "Client Name *")}
                   </label>
                   <input
                     required
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
-                    placeholder="Nom & Prénom"
+                    placeholder={tr("Nom & Prénom", "الاسم واللقب", "Full Name")}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                   />
                 </div>
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Téléphone
+                    {tr("Téléphone", "الهاتف", "Phone")}
                   </label>
                   <input
+                    dir="ltr"
                     value={clientPhone}
                     onChange={(e) => setClientPhone(e.target.value)}
                     placeholder="0550..."
@@ -1095,13 +1219,17 @@ export function BillingClient({
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Objet / Prestation *
+                  {tr("Objet / Prestation *", "الموضوع / الخدمة *", "Subject / Service *")}
                 </label>
                 <input
                   required
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Ex: Omra Ramadan 15 Jours / Billet & Séjour Istanbul"
+                  placeholder={tr(
+                    "Ex: Omra Ramadan 15 Jours / Billet & Séjour Istanbul",
+                    "مثال: عمرة رمضان 15 يوماً / تذكرة وإقامة إسطنبول",
+                    "e.g. Ramadan Umrah 15 Days / Istanbul Flight & Hotel"
+                  )}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                 />
               </div>
@@ -1109,14 +1237,14 @@ export function BillingClient({
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Détails des lignes
+                    {tr("Détails des lignes", "تفاصيل البنود", "Line items")}
                   </label>
                   <button
                     type="button"
                     onClick={addLineItem}
                     className="text-xs font-black text-indigo-600 hover:underline"
                   >
-                    + Ajouter une ligne
+                    {tr("+ Ajouter une ligne", "+ إضافة سطر", "+ Add line")}
                   </button>
                 </div>
 
@@ -1127,7 +1255,7 @@ export function BillingClient({
                   >
                     <input
                       required
-                      placeholder="Désignation"
+                      placeholder={tr("Désignation", "البيان", "Description")}
                       value={item.label}
                       onChange={(e) =>
                         updateLineItem(idx, "label", e.target.value)
@@ -1164,16 +1292,18 @@ export function BillingClient({
               </div>
 
               <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 flex justify-between items-center">
-                <span className="font-black text-sm">Total Document :</span>
+                <span className="font-black text-sm">
+                  {tr("Total Document :", "إجمالي الوثيقة :", "Document Total:")}
+                </span>
                 <span className="font-black text-xl text-emerald-600">
-                  {new Intl.NumberFormat("fr-DZ").format(draftTotal)} DA
+                  {new Intl.NumberFormat("fr-DZ").format(draftTotal)} {currency}
                 </span>
               </div>
 
               {docModalType === "INVOICE" && (
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Montant Versé / Encaissé (DA)
+                    {tr("Montant Versé / Encaissé (DA)", "المبلغ المدفوع (دج)", "Paid Amount (DA)")}
                   </label>
                   <input
                     type="number"
@@ -1187,7 +1317,7 @@ export function BillingClient({
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Notes / Conditions (Optionnel)
+                  {tr("Notes / Conditions (Optionnel)", "ملاحظات / شروط (اختياري)", "Notes / Terms (Optional)")}
                 </label>
                 <textarea
                   rows={2}
@@ -1202,7 +1332,9 @@ export function BillingClient({
                 disabled={submitting}
                 className="w-full py-3.5 bg-slate-900 hover:bg-emerald-600 text-white font-black rounded-xl transition-colors"
               >
-                {submitting ? "Enregistrement..." : "Enregistrer le Document"}
+                {submitting
+                  ? tr("Enregistrement...", "جاري الحفظ...", "Saving...")
+                  : tr("Enregistrer le Document", "حفظ الوثيقة", "Save Document")}
               </button>
             </form>
           </div>
@@ -1215,7 +1347,7 @@ export function BillingClient({
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-7 w-full max-w-md border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-slate-900 dark:text-white">
-                Sortie de Caisse du Jour
+                {tr("Sortie de Caisse du Jour", "مصروف جديد من الصندوق", "Daily Cash Outflow")}
               </h3>
               <button
                 type="button"
@@ -1228,7 +1360,7 @@ export function BillingClient({
             <form onSubmit={handleAddExpense} className="space-y-4">
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Montant (DA) *
+                  {tr("Montant (DA) *", "المبلغ (دج) *", "Amount (DA) *")}
                 </label>
                 <input
                   required
@@ -1241,27 +1373,31 @@ export function BillingClient({
               </div>
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Catégorie
+                  {tr("Catégorie", "الفئة", "Category")}
                 </label>
                 <select
                   value={expCategory}
                   onChange={(e) => setExpCategory(e.target.value)}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                 >
-                  <option value="CAISSE_JOUR">Frais Caisse du Jour</option>
-                  <option value="FOURNISSEUR">Règlement Fournisseur</option>
-                  <option value="BUREAU">Frais Bureau / Transport</option>
+                  <option value="CAISSE_JOUR">{categoryLabel("CAISSE_JOUR")}</option>
+                  <option value="FOURNISSEUR">{categoryLabel("FOURNISSEUR")}</option>
+                  <option value="BUREAU">{categoryLabel("BUREAU")}</option>
                 </select>
               </div>
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Motif *
+                  {tr("Motif *", "السبب *", "Reason *")}
                 </label>
                 <input
                   required
                   value={expDescription}
                   onChange={(e) => setExpDescription(e.target.value)}
-                  placeholder="Ex: Achat fournitures, transport..."
+                  placeholder={tr(
+                    "Ex: Achat fournitures, transport...",
+                    "مثال: شراء مستلزمات، نقل...",
+                    "e.g. Supplies, transport..."
+                  )}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
                 />
               </div>
@@ -1271,8 +1407,8 @@ export function BillingClient({
                 className="w-full py-3.5 bg-rose-600 hover:bg-rose-500 text-white font-black rounded-xl"
               >
                 {submitting
-                  ? "Enregistrement..."
-                  : "Valider la Sortie de Caisse"}
+                  ? tr("Enregistrement...", "جاري الحفظ...", "Saving...")
+                  : tr("Valider la Sortie de Caisse", "تأكيد المصروف", "Save Cash Outflow")}
               </button>
             </form>
           </div>

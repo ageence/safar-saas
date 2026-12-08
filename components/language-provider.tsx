@@ -14,6 +14,11 @@ const EXTRA_TRANSLATIONS: Record<Lang, Record<string, string>> = {
     facturation: "Factures & Caisse",
     dettes: "Dettes & Avances",
     equipe: "Équipe & Accès",
+    studioPromo: "Studio Promo",
+    journal: "Journal d'activité",
+    myStorefront: "Mon Site Vitrine",
+    copyStorefrontLink: "Copier le lien de ma vitrine",
+    openStorefront: "Ouvrir mon Site Vitrine public",
     add: "Ajouter",
     create: "Créer",
     save: "Enregistrer",
@@ -66,6 +71,11 @@ const EXTRA_TRANSLATIONS: Record<Lang, Record<string, string>> = {
     facturation: "الفواتير والصندوق",
     dettes: "الديون والأقساط",
     equipe: "الموظفون والصلاحيات",
+    studioPromo: "ستوديو الإعلانات",
+    journal: "سجل النشاطات",
+    myStorefront: "موقعي الإلكتروني",
+    copyStorefrontLink: "نسخ رابط الموقع",
+    openStorefront: "فتح موقع الوكالة العام",
     add: "إضافة",
     create: "إنشاء",
     save: "حفظ",
@@ -118,6 +128,11 @@ const EXTRA_TRANSLATIONS: Record<Lang, Record<string, string>> = {
     facturation: "Invoices & Cash",
     dettes: "Debts & Advances",
     equipe: "Team & Access",
+    studioPromo: "Promo Studio",
+    journal: "Activity Log",
+    myStorefront: "My Storefront",
+    copyStorefrontLink: "Copy storefront link",
+    openStorefront: "Open public agency storefront",
     add: "Add",
     create: "Create",
     save: "Save",
@@ -175,6 +190,7 @@ type LanguageContextType = {
   dir: "rtl" | "ltr";
   setLang: (l: Lang) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
+  tr: (fr: string, ar: string, en: string) => string;
 };
 
 const LanguageContext = createContext<LanguageContextType>({
@@ -182,6 +198,7 @@ const LanguageContext = createContext<LanguageContextType>({
   dir: "ltr",
   setLang: () => {},
   t: (k) => k,
+  tr: (fr) => fr,
 });
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
@@ -200,6 +217,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const setLang = (newLang: Lang) => {
     setLangState(newLang);
     localStorage.setItem("safar_lang", newLang);
+    localStorage.setItem("lang", newLang);
     if (typeof document !== "undefined") {
       document.documentElement.lang = newLang;
       document.documentElement.dir = newLang === "ar" ? "rtl" : "ltr";
@@ -217,9 +235,15 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     return text;
   };
 
+  const tr = (fr: string, ar: string, en: string) => {
+    if (lang === "ar") return ar;
+    if (lang === "en") return en;
+    return fr;
+  };
+
   return (
     <LanguageContext.Provider
-      value={{ lang, dir: lang === "ar" ? "rtl" : "ltr", setLang, t }}
+      value={{ lang, dir: lang === "ar" ? "rtl" : "ltr", setLang, t, tr }}
     >
       {children}
     </LanguageContext.Provider>
