@@ -1,7 +1,7 @@
 "use client";
-import Link from "next/link";
-import type { AgencySocials } from "@/lib/agency-address";
+
 import { useState, useRef, useEffect, useCallback } from "react";
+import Link from "next/link";
 import {
   Sparkles,
   Download,
@@ -31,6 +31,8 @@ import {
   Zap,
   Moon,
 } from "lucide-react";
+import type { AgencySocials } from "@/lib/agency-address";
+import { useLanguage } from "@/components/language-provider";
 
 type FlyerFormat = "SQUARE" | "STORY";
 type FlyerLang = "fr" | "ar";
@@ -63,7 +65,7 @@ type PromoItemOption = {
 };
 
 type ThemeConfig = {
-  label: string;
+  label: [string, string, string];
   isLight: boolean;
   bgStart: string;
   bgMid: string;
@@ -97,8 +99,8 @@ type QuickPresetContent = {
 
 type QuickPresetConfig = {
   key: PresetKey;
-  label: string;
-  sub: string;
+  label: [string, string, string];
+  sub: [string, string, string];
   category: "OMRA" | "VOYAGE" | "VISA";
   theme: ThemeKey;
   fontStyle: FontStyleKey;
@@ -116,8 +118,8 @@ type QuickPresetConfig = {
 const QUICK_PRESETS: QuickPresetConfig[] = [
   {
     key: "VISA",
-    label: "Visa Express",
-    sub: "Dossiers & RDV",
+    label: ["Visa Express", "تأشيرة سريعة", "Express Visa"],
+    sub: ["Dossiers & RDV", "ملفات ومواعيد", "Files & Appts"],
     category: "VISA",
     theme: "ROYAL",
     fontStyle: "GEOMETRIC",
@@ -152,8 +154,8 @@ const QUICK_PRESETS: QuickPresetConfig[] = [
   },
   {
     key: "BILLETTERIE",
-    label: "Billetterie / Vols",
-    sub: "Toutes compagnies",
+    label: ["Billetterie / Vols", "تذاكر الطيران", "Flight Tickets"],
+    sub: ["Toutes compagnies", "جميع الشركات", "All Airlines"],
     category: "VOYAGE",
     theme: "AZURE",
     fontStyle: "IMPACT",
@@ -188,8 +190,8 @@ const QUICK_PRESETS: QuickPresetConfig[] = [
   },
   {
     key: "PROMO_FLASH",
-    label: "Promo Flash",
-    sub: "Badge -18% VIP",
+    label: ["Promo Flash", "عرض خاطف", "Flash Deal"],
+    sub: ["Badge -18% VIP", "تخفيض -18% VIP", "Badge -18% VIP"],
     category: "VOYAGE",
     theme: "SUNSET",
     fontStyle: "IMPACT",
@@ -224,8 +226,8 @@ const QUICK_PRESETS: QuickPresetConfig[] = [
   },
   {
     key: "OMRA",
-    label: "Omra Prestige",
-    sub: "Makkah & Madinah",
+    label: ["Omra Prestige", "عمرة برستيج", "Umrah Prestige"],
+    sub: ["Makkah & Madinah", "مكة والمدينة", "Makkah & Madinah"],
     category: "OMRA",
     theme: "OMRA",
     fontStyle: "LUXURY",
@@ -262,7 +264,7 @@ const QUICK_PRESETS: QuickPresetConfig[] = [
 
 const THEMES: Record<ThemeKey, ThemeConfig> = {
   AZURE: {
-    label: "Azur & Or",
+    label: ["Azur & Or", "أزرق وذهبي", "Azure & Gold"],
     isLight: false,
     bgStart: "#0284c7",
     bgMid: "#0c4a6e",
@@ -283,7 +285,7 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     swatch: "from-sky-400 via-sky-600 to-blue-950",
   },
   OMRA: {
-    label: "Omra Émeraude",
+    label: ["Omra Émeraude", "زمردي عمرة", "Umrah Emerald"],
     isLight: false,
     bgStart: "#059669",
     bgMid: "#064e3b",
@@ -304,7 +306,7 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     swatch: "from-emerald-500 via-emerald-800 to-amber-500",
   },
   IVORY: {
-    label: "Ivoire & Or",
+    label: ["Ivoire & Or", "عاجي وذهبي", "Ivory & Gold"],
     isLight: true,
     bgStart: "#fffdf8",
     bgMid: "#f8fafc",
@@ -325,7 +327,7 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     swatch: "from-amber-100 via-white to-sky-300",
   },
   SUNSET: {
-    label: "Soleil Corail",
+    label: ["Soleil Corail", "غروب مرجاني", "Coral Sunset"],
     isLight: false,
     bgStart: "#f97316",
     bgMid: "#be185d",
@@ -346,7 +348,7 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     swatch: "from-orange-400 via-pink-600 to-rose-950",
   },
   PRESTIGE: {
-    label: "Prestige Or",
+    label: ["Prestige Or", "فخامة ذهبية", "Gold Prestige"],
     isLight: false,
     bgStart: "#1e293b",
     bgMid: "#0f172a",
@@ -367,7 +369,7 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     swatch: "from-slate-700 via-slate-900 to-amber-500",
   },
   SAHARA: {
-    label: "Sahara Cuivre",
+    label: ["Sahara Cuivre", "صحراء نحاسي", "Sahara Copper"],
     isLight: false,
     bgStart: "#b45309",
     bgMid: "#78350f",
@@ -388,7 +390,7 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     swatch: "from-amber-500 via-amber-800 to-stone-950",
   },
   ROYAL: {
-    label: "Nuit Royale",
+    label: ["Nuit Royale", "ليل ملكي", "Royal Night"],
     isLight: false,
     bgStart: "#4338ca",
     bgMid: "#1e1b4b",
@@ -409,7 +411,7 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     swatch: "from-indigo-500 via-indigo-900 to-sky-400",
   },
   LAGOON: {
-    label: "Lagon Turquoise",
+    label: ["Lagon Turquoise", "فيروزي", "Turquoise Lagoon"],
     isLight: false,
     bgStart: "#06b6d4",
     bgMid: "#0f766e",
@@ -430,7 +432,7 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     swatch: "from-cyan-400 via-teal-600 to-emerald-950",
   },
   BORDEAUX: {
-    label: "Bordeaux VIP",
+    label: ["Bordeaux VIP", "عنابي VIP", "Bordeaux VIP"],
     isLight: false,
     bgStart: "#9f1239",
     bgMid: "#581c36",
@@ -451,7 +453,7 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
     swatch: "from-rose-700 via-rose-950 to-amber-400",
   },
   MINT: {
-    label: "Perle Menthe",
+    label: ["Perle Menthe", "لؤلؤي نعناعي", "Mint Pearl"],
     isLight: true,
     bgStart: "#ecfdf5",
     bgMid: "#ffffff",
@@ -475,41 +477,46 @@ const THEMES: Record<ThemeKey, ThemeConfig> = {
 
 const FONT_STYLES: Record<
   FontStyleKey,
-  { label: string; sample: string; frStack: string; arStack: string }
+  {
+    label: [string, string, string];
+    sample: string;
+    frStack: string;
+    arStack: string;
+  }
 > = {
   MODERN: {
-    label: "Moderne",
+    label: ["Moderne", "عصري", "Modern"],
     sample: "Aa • أب",
     frStack: "'Poppins', 'Segoe UI', Arial, sans-serif",
     arStack: "'Cairo', 'Tahoma', Arial, sans-serif",
   },
   LUXURY: {
-    label: "Luxe Serif",
+    label: ["Luxe Serif", "فاخر كلاسيكي", "Luxury Serif"],
     sample: "Aa • أب",
     frStack: "'Playfair Display', Georgia, 'Times New Roman', serif",
     arStack: "'Amiri', Georgia, 'Tahoma', serif",
   },
   IMPACT: {
-    label: "Impact Pub",
+    label: ["Impact Pub", "إعلاني عريض", "Ad Impact"],
     sample: "AA • أب",
     frStack: "'Oswald', 'Arial Narrow', Impact, sans-serif",
     arStack: "'Tajawal', 'Cairo', Arial, sans-serif",
   },
   GEOMETRIC: {
-    label: "Épurée Pro",
+    label: ["Épurée Pro", "هندسي احترافي", "Clean Pro"],
     sample: "Aa • أب",
     frStack: "'Montserrat', 'Helvetica Neue', Arial, sans-serif",
     arStack: "'Tajawal', 'Segoe UI', Arial, sans-serif",
   },
 };
 
-const MOTIF_OPTIONS: { key: MotifKey; label: string }[] = [
-  { key: "ORBS", label: "Halos Lumineux" },
-  { key: "FLIGHT", label: "Avion & Trajectoire" },
-  { key: "ISLAMIC", label: "Arche & Étoiles Omra" },
-  { key: "WAVES", label: "Vagues Horizon" },
-  { key: "DOTS", label: "Trame Points" },
-  { key: "GOLD_FRAME", label: "Cadre Or Luxe" },
+const MOTIF_OPTIONS: { key: MotifKey; label: [string, string, string] }[] = [
+  { key: "ORBS", label: ["Halos Lumineux", "هالات ضوئية", "Glow Orbs"] },
+  { key: "FLIGHT", label: ["Avion & Trajectoire", "طائرة ومسار", "Plane & Path"] },
+  { key: "ISLAMIC", label: ["Arche & Étoiles Omra", "قوس ونجوم عمرة", "Umrah Arch & Stars"] },
+  { key: "WAVES", label: ["Vagues Horizon", "موجات الأفق", "Horizon Waves"] },
+  { key: "DOTS", label: ["Trame Points", "نقاط هندسية", "Dot Grid"] },
+  { key: "GOLD_FRAME", label: ["Cadre Or Luxe", "إطار ذهبي فاخر", "Luxury Gold Frame"] },
 ];
 
 function roundRectPath(
@@ -805,9 +812,11 @@ export function StudioPromoClient({
     phone: string;
     address: string;
     socials?: AgencySocials;
+    socialsLine?: string;
   };
   items: PromoItemOption[];
 }) {
+  const { dir, tr } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
@@ -828,19 +837,19 @@ export function StudioPromoClient({
   const [titleScale, setTitleScale] = useState(100);
   const [priceCardStyle, setPriceCardStyle] = useState<PriceCardStyle>("TICKET");
 
-  // Motifs combinables
   const [motifs, setMotifs] = useState<MotifKey[]>(
     firstItem?.category === "OMRA"
       ? ["ORBS", "ISLAMIC", "GOLD_FRAME"]
       : ["ORBS", "FLIGHT", "GOLD_FRAME"]
   );
 
-  // Contrôles Photo & Extras pro
   const [overlayStrength, setOverlayStrength] = useState(58);
   const [photoBlur, setPhotoBlur] = useState(0);
   const [photoZoom, setPhotoZoom] = useState(100);
   const [showQrCode, setShowQrCode] = useState(false);
-const initFb = agency.socials?.facebookName || "";
+
+  // Réseaux sociaux pré-remplis depuis Paramètres + cases à cocher
+  const initFb = agency.socials?.facebookName || "";
   const initIg = agency.socials?.instagramName || "";
   const initTk = agency.socials?.tiktokName || "";
 
@@ -869,17 +878,20 @@ const initFb = agency.socials?.facebookName || "";
     }
   }, [agency.socials]);
 
-  const socialHandle = [
-    showIg && igName.trim()
-      ? `IG: ${igName.trim().startsWith("@") ? igName.trim() : `@${igName.trim()}`}`
-      : "",
-    showTk && tkName.trim()
-      ? `TikTok: ${tkName.trim().startsWith("@") ? tkName.trim() : `@${tkName.trim()}`}`
-      : "",
-    showFb && fbName.trim() ? `FB: ${fbName.trim()}` : "",
-  ]
-    .filter(Boolean)
-    .join("  •  ");
+  const socialHandle =
+    [
+      showIg && igName.trim()
+        ? `IG: ${igName.trim().startsWith("@") ? igName.trim() : `@${igName.trim()}`}`
+        : "",
+      showTk && tkName.trim()
+        ? `TikTok: ${tkName.trim().startsWith("@") ? tkName.trim() : `@${tkName.trim()}`}`
+        : "",
+      showFb && fbName.trim() ? `FB: ${fbName.trim()}` : "",
+    ]
+      .filter(Boolean)
+      .join("  •  ") ||
+    (!agency.socials && agency.socialsLine ? agency.socialsLine : "");
+
   // Champs éditables du flyer
   const [badge, setBadge] = useState(
     firstItem?.category === "OMRA" ? "OMRA • PLACES LIMITÉES" : "OFFRE SPÉCIALE"
@@ -903,7 +915,7 @@ const initFb = agency.socials?.facebookName || "";
   );
   const [ctaText, setCtaText] = useState("Réservez vite !");
 
-  // Images chargées (Photo de fond, Logo agence, QR Code vitrine)
+  // Images chargées
   const [bgImageSrc, setBgImageSrc] = useState<string | null>(
     firstItem?.imageUrl || null
   );
@@ -927,7 +939,6 @@ const initFb = agency.socials?.facebookName || "";
     whatsapp: "",
   });
 
-  // Chargement dynamique des polices Google Fonts (FR + AR) pour le Canvas
   useEffect(() => {
     const linkId = "safar-studio-google-fonts";
     if (!document.getElementById(linkId)) {
@@ -944,7 +955,6 @@ const initFb = agency.socials?.facebookName || "";
     }
   }, []);
 
-  // Chargement photo de fond
   useEffect(() => {
     if (!bgImageSrc) {
       setLoadedImage(null);
@@ -977,7 +987,6 @@ const initFb = agency.socials?.facebookName || "";
     };
   }, [bgImageSrc]);
 
-  // Chargement logo agence
   useEffect(() => {
     if (!logoSrc) {
       setLoadedLogo(null);
@@ -997,7 +1006,6 @@ const initFb = agency.socials?.facebookName || "";
     };
   }, [logoSrc]);
 
-  // Chargement QR Code vitrine agence (CORS-safe)
   useEffect(() => {
     if (!showQrCode || !agency.id) {
       setLoadedQr(null);
@@ -1030,7 +1038,6 @@ const initFb = agency.socials?.facebookName || "";
     );
   };
 
-  // Application d'un Modèle Rapide (Visa / Billetterie / Promo Flash / Omra)
   const applyQuickPreset = (preset: QuickPresetConfig, langOverride?: FlyerLang) => {
     const targetLang = langOverride || flyerLang;
     const content = preset[targetLang];
@@ -1118,7 +1125,6 @@ const initFb = agency.socials?.facebookName || "";
   const handleSwitchFlyerLang = (next: FlyerLang) => {
     setFlyerLang(next);
 
-    // Si un modèle rapide est actif, on traduit instantanément ses textes par défaut
     if (activePreset) {
       const preset = QUICK_PRESETS.find((p) => p.key === activePreset);
       if (preset) {
@@ -1126,7 +1132,8 @@ const initFb = agency.socials?.facebookName || "";
         const nextContent = preset[next];
         if (badge === prevContent.badge) setBadge(nextContent.badge);
         if (title === prevContent.title) setTitle(nextContent.title);
-        if (destination === prevContent.destination) setDestination(nextContent.destination);
+        if (destination === prevContent.destination)
+          setDestination(nextContent.destination);
         if (dates === prevContent.dates) setDates(nextContent.dates);
         if (h1 === prevContent.h1) setH1(nextContent.h1);
         if (h2 === prevContent.h2) setH2(nextContent.h2);
@@ -1158,7 +1165,7 @@ const initFb = agency.socials?.facebookName || "";
   };
 
   // =========================================================================
-  // MOTEUR DE RENDU FLYER HD (POLICES + 10 THÈMES + 6 MOTIFS + PRIX MASQUABLE)
+  // MOTEUR DE RENDU FLYER HD
   // =========================================================================
   const renderFlyer = useCallback(() => {
     const canvas = canvasRef.current;
@@ -1190,7 +1197,7 @@ const initFb = agency.socials?.facebookName || "";
     ctx.save();
     ctx.clearRect(0, 0, W, H);
 
-    // 1. ARRIÈRE-PLAN (DÉGRADÉ OU PHOTO AVEC ZOOM/FLOU/VOILE)
+    // 1. ARRIÈRE-PLAN
     const bgGrad = ctx.createLinearGradient(0, 0, W, H);
     bgGrad.addColorStop(0, th.bgStart);
     bgGrad.addColorStop(0.55, th.bgMid);
@@ -1209,14 +1216,14 @@ const initFb = agency.socials?.facebookName || "";
       const alphaFactor = overlayStrength / 100;
       const overlay = ctx.createLinearGradient(0, 0, 0, H);
       overlay.addColorStop(0, `rgba(2, 6, 23, ${0.38 + alphaFactor * 0.34})`);
-      overlay.addColorStop(0.4, `rgba(2, 6, 23, ${0.15 + alphaFactor * 0.30})`);
+      overlay.addColorStop(0.4, `rgba(2, 6, 23, ${0.15 + alphaFactor * 0.3})`);
       overlay.addColorStop(0.74, `rgba(2, 6, 23, ${0.62 + alphaFactor * 0.26})`);
       overlay.addColorStop(1, `rgba(2, 6, 23, ${0.84 + alphaFactor * 0.14})`);
       ctx.fillStyle = overlay;
       ctx.fillRect(0, 0, W, H);
     }
 
-    // 2. MOTIFS DÉCORATIFS SÉLECTIONNÉS PAR L'UTILISATEUR
+    // 2. MOTIFS DÉCORATIFS
     if (motifs.includes("ORBS")) {
       const orb1 = ctx.createRadialGradient(
         W * 0.88,
@@ -1276,7 +1283,7 @@ const initFb = agency.socials?.facebookName || "";
         : "rgba(255, 255, 255, 0.07)";
       ctx.beginPath();
       ctx.moveTo(0, H * 0.62);
-      ctx.bezierCurveTo(W * 0.28, H * 0.54, W * 0.68, H * 0.72, W, H * 0.60);
+      ctx.bezierCurveTo(W * 0.28, H * 0.54, W * 0.68, H * 0.72, W, H * 0.6);
       ctx.lineTo(W, H);
       ctx.lineTo(0, H);
       ctx.closePath();
@@ -1285,8 +1292,8 @@ const initFb = agency.socials?.facebookName || "";
       ctx.strokeStyle = motifAccent;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(0, H * 0.60);
-      ctx.bezierCurveTo(W * 0.30, H * 0.52, W * 0.70, H * 0.70, W, H * 0.58);
+      ctx.moveTo(0, H * 0.6);
+      ctx.bezierCurveTo(W * 0.3, H * 0.52, W * 0.7, H * 0.7, W, H * 0.58);
       ctx.stroke();
       ctx.restore();
     }
@@ -1366,7 +1373,7 @@ const initFb = agency.socials?.facebookName || "";
     const contentW = W - padX * 2;
     const alignX = isAr ? W - padX : padX;
 
-    // 3. ZONE BASSE CALCULÉE EN AMONT (GARANTIT 0 CHEVAUCHEMENT)
+    // 3. ZONE BASSE
     const footerH = isStory ? 185 : 122;
     const footerY = H - footerH - 48;
 
@@ -1379,7 +1386,7 @@ const initFb = agency.socials?.facebookName || "";
       : 150;
     const ticketY = footerY - ticketH - (isStory ? 34 : 22);
 
-    // 4. EN-TÊTE : LOGO + NOM AGENCE + BADGE PROMO
+    // 4. EN-TÊTE
     const headerY = isStory ? 96 : 74;
     const agH = isStory ? 66 : 56;
 
@@ -1438,7 +1445,6 @@ const initFb = agency.socials?.facebookName || "";
     ctx.fillText(agencyLabel, textCenterX, headerY + agH / 2 + 1, textBoxW);
     ctx.restore();
 
-    // Pilule Badge Promo
     const badgeClean = (badge || "OFFRE SPÉCIALE").trim().toUpperCase();
     ctx.save();
     ctx.font = `900 ${isStory ? 23 : 19}px ${fontFamily}`;
@@ -1465,7 +1471,7 @@ const initFb = agency.socials?.facebookName || "";
     ctx.fillText(badgeClean, bX + bW / 2, headerY + bH / 2 + 1, bW - 22);
     ctx.restore();
 
-    // 5. TITRE PRINCIPAL + DESTINATION + DATES
+    // 5. TITRE + DESTINATION + DATES
     ctx.save();
     ctx.textAlign = isAr ? "right" : "left";
     ctx.textBaseline = "alphabetic";
@@ -1491,7 +1497,6 @@ const initFb = agency.socials?.facebookName || "";
     }
     ctx.restore();
 
-    // Barre d'accent sous le titre
     const accentBarW = 124;
     const accentGrad = ctx.createLinearGradient(
       isAr ? W - padX - accentBarW : padX,
@@ -1512,7 +1517,6 @@ const initFb = agency.socials?.facebookName || "";
     );
     ctx.fill();
 
-    // Destination & Dates
     let metaY = cursorY - 2;
     if (destination.trim()) {
       const destText = destination.trim();
@@ -1545,7 +1549,7 @@ const initFb = agency.socials?.facebookName || "";
       metaY += isStory ? 46 : 34;
     }
 
-    // 6. CARTE POINTS FORTS (CENTRÉE DYNAMIQUEMENT)
+    // 6. POINTS FORTS
     const activeHighlights = [h1, h2, h3].map((x) => x.trim()).filter(Boolean);
     if (activeHighlights.length > 0) {
       const rowH = isStory ? 68 : 48;
@@ -1592,7 +1596,7 @@ const initFb = agency.socials?.facebookName || "";
       }
     }
 
-    // 7. BLOC PRIX (TICKET VIP OU CARTE MODERNE + GESTION PRIX MASQUÉ)
+    // 7. BLOC PRIX
     const notchR = isStory ? 20 : 16;
     const drawCardShape = () => {
       if (priceCardStyle === "TICKET") {
@@ -1620,7 +1624,6 @@ const initFb = agency.socials?.facebookName || "";
     ctx.fill();
     ctx.restore();
 
-    // Bordure or métallisé
     ctx.save();
     const borderGrad = ctx.createLinearGradient(padX, ticketY, padX + contentW, ticketY);
     borderGrad.addColorStop(0, th.accent);
@@ -1632,7 +1635,6 @@ const initFb = agency.socials?.facebookName || "";
     ctx.stroke();
     ctx.restore();
 
-    // Séparateur vertical interne
     const splitRatio = 0.64;
     const splitX = isAr
       ? padX + contentW * (1 - splitRatio)
@@ -1650,7 +1652,6 @@ const initFb = agency.socials?.facebookName || "";
     ctx.stroke();
     ctx.restore();
 
-    // ZONE PRINCIPALE DU BLOC PRIX
     const priceZonePad = 42;
     const priceAlignX = isAr ? padX + contentW - priceZonePad : padX + priceZonePad;
     const priceMaxW = contentW * splitRatio - priceZonePad * 1.6;
@@ -1774,7 +1775,7 @@ const initFb = agency.socials?.facebookName || "";
       ctx.restore();
     }
 
-    // ZONE ACTION DROITE (OU GAUCHE EN AR) DU BLOC PRIX
+    // ZONE ACTION DU BLOC PRIX
     const sideZoneX = isAr ? padX + 24 : splitX + 24;
     const sideZoneW = contentW * (1 - splitRatio) - 48;
     const sideCenterX = sideZoneX + sideZoneW / 2;
@@ -1842,7 +1843,7 @@ const initFb = agency.socials?.facebookName || "";
     );
     ctx.restore();
 
-    // 8. BANDEAU CONTACT AGENCE + QR CODE VITRINE OPTIONNEL
+    // 8. BANDEAU CONTACT + QR + RÉSEAUX SOCIAUX
     ctx.save();
     ctx.fillStyle = th.footerBg;
     roundRectPath(ctx, padX, footerY, contentW, footerH, 26);
@@ -1885,7 +1886,7 @@ const initFb = agency.socials?.facebookName || "";
     ctx.fillText(
       agency.phone ? `TEL : ${agency.phone}` : agency.name.toUpperCase(),
       footerTextCenterX,
-      footerY + footerH * (socialHandle.trim() ? 0.30 : 0.37),
+      footerY + footerH * (socialHandle.trim() ? 0.28 : 0.37),
       footerTextMaxW
     );
 
@@ -1896,7 +1897,7 @@ const initFb = agency.socials?.facebookName || "";
     ctx.fillText(
       footerSub,
       footerTextCenterX,
-      footerY + footerH * (socialHandle.trim() ? 0.60 : 0.72),
+      footerY + footerH * (socialHandle.trim() ? 0.58 : 0.72),
       footerTextMaxW
     );
 
@@ -1968,7 +1969,11 @@ const initFb = agency.socials?.facebookName || "";
       document.body.removeChild(link);
     } catch {
       alert(
-        "L'image distante bloque le téléchargement. Importe une photo depuis ton appareil pour télécharger le PNG."
+        tr(
+          "L'image distante bloque le téléchargement. Importe une photo depuis ton appareil pour télécharger le PNG.",
+          "الصورة الخارجية تمنع التحميل. يرجى رفع صورة من جهازك لتحميل الملف بصيغة PNG.",
+          "The remote image blocks export. Please upload a photo from your device to download the PNG."
+        )
       );
     }
   };
@@ -2035,7 +2040,7 @@ const initFb = agency.socials?.facebookName || "";
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-20 font-sans">
+    <div dir={dir} className="max-w-7xl mx-auto space-y-8 pb-20 font-sans">
       {/* HEADER */}
       <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-[2.5rem] p-7 md:p-10 shadow-2xl border border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div className="flex items-start sm:items-center gap-5">
@@ -2044,13 +2049,25 @@ const initFb = agency.socials?.facebookName || "";
           </div>
           <div>
             <p className="text-amber-400 text-xs font-black uppercase tracking-widest mb-1">
-              Studio Créatif Pro • PNG HD + IA
+              {tr(
+                "Studio Créatif Pro • PNG HD + IA",
+                "ستوديو التصميم الاحترافي • PNG HD + ذكاء اصطناعي",
+                "Pro Creative Studio • HD PNG + AI"
+              )}
             </p>
             <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-              Studio Promo : Flyers &amp; Textes Pub IA
+              {tr(
+                "Studio Promo : Flyers & Textes Pub IA",
+                "ستوديو الإعلانات : تصاميم ومنشورات ذكية",
+                "Promo Studio: Flyers & AI Ad Copy"
+              )}
             </h1>
             <p className="text-slate-400 text-sm font-medium mt-1">
-              Modèles rapides (Visa, Billetterie, Promo Flash, Omra), polices, 10 thèmes, motifs, logo agence et textes IA en 1 clic.
+              {tr(
+                "Modèles rapides (Visa, Billetterie, Promo Flash, Omra), polices, 10 thèmes, motifs, logo agence et textes IA en 1 clic.",
+                "قوالب جاهزة (تأشيرات، تذاكر، عروض، عمرة)، خطوط، 10 خلفيات، زخارف، شعار الوكالة ونصوص إعلانية بنقرة واحدة.",
+                "Quick templates (Visa, Flights, Flash Deal, Umrah), fonts, 10 themes, patterns, agency logo, and 1-click AI copy."
+              )}
             </p>
           </div>
         </div>
@@ -2067,7 +2084,11 @@ const initFb = agency.socials?.facebookName || "";
             ) : (
               <Wand2 className="w-4 h-4" />
             )}
-            <span>{aiLoading ? "Rédaction IA..." : "Générer Textes Pub IA"}</span>
+            <span>
+              {aiLoading
+                ? tr("Rédaction IA...", "جاري الكتابة...", "Generating...")
+                : tr("Générer Textes Pub IA", "توليد نصوص إعلانية", "Generate AI Copy")}
+            </span>
           </button>
 
           <button
@@ -2076,7 +2097,9 @@ const initFb = agency.socials?.facebookName || "";
             className="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-2 shadow-lg transition-colors"
           >
             <Download className="w-4 h-4" />
-            <span>Télécharger Flyer PNG</span>
+            <span>
+              {tr("Télécharger Flyer PNG", "تحميل التصميم PNG", "Download Flyer PNG")}
+            </span>
           </button>
         </div>
       </div>
@@ -2085,16 +2108,24 @@ const initFb = agency.socials?.facebookName || "";
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-7">
         {/* COLONNE GAUCHE : STUDIO D'ÉDITION COMPLET */}
         <div className="xl:col-span-6 space-y-6">
-          {/* 1. MODÈLES RAPIDES + SOURCE + FORMAT + ARRIÈRE-PLANS */}
+          {/* 1. MODÈLES RAPIDES + SOURCE + FORMAT + THÈMES */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
             <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-amber-500" /> 1. Modèles Rapides, Format &amp; Thème
+              <Sparkles className="w-5 h-5 text-amber-500" />{" "}
+              {tr(
+                "1. Modèles Rapides, Format & Thème",
+                "1. القوالب الجاهزة، المقاس والخلفية",
+                "1. Quick Templates, Format & Theme"
+              )}
             </h2>
 
-            {/* MODÈLES RAPIDES 1-CLIC (VISA / BILLETTERIE / PROMO FLASH / OMRA) */}
             <div>
               <label className="text-xs font-black uppercase text-slate-500 block mb-2">
-                Modèles Prêts à l&apos;Emploi (1 clic)
+                {tr(
+                  "Modèles Prêts à l'Emploi (1 clic)",
+                  "قوالب جاهزة بنقرة واحدة",
+                  "1-Click Ready Templates"
+                )}
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {QUICK_PRESETS.map((preset) => {
@@ -2105,7 +2136,7 @@ const initFb = agency.socials?.facebookName || "";
                       key={preset.key}
                       type="button"
                       onClick={() => applyQuickPreset(preset)}
-                      className={`p-3 rounded-2xl border-2 text-left transition-all flex flex-col gap-1 ${
+                      className={`p-3 rounded-2xl border-2 text-start transition-all flex flex-col gap-1 ${
                         active
                           ? preset.activeCls
                           : "border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:border-amber-400"
@@ -2113,10 +2144,10 @@ const initFb = agency.socials?.facebookName || "";
                     >
                       <Icon className="w-4 h-4 flex-shrink-0" />
                       <span className="text-xs font-black leading-tight truncate">
-                        {preset.label}
+                        {tr(preset.label[0], preset.label[1], preset.label[2])}
                       </span>
                       <span className="text-[10px] font-bold opacity-70 truncate">
-                        {preset.sub}
+                        {tr(preset.sub[0], preset.sub[1], preset.sub[2])}
                       </span>
                     </button>
                   );
@@ -2126,14 +2157,24 @@ const initFb = agency.socials?.facebookName || "";
 
             <div>
               <label className="text-xs font-black uppercase text-slate-500">
-                Ou importer depuis tes Offres / Omra
+                {tr(
+                  "Ou importer depuis tes Offres / Omra",
+                  "أو الاستيراد من رحلاتك / برامج العمرة",
+                  "Or import from your Trips / Umrah"
+                )}
               </label>
               <select
                 value={selectedItemId}
                 onChange={(e) => handleImportItem(e.target.value)}
                 className="w-full mt-1.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-800 dark:text-white outline-none focus:border-amber-400"
               >
-                <option value="">Choisir une offre / programme existant...</option>
+                <option value="">
+                  {tr(
+                    "Choisir une offre / programme existant...",
+                    "اختر عرضاً أو برنامج عمرة...",
+                    "Choose an existing trip or Umrah..."
+                  )}
+                </option>
                 {items.map((item) => (
                   <option key={item.id} value={item.id}>
                     [{item.category}] {item.title} —{" "}
@@ -2146,7 +2187,7 @@ const initFb = agency.socials?.facebookName || "";
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-black uppercase text-slate-500 block mb-1.5">
-                  Format Image
+                  {tr("Format Image", "مقاس الصورة", "Image Format")}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -2158,7 +2199,8 @@ const initFb = agency.socials?.facebookName || "";
                         : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    <Square className="w-4 h-4" /> Post 1:1
+                    <Square className="w-4 h-4" />{" "}
+                    {tr("Post 1:1", "منشور 1:1", "Post 1:1")}
                   </button>
                   <button
                     type="button"
@@ -2169,14 +2211,16 @@ const initFb = agency.socials?.facebookName || "";
                         : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    <Smartphone className="w-4 h-4" /> Story 9:16
+                    <Smartphone className="w-4 h-4" />{" "}
+                    {tr("Story 9:16", "ستوري 9:16", "Story 9:16")}
                   </button>
                 </div>
               </div>
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500 flex items-center gap-1 mb-1.5">
-                  <Languages className="w-3.5 h-3.5" /> Langue du Flyer
+                  <Languages className="w-3.5 h-3.5" />{" "}
+                  {tr("Langue du Flyer", "لغة التصميم", "Flyer Language")}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -2208,7 +2252,12 @@ const initFb = agency.socials?.facebookName || "";
             {/* 10 ARRIÈRE-PLANS / THÈMES */}
             <div>
               <label className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5 mb-2">
-                <Palette className="w-3.5 h-3.5" /> Arrière-Plans &amp; Ambiances (10 thèmes)
+                <Palette className="w-3.5 h-3.5" />{" "}
+                {tr(
+                  "Arrière-Plans & Ambiances (10 thèmes)",
+                  "الخلفيات والألوان (10 تصاميم)",
+                  "Backgrounds & Themes (10 styles)"
+                )}
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {(Object.keys(THEMES) as ThemeKey[]).map((key) => {
@@ -2229,7 +2278,7 @@ const initFb = agency.socials?.facebookName || "";
                         className={`h-6 w-full rounded-lg bg-gradient-to-r ${t.swatch} border border-black/10`}
                       />
                       <span className="text-[10px] font-black text-slate-700 dark:text-slate-200 block truncate">
-                        {t.label}
+                        {tr(t.label[0], t.label[1], t.label[2])}
                       </span>
                     </button>
                   );
@@ -2242,7 +2291,8 @@ const initFb = agency.socials?.facebookName || "";
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                   <span className="text-xs font-black text-slate-600 dark:text-slate-300 flex items-center gap-1.5 truncate">
-                    <ImageIcon className="w-4 h-4 text-sky-500 flex-shrink-0" /> Photo fond
+                    <ImageIcon className="w-4 h-4 text-sky-500 flex-shrink-0" />{" "}
+                    {tr("Photo fond", "صورة الخلفية", "Bg photo")}
                   </span>
                   <div className="flex items-center gap-1">
                     <input
@@ -2257,7 +2307,8 @@ const initFb = agency.socials?.facebookName || "";
                       onClick={() => fileInputRef.current?.click()}
                       className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-amber-400 text-[11px] font-black inline-flex items-center gap-1"
                     >
-                      <Upload className="w-3.5 h-3.5" /> Importer
+                      <Upload className="w-3.5 h-3.5" />{" "}
+                      {tr("Importer", "رفع", "Upload")}
                     </button>
                     {bgImageSrc && (
                       <button
@@ -2276,7 +2327,8 @@ const initFb = agency.socials?.facebookName || "";
 
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                   <span className="text-xs font-black text-slate-600 dark:text-slate-300 flex items-center gap-1.5 truncate">
-                    <Stamp className="w-4 h-4 text-amber-500 flex-shrink-0" /> Logo agence
+                    <Stamp className="w-4 h-4 text-amber-500 flex-shrink-0" />{" "}
+                    {tr("Logo agence", "شعار الوكالة", "Agency logo")}
                   </span>
                   <div className="flex items-center gap-1">
                     <input
@@ -2291,7 +2343,8 @@ const initFb = agency.socials?.facebookName || "";
                       onClick={() => logoInputRef.current?.click()}
                       className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-amber-400 text-[11px] font-black inline-flex items-center gap-1"
                     >
-                      <Upload className="w-3.5 h-3.5" /> Logo
+                      <Upload className="w-3.5 h-3.5" />{" "}
+                      {tr("Logo", "شعار", "Logo")}
                     </button>
                     {logoSrc && (
                       <button
@@ -2313,7 +2366,9 @@ const initFb = agency.socials?.facebookName || "";
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
                   <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
                     <SlidersHorizontal className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
-                    <span className="w-24">Voile sombre :</span>
+                    <span className="w-24">
+                      {tr("Voile sombre :", "تعتيم الخلفية :", "Dark overlay:")}
+                    </span>
                     <input
                       type="range"
                       min={15}
@@ -2322,12 +2377,16 @@ const initFb = agency.socials?.facebookName || "";
                       onChange={(e) => setOverlayStrength(Number(e.target.value))}
                       className="flex-1 accent-amber-500 cursor-pointer"
                     />
-                    <span className="w-9 text-right font-black">{overlayStrength}%</span>
+                    <span className="w-9 text-end font-black">
+                      {overlayStrength}%
+                    </span>
                   </div>
 
                   <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
                     <SlidersHorizontal className="w-3.5 h-3.5 text-sky-500 flex-shrink-0" />
-                    <span className="w-24">Flou photo :</span>
+                    <span className="w-24">
+                      {tr("Flou photo :", "تمويه الصورة :", "Photo blur:")}
+                    </span>
                     <input
                       type="range"
                       min={0}
@@ -2336,12 +2395,14 @@ const initFb = agency.socials?.facebookName || "";
                       onChange={(e) => setPhotoBlur(Number(e.target.value))}
                       className="flex-1 accent-sky-500 cursor-pointer"
                     />
-                    <span className="w-9 text-right font-black">{photoBlur}px</span>
+                    <span className="w-9 text-end font-black">{photoBlur}px</span>
                   </div>
 
                   <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
                     <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
-                    <span className="w-24">Zoom photo :</span>
+                    <span className="w-24">
+                      {tr("Zoom photo :", "تكبير الصورة :", "Photo zoom:")}
+                    </span>
                     <input
                       type="range"
                       min={100}
@@ -2350,14 +2411,18 @@ const initFb = agency.socials?.facebookName || "";
                       onChange={(e) => setPhotoZoom(Number(e.target.value))}
                       className="flex-1 accent-emerald-500 cursor-pointer"
                     />
-                    <span className="w-9 text-right font-black">{photoZoom}%</span>
+                    <span className="w-9 text-end font-black">{photoZoom}%</span>
                   </div>
                 </div>
               )}
 
               {corsFallbackNotice && (
                 <p className="text-[11px] font-bold text-amber-600">
-                  La photo distante de cette offre est protégée par son serveur : importe une photo depuis ton appareil pour l&apos;afficher sur le flyer.
+                  {tr(
+                    "La photo distante de cette offre est protégée par son serveur : importe une photo depuis ton appareil pour l'afficher sur le flyer.",
+                    "صورة هذا العرض محمية من الخادم الخارجي: ارفع صورة من جهازك لعرضها على التصميم.",
+                    "The remote image is protected by its host: upload a photo from your device to show it on the flyer."
+                  )}
                 </p>
               )}
             </div>
@@ -2366,12 +2431,21 @@ const initFb = agency.socials?.facebookName || "";
           {/* 2. TYPOGRAPHIE, MOTIFS & OPTIONS DESIGN */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
             <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Type className="w-5 h-5 text-sky-500" /> 2. Police d&apos;Écriture, Motifs &amp; Style
+              <Type className="w-5 h-5 text-sky-500" />{" "}
+              {tr(
+                "2. Police d'Écriture, Motifs & Style",
+                "2. نوع الخط، الزخارف والتنسيق",
+                "2. Typography, Patterns & Style"
+              )}
             </h2>
 
             <div>
               <label className="text-xs font-black uppercase text-slate-500 block mb-2">
-                Type de Police (FR &amp; AR)
+                {tr(
+                  "Type de Police (FR & AR)",
+                  "نوع الخط (فرنسي وعربي)",
+                  "Font Style (FR & AR)"
+                )}
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {(Object.keys(FONT_STYLES) as FontStyleKey[]).map((key) => {
@@ -2390,7 +2464,7 @@ const initFb = agency.socials?.facebookName || "";
                     >
                       <span className="block text-sm font-black">{f.sample}</span>
                       <span className="block text-[11px] font-bold mt-0.5">
-                        {f.label}
+                        {tr(f.label[0], f.label[1], f.label[2])}
                       </span>
                     </button>
                   );
@@ -2399,7 +2473,9 @@ const initFb = agency.socials?.facebookName || "";
             </div>
 
             <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
-              <span className="whitespace-nowrap">Taille du titre :</span>
+              <span className="whitespace-nowrap">
+                {tr("Taille du titre :", "حجم العنوان :", "Title size:")}
+              </span>
               <input
                 type="range"
                 min={75}
@@ -2408,13 +2484,18 @@ const initFb = agency.socials?.facebookName || "";
                 onChange={(e) => setTitleScale(Number(e.target.value))}
                 className="flex-1 accent-sky-500 cursor-pointer"
               />
-              <span className="w-10 text-right font-black">{titleScale}%</span>
+              <span className="w-10 text-end font-black">{titleScale}%</span>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5">
-                  <Shapes className="w-3.5 h-3.5" /> Motifs Décoratifs (cliquer pour activer/retirer)
+                  <Shapes className="w-3.5 h-3.5" />{" "}
+                  {tr(
+                    "Motifs Décoratifs (cliquer pour activer/retirer)",
+                    "الزخارف التزيينية (اضغط للتفعيل أو الإزالة)",
+                    "Decorative Patterns (click to toggle)"
+                  )}
                 </label>
                 {motifs.length > 0 && (
                   <button
@@ -2422,7 +2503,7 @@ const initFb = agency.socials?.facebookName || "";
                     onClick={() => setMotifs([])}
                     className="text-[11px] font-bold text-rose-500 hover:underline"
                   >
-                    Tout retirer
+                    {tr("Tout retirer", "إزالة الكل", "Clear all")}
                   </button>
                 )}
               </div>
@@ -2441,7 +2522,7 @@ const initFb = agency.socials?.facebookName || "";
                       }`}
                     >
                       {active ? "✓ " : "+ "}
-                      {m.label}
+                      {tr(m.label[0], m.label[1], m.label[2])}
                     </button>
                   );
                 })}
@@ -2451,7 +2532,7 @@ const initFb = agency.socials?.facebookName || "";
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
               <div>
                 <label className="text-xs font-black uppercase text-slate-500 block mb-1.5">
-                  Style Bloc Prix
+                  {tr("Style Bloc Prix", "شكل بطاقة السعر", "Price Card Style")}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -2463,7 +2544,8 @@ const initFb = agency.socials?.facebookName || "";
                         : "border-slate-200 dark:border-slate-800 text-slate-500"
                     }`}
                   >
-                    <Ticket className="w-3.5 h-3.5" /> Ticket VIP
+                    <Ticket className="w-3.5 h-3.5" />{" "}
+                    {tr("Ticket VIP", "تذكرة VIP", "VIP Ticket")}
                   </button>
                   <button
                     type="button"
@@ -2474,14 +2556,15 @@ const initFb = agency.socials?.facebookName || "";
                         : "border-slate-200 dark:border-slate-800 text-slate-500"
                     }`}
                   >
-                    <RectangleHorizontal className="w-3.5 h-3.5" /> Moderne
+                    <RectangleHorizontal className="w-3.5 h-3.5" />{" "}
+                    {tr("Moderne", "عصري", "Modern")}
                   </button>
                 </div>
               </div>
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500 block mb-1.5">
-                  QR Code Site Vitrine
+                  {tr("QR Code Site Vitrine", "رمز QR لموقع الوكالة", "Storefront QR Code")}
                 </label>
                 <button
                   type="button"
@@ -2493,7 +2576,11 @@ const initFb = agency.socials?.facebookName || "";
                   }`}
                 >
                   <QrCode className="w-4 h-4" />
-                  <span>{showQrCode ? "QR Vitrine Activé" : "Ajouter QR Vitrine"}</span>
+                  <span>
+                    {showQrCode
+                      ? tr("QR Vitrine Activé", "رمز QR مفعّل", "Storefront QR Active")
+                      : tr("Ajouter QR Vitrine", "إضافة رمز QR", "Add Storefront QR")}
+                  </span>
                 </button>
               </div>
             </div>
@@ -2503,7 +2590,11 @@ const initFb = agency.socials?.facebookName || "";
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-black text-slate-900 dark:text-white">
-                3. Textes &amp; Tarif sur l&apos;Affiche
+                {tr(
+                  "3. Textes & Tarif sur l'Affiche",
+                  "3. النصوص والسعر على التصميم",
+                  "3. Flyer Texts & Pricing"
+                )}
               </h2>
 
               <button
@@ -2517,11 +2608,13 @@ const initFb = agency.socials?.facebookName || "";
               >
                 {showPrice ? (
                   <>
-                    <Eye className="w-3.5 h-3.5" /> Prix affiché
+                    <Eye className="w-3.5 h-3.5" />{" "}
+                    {tr("Prix affiché", "السعر ظاهر", "Price shown")}
                   </>
                 ) : (
                   <>
-                    <EyeOff className="w-3.5 h-3.5" /> Prix masqué (Sur demande)
+                    <EyeOff className="w-3.5 h-3.5" />{" "}
+                    {tr("Prix masqué (Sur demande)", "السعر مخفي (عند الطلب)", "Price hidden (On request)")}
                   </>
                 )}
               </button>
@@ -2530,7 +2623,7 @@ const initFb = agency.socials?.facebookName || "";
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Badge / Étiquette
+                  {tr("Badge / Étiquette", "الشريط العلوي", "Badge / Tag")}
                 </label>
                 <input
                   type="text"
@@ -2543,14 +2636,14 @@ const initFb = agency.socials?.facebookName || "";
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Bouton Action
+                  {tr("Bouton Action", "زر الحجز", "Action Button")}
                 </label>
                 <input
                   type="text"
                   dir={flyerLang === "ar" ? "rtl" : "ltr"}
                   value={ctaText}
                   onChange={(e) => setCtaText(e.target.value)}
-                  placeholder="Ex: Réservez vite !"
+                  placeholder={tr("Ex: Réservez vite !", "مثال: احجز الآن!", "e.g. Book now!")}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-amber-400"
                 />
               </div>
@@ -2559,7 +2652,7 @@ const initFb = agency.socials?.facebookName || "";
                 <>
                   <div>
                     <label className="text-xs font-black uppercase text-slate-500">
-                      Prix Promo / Actuel (DA)
+                      {tr("Prix Promo / Actuel (DA)", "السعر الحالي (دج)", "Current Price (DA)")}
                     </label>
                     <input
                       type="number"
@@ -2575,14 +2668,14 @@ const initFb = agency.socials?.facebookName || "";
 
                   <div>
                     <label className="text-xs font-black uppercase text-slate-500">
-                      Ancien Prix Barré (Optionnel)
+                      {tr("Ancien Prix Barré (Optionnel)", "السعر القديم المشطوب (اختياري)", "Old Strikethrough Price (Optional)")}
                     </label>
                     <input
                       type="number"
                       min={0}
                       step={1000}
                       value={oldPrice || ""}
-                      placeholder="Ex: 215000 (affiche -12%)"
+                      placeholder={tr("Ex: 215000 (affiche -12%)", "مثال: 215000 (يظهر -12%)", "e.g. 215000 (shows -12%)")}
                       onChange={(e) =>
                         setOldPrice(Math.max(0, Number(e.target.value) || 0))
                       }
@@ -2594,7 +2687,7 @@ const initFb = agency.socials?.facebookName || "";
 
               <div className="sm:col-span-2">
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Titre Principal
+                  {tr("Titre Principal", "العنوان الرئيسي", "Main Title")}
                 </label>
                 <input
                   type="text"
@@ -2607,7 +2700,7 @@ const initFb = agency.socials?.facebookName || "";
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Destination
+                  {tr("Destination", "الوجهة", "Destination")}
                 </label>
                 <input
                   type="text"
@@ -2620,7 +2713,7 @@ const initFb = agency.socials?.facebookName || "";
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Dates / Départ
+                  {tr("Dates / Départ", "التواريخ / الانطلاق", "Dates / Departure")}
                 </label>
                 <input
                   type="text"
@@ -2633,14 +2726,18 @@ const initFb = agency.socials?.facebookName || "";
 
               <div className="sm:col-span-2 space-y-2.5">
                 <label className="text-xs font-black uppercase text-slate-500 block">
-                  3 Points Forts (Inclus dans le séjour)
+                  {tr(
+                    "3 Points Forts (Inclus dans le séjour)",
+                    "3 مميزات رئيسية (مشمولة في العرض)",
+                    "3 Key Highlights (Included)"
+                  )}
                 </label>
                 <input
                   type="text"
                   dir={flyerLang === "ar" ? "rtl" : "ltr"}
                   value={h1}
                   onChange={(e) => setH1(e.target.value)}
-                  placeholder="Point fort 1 (ex: Vol A/R inclus)"
+                  placeholder={tr("Point fort 1", "الميزة 1", "Highlight 1")}
                   className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-bold"
                 />
                 <input
@@ -2648,7 +2745,7 @@ const initFb = agency.socials?.facebookName || "";
                   dir={flyerLang === "ar" ? "rtl" : "ltr"}
                   value={h2}
                   onChange={(e) => setH2(e.target.value)}
-                  placeholder="Point fort 2 (ex: Hôtel 4★ Petit-déjeuner)"
+                  placeholder={tr("Point fort 2", "الميزة 2", "Highlight 2")}
                   className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-bold"
                 />
                 <input
@@ -2656,26 +2753,30 @@ const initFb = agency.socials?.facebookName || "";
                   dir={flyerLang === "ar" ? "rtl" : "ltr"}
                   value={h3}
                   onChange={(e) => setH3(e.target.value)}
-                  placeholder="Point fort 3 (ex: Transferts & Guide)"
+                  placeholder={tr("Point fort 3", "الميزة 3", "Highlight 3")}
                   className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-bold"
                 />
               </div>
 
-         <div className="sm:col-span-2 space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+              {/* RÉSEAUX SOCIAUX PRÉ-REMPLIS + CASES À COCHER */}
+              <div className="sm:col-span-2 space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Réseaux Sociaux sur le Flyer (cocher pour afficher)
+                    {tr(
+                      "Réseaux Sociaux sur le Flyer (cocher pour afficher)",
+                      "حسابات التواصل على التصميم (حدد لإظهارها)",
+                      "Social Handles on Flyer (check to show)"
+                    )}
                   </label>
                   <Link
                     href="/dashboard/parametres"
                     className="text-[11px] font-bold text-sky-600 hover:underline"
                   >
-                    Modifier dans Paramètres
+                    {tr("Modifier dans Paramètres", "تعديل في الإعدادات", "Edit in Settings")}
                   </Link>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {/* Facebook */}
                   <div
                     className={`p-3 rounded-2xl border-2 space-y-2 transition-all ${
                       showFb
@@ -2699,12 +2800,11 @@ const initFb = agency.socials?.facebookName || "";
                         setFbName(e.target.value);
                         if (e.target.value.trim()) setShowFb(true);
                       }}
-                      placeholder="Nom page FB"
+                      placeholder={tr("Nom page FB", "اسم صفحة فيسبوك", "FB Page name")}
                       className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold outline-none focus:border-blue-500"
                     />
                   </div>
 
-                  {/* Instagram */}
                   <div
                     className={`p-3 rounded-2xl border-2 space-y-2 transition-all ${
                       showIg
@@ -2729,12 +2829,11 @@ const initFb = agency.socials?.facebookName || "";
                         setIgName(e.target.value);
                         if (e.target.value.trim()) setShowIg(true);
                       }}
-                      placeholder="@compte_ig"
+                      placeholder="@instagram"
                       className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold outline-none focus:border-pink-500"
                     />
                   </div>
 
-                  {/* TikTok */}
                   <div
                     className={`p-3 rounded-2xl border-2 space-y-2 transition-all ${
                       showTk
@@ -2759,7 +2858,7 @@ const initFb = agency.socials?.facebookName || "";
                         setTkName(e.target.value);
                         if (e.target.value.trim()) setShowTk(true);
                       }}
-                      placeholder="@compte_tiktok"
+                      placeholder="@tiktok"
                       className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold outline-none focus:border-amber-500"
                     />
                   </div>
@@ -2774,14 +2873,16 @@ const initFb = agency.socials?.facebookName || "";
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-black text-slate-900 dark:text-white">
-                Aperçu HD ({format === "SQUARE" ? "1080×1080" : "1080×1920"})
+                {tr("Aperçu HD", "معاينة عالية الدقة", "HD Preview")} (
+                {format === "SQUARE" ? "1080×1080" : "1080×1920"})
               </h2>
               <button
                 type="button"
                 onClick={handleDownloadPng}
                 className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 font-black text-xs inline-flex items-center gap-1.5 hover:opacity-90"
               >
-                <Download className="w-4 h-4" /> Télécharger PNG
+                <Download className="w-4 h-4" />{" "}
+                {tr("Télécharger PNG", "تحميل PNG", "Download PNG")}
               </button>
             </div>
 
@@ -2801,10 +2902,15 @@ const initFb = agency.socials?.facebookName || "";
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <Wand2 className="w-5 h-5 text-indigo-500" /> Textes Publicitaires IA
+                  <Wand2 className="w-5 h-5 text-indigo-500" />{" "}
+                  {tr("Textes Publicitaires IA", "نصوص إعلانية بالذكاء الاصطناعي", "AI Ad Copy")}
                 </h2>
                 <p className="text-xs font-medium text-slate-500">
-                  Prêts à coller sur Facebook, Instagram, TikTok et WhatsApp.
+                  {tr(
+                    "Prêts à coller sur Facebook, Instagram, TikTok et WhatsApp.",
+                    "جاهزة للنسخ والنشر على فيسبوك، إنستغرام، تيك توك وواتساب.",
+                    "Ready to paste on Facebook, Instagram, TikTok, and WhatsApp."
+                  )}
                 </p>
               </div>
               <button
@@ -2818,7 +2924,11 @@ const initFb = agency.socials?.facebookName || "";
                 ) : (
                   <Sparkles className="w-4 h-4" />
                 )}
-                <span>{generatedCopy.fr ? "Régénérer" : "Générer 4 Textes"}</span>
+                <span>
+                  {generatedCopy.fr
+                    ? tr("Régénérer", "إعادة التوليد", "Regenerate")
+                    : tr("Générer 4 Textes", "توليد 4 نصوص", "Generate 4 Copies")}
+                </span>
               </button>
             </div>
 
@@ -2863,8 +2973,8 @@ const initFb = agency.socials?.facebookName || "";
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold text-slate-400">
                     {aiSource === "ai"
-                      ? "✨ Généré par Safar AI (Groq)"
-                      : "✨ Modèle marketing prêt à l'emploi"}
+                      ? tr("✨ Généré par Safar AI (Groq)", "✨ مُولّد بواسطة ذكاء سفر (Groq)", "✨ Generated by Safar AI (Groq)")
+                      : tr("✨ Modèle marketing prêt à l'emploi", "✨ قالب تسويقي جاهز للنشر", "✨ Ready-to-use marketing template")}
                   </span>
                   <button
                     type="button"
@@ -2873,11 +2983,13 @@ const initFb = agency.socials?.facebookName || "";
                   >
                     {copiedKey === copyTab ? (
                       <>
-                        <Check className="w-4 h-4" /> Copié !
+                        <Check className="w-4 h-4" />{" "}
+                        {tr("Copié !", "تم النسخ!", "Copied!")}
                       </>
                     ) : (
                       <>
-                        <Copy className="w-4 h-4" /> Copier ce texte
+                        <Copy className="w-4 h-4" />{" "}
+                        {tr("Copier ce texte", "نسخ هذا النص", "Copy text")}
                       </>
                     )}
                   </button>
@@ -2887,7 +2999,11 @@ const initFb = agency.socials?.facebookName || "";
               <div className="p-8 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-2">
                 <Sparkles className="w-8 h-8 text-indigo-400 mx-auto" />
                 <p className="text-xs font-bold text-slate-500">
-                  Clique sur « Générer 4 Textes » pour créer instantanément tes publications en Français, Arabe, Darija algérienne et WhatsApp.
+                  {tr(
+                    "Clique sur « Générer 4 Textes » pour créer instantanément tes publications en Français, Arabe, Darija algérienne et WhatsApp.",
+                    "اضغط على « توليد 4 نصوص » لإنشاء منشورات جاهزة بالفرنسية، العربية، الدارجة الجزائرية وواتساب فوراً.",
+                    "Click 'Generate 4 Copies' to instantly create posts in French, Arabic, Algerian Darija, and WhatsApp."
+                  )}
                 </p>
               </div>
             )}
