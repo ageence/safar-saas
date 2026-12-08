@@ -21,6 +21,7 @@ import {
   Users,
 } from "lucide-react";
 import { INVENTRA_BRAND } from "@/lib/brand";
+import { useLanguage } from "@/components/language-provider";
 
 type CurrencyCode = "DZD" | "EUR" | "SAR" | "USD";
 type CostScope = "PER_PAX" | "FIXED";
@@ -91,10 +92,6 @@ function escapeHtml(value: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
-function fmtDA(amount: number): string {
-  return `${new Intl.NumberFormat("fr-DZ").format(Math.round(amount))} DA`;
-}
-
 function fmtNumber(amount: number): string {
   return new Intl.NumberFormat("fr-DZ", { maximumFractionDigits: 2 }).format(amount);
 }
@@ -138,6 +135,14 @@ export function RentabiliteClient({
   agency: { id: string; name: string; phone: string | null; address: string };
   programs: LinkedProgram[];
 }) {
+  const { lang, dir, tr } = useLanguage();
+  const isAr = lang === "ar";
+  const dateLocale = lang === "en" ? "en-US" : "fr-FR";
+  const currency = isAr ? "دج" : "DA";
+
+  const fmtDA = (amount: number) =>
+    `${new Intl.NumberFormat("fr-DZ").format(Math.round(amount || 0))} ${currency}`;
+
   const storageKey = `safar_profitability_scenarios_${agency.id}`;
 
   const [title, setTitle] = useState("Simulation Omra 15 Jours");
@@ -173,6 +178,27 @@ export function RentabiliteClient({
     }
   };
 
+  const getLocalizedTemplate = (kind: "OMRA" | "VOYAGE"): CostItem[] => {
+    if (kind === "OMRA") {
+      return [
+        { id: `om-1-${Date.now()}`, label: tr("Billet d'avion Aller/Retour", "تذكرة طيران ذهاب وإياب", "Round-trip Flight Ticket"), scope: "PER_PAX", currency: "DZD", unitAmount: 115000, qty: 1 },
+        { id: `om-2-${Date.now()}`, label: tr("Hôtel Makkah (par nuit / pers.)", "فندق مكة (لليلة / شخص)", "Makkah Hotel (per night / pax)"), scope: "PER_PAX", currency: "SAR", unitAmount: 140, qty: 8 },
+        { id: `om-3-${Date.now()}`, label: tr("Hôtel Madinah (par nuit / pers.)", "فندق المدينة (لليلة / شخص)", "Madinah Hotel (per night / pax)"), scope: "PER_PAX", currency: "SAR", unitAmount: 110, qty: 5 },
+        { id: `om-4-${Date.now()}`, label: tr("Visa Omra & Assurance", "تأشيرة العمرة والتأمين", "Umrah Visa & Insurance"), scope: "PER_PAX", currency: "SAR", unitAmount: 550, qty: 1 },
+        { id: `om-5-${Date.now()}`, label: tr("Transport Bus Arabie Saoudite (Groupe)", "حافلة النقل السعودية (للمجموعة)", "Saudi Bus Transport (Group)"), scope: "FIXED", currency: "SAR", unitAmount: 6500, qty: 1 },
+        { id: `om-6-${Date.now()}`, label: tr("Mourafiq / Encadrement & Frais Fixes", "المرافق والمصاريف الثابتة", "Guide & Fixed Group Expenses"), scope: "FIXED", currency: "DZD", unitAmount: 180000, qty: 1 },
+      ];
+    }
+    return [
+      { id: `vy-1-${Date.now()}`, label: tr("Billet d'avion Aller/Retour", "تذكرة طيران ذهاب وإياب", "Round-trip Flight Ticket"), scope: "PER_PAX", currency: "DZD", unitAmount: 68000, qty: 1 },
+      { id: `vy-2-${Date.now()}`, label: tr("Hôtel (par nuit / voyageur)", "الفندق (لليلة / مسافر)", "Hotel (per night / traveler)"), scope: "PER_PAX", currency: "EUR", unitAmount: 45, qty: 7 },
+      { id: `vy-3-${Date.now()}`, label: tr("Transferts & Excursions", "التنقلات والجولات السياحية", "Transfers & Excursions"), scope: "PER_PAX", currency: "EUR", unitAmount: 55, qty: 1 },
+      { id: `vy-4-${Date.now()}`, label: tr("Assurance voyage", "تأمين السفر", "Travel Insurance"), scope: "PER_PAX", currency: "DZD", unitAmount: 2500, qty: 1 },
+      { id: `vy-5-${Date.now()}`, label: tr("Guide & Accompagnateur (Groupe)", "المرشد والمرافق (للمجموعة)", "Tour Guide (Group)"), scope: "FIXED", currency: "EUR", unitAmount: 600, qty: 1 },
+      { id: `vy-6-${Date.now()}`, label: tr("Sponsoring / Publicité & Frais Fixes", "الإعلانات والمصاريف الثابتة", "Marketing & Fixed Costs"), scope: "FIXED", currency: "DZD", unitAmount: 50000, qty: 1 },
+    ];
+  };
+
   // Charger un programme existant depuis la BDD
   const handleSelectProgram = (programId: string) => {
     setSelectedProgramId(programId);
@@ -183,35 +209,30 @@ export function RentabiliteClient({
     setCategory(prog.kind);
     if (prog.sellingPrice > 0) setSellingPrice(prog.sellingPrice);
     setPaxCount(prog.bookedCount > 0 ? prog.bookedCount : Math.max(15, prog.capacity));
-    setCosts(
-      (prog.kind === "OMRA" ? OMRA_TEMPLATE : VOYAGE_TEMPLATE).map((c) => ({
-        ...c,
-        id: `${c.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      }))
-    );
+    setCosts(getLocalizedTemplate(prog.kind));
   };
 
   const applyTemplate = (kind: "OMRA" | "VOYAGE" | "CUSTOM") => {
     setSelectedProgramId("");
     setCategory(kind);
     if (kind === "OMRA") {
-      setTitle("Simulation Omra 15 Jours");
+      setTitle(tr("Simulation Omra 15 Jours", "دراسة عمرة 15 يوماً", "15-Day Umrah Simulation"));
       setPaxCount(35);
       setSellingPrice(295000);
-      setCosts(OMRA_TEMPLATE.map((c, idx) => ({ ...c, id: `om-${idx}-${Date.now()}` })));
+      setCosts(getLocalizedTemplate("OMRA"));
     } else if (kind === "VOYAGE") {
-      setTitle("Voyage Organisé Istanbul 8 Jours");
+      setTitle(tr("Voyage Organisé Istanbul 8 Jours", "رحلة منظمة إسطنبول 8 أيام", "8-Day Istanbul Organized Trip"));
       setPaxCount(25);
       setSellingPrice(195000);
-      setCosts(VOYAGE_TEMPLATE.map((c, idx) => ({ ...c, id: `vy-${idx}-${Date.now()}` })));
+      setCosts(getLocalizedTemplate("VOYAGE"));
     } else {
-      setTitle("Nouvelle Simulation Personnalisée");
+      setTitle(tr("Nouvelle Simulation Personnalisée", "دراسة ربحية مخصصة جديدة", "New Custom Simulation"));
       setPaxCount(20);
       setSellingPrice(150000);
       setCosts([
         {
           id: `c-${Date.now()}`,
-          label: "Prestation principale",
+          label: tr("Prestation principale", "الخدمة الرئيسية", "Main service"),
           scope: "PER_PAX",
           currency: "EUR",
           unitAmount: 300,
@@ -310,7 +331,6 @@ export function RentabiliteClient({
     const marginPercent =
       totalRevenueDzd > 0 ? (netProfitDzd / totalRevenueDzd) * 100 : 0;
 
-    // Seuil de rentabilité (Break-even)
     const contributionPerPax = safePrice - variableCostPerPaxDzd;
     const breakEvenImpossible = contributionPerPax <= 0;
     const breakEvenPax = breakEvenImpossible
@@ -319,12 +339,10 @@ export function RentabiliteClient({
       ? 1
       : Math.ceil(totalFixedCostDzd / contributionPerPax);
 
-    // Prix de vente conseillé pour atteindre la marge cible
     const clampedTarget = Math.min(80, Math.max(1, targetMarginPct));
     const rawRecommendedPrice = costPerPaxDzd / (1 - clampedTarget / 100);
     const recommendedPrice = Math.ceil(rawRecommendedPrice / 500) * 500;
 
-    // Stress-test taux de change (+5 DA et +10 DA sur toutes les devises étrangères)
     const totalForeignUnits =
       currencyExposure.EUR + currencyExposure.SAR + currencyExposure.USD;
     const profitPlus5 = netProfitDzd - totalForeignUnits * 5;
@@ -358,7 +376,9 @@ export function RentabiliteClient({
     const newEntry: SavedScenario = {
       id: `sc-${Date.now()}`,
       savedAt: new Date().toISOString(),
-      title: title.trim() || "Simulation sans titre",
+      title:
+        title.trim() ||
+        tr("Simulation sans titre", "دراسة بدون عنوان", "Untitled simulation"),
       category,
       paxCount: calc.safePax,
       sellingPrice: calc.safePrice,
@@ -385,43 +405,57 @@ export function RentabiliteClient({
     persistScenarios(savedScenarios.filter((s) => s.id !== id));
   };
 
-  // EXPORT PDF A4 ISOLÉ (ZÉRO PAGE BLANCHE)
+  // EXPORT PDF A4 ISOLÉ (TOUJOURS BLANC EN MODE SOMBRE + TRILINGUE)
   const handlePrintReport = () => {
-    const todayStr = new Date().toLocaleDateString("fr-FR");
+    const todayStr = new Date().toLocaleDateString(dateLocale);
+    const alignStart = isAr ? "right" : "left";
+    const alignEnd = isAr ? "left" : "right";
 
     const rowsHtml = calc.enrichedLines
       .map(
         (line, i) => `
         <tr class="${i % 2 === 1 ? "alt" : ""}">
-          <td>${escapeHtml(line.label || "Poste de coût")}</td>
-          <td class="center">${line.scope === "PER_PAX" ? "Par client" : "Fixe groupe"}</td>
+          <td>${escapeHtml(line.label || tr("Poste de coût", "بند تكلفة", "Cost item"))}</td>
+          <td class="center">${
+            line.scope === "PER_PAX"
+              ? tr("Par client", "لكل مسافر", "Per traveler")
+              : tr("Fixe groupe", "ثابت للمجموعة", "Fixed group")
+          }</td>
           <td class="center">${fmtNumber(line.qty)}</td>
-          <td class="right mono">${fmtNumber(line.unitAmount)} ${escapeHtml(line.currency)}</td>
-          <td class="right mono">${fmtNumber(line.groupForeign)} ${escapeHtml(line.currency)}</td>
-          <td class="right bold">${escapeHtml(fmtDA(line.groupDzd))}</td>
+          <td class="end mono" dir="ltr">${fmtNumber(line.unitAmount)} ${escapeHtml(line.currency)}</td>
+          <td class="end mono" dir="ltr">${fmtNumber(line.groupForeign)} ${escapeHtml(line.currency)}</td>
+          <td class="end bold">${escapeHtml(fmtDA(line.groupDzd))}</td>
         </tr>
       `
       )
       .join("");
 
     const breakEvenTxt = calc.breakEvenImpossible
-      ? "Impossible (prix inférieur au coût variable)"
-      : `${calc.breakEvenPax} inscrit(s) minimum`;
+      ? tr(
+          "Impossible (prix inférieur au coût variable)",
+          "غير ممكن (السعر أقل من التكلفة المتغيرة)",
+          "Impossible (price below variable cost)"
+        )
+      : tr(
+          `${calc.breakEvenPax} inscrit(s) minimum`,
+          `${calc.breakEvenPax} مسجل على الأقل`,
+          `${calc.breakEvenPax} minimum traveler(s)`
+        );
 
     const html = `<!DOCTYPE html>
-<html lang="fr">
+<html lang="${lang}" dir="${dir}">
 <head>
   <meta charset="utf-8" />
-  <title>Fiche Rentabilité — ${escapeHtml(title)}</title>
+  <title>${tr("Fiche Rentabilité", "بطاقة دراسة الربحية", "Profitability Report")} — ${escapeHtml(title)}</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: A4 portrait; margin: 12mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #0f172a; background: #fff; font-size: 11px; line-height: 1.45; }
+    :root, html, body { color-scheme: light only !important; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #0f172a !important; background: #ffffff !important; background-color: #ffffff !important; font-size: 11px; line-height: 1.45; }
     .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
-    .header h1 { margin: 0; font-size: 19px; font-weight: 900; text-transform: uppercase; }
+    .header h1 { margin: 0; font-size: 19px; font-weight: 900; text-transform: uppercase; color: #0f172a; }
     .header h2 { margin: 0; font-size: 14px; font-weight: 900; text-transform: uppercase; color: #0369a1; }
     .muted { color: #64748b; margin: 2px 0 0 0; }
-    .right { text-align: right; }
+    .end { text-align: ${alignEnd}; }
     .center { text-align: center; }
     .bold { font-weight: 700; }
     .mono { font-family: "Courier New", monospace; }
@@ -431,16 +465,16 @@ export function RentabiliteClient({
     .meta-val { font-size: 13px; font-weight: 900; margin-top: 2px; }
     .rates { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; padding: 8px 10px; margin-bottom: 14px; font-size: 10.5px; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-    th, td { border: 1px solid #cbd5e1; padding: 6px 7px; text-align: left; }
-    th { background: #e2e8f0; font-size: 9.5px; text-transform: uppercase; font-weight: 800; }
-    tr.alt { background: #f8fafc; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 7px; text-align: ${alignStart}; background: #ffffff; color: #0f172a; }
+    th { background: #e2e8f0 !important; font-size: 9.5px; text-transform: uppercase; font-weight: 800; }
+    tr.alt td { background: #f8fafc; }
     .summary-box { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
     .box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; background: #f8fafc; }
     .box h3 { margin: 0 0 8px 0; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
     .row { display: flex; justify-content: space-between; margin: 4px 0; }
     .profit-pos { color: #047857; font-weight: 900; font-size: 13px; }
     .profit-neg { color: #be123c; font-weight: 900; font-size: 13px; }
-    .inventra-footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 9px; color: #64748b; }
+    .inventra-footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 9px; color: #64748b; direction: ltr; }
   </style>
 </head>
 <body>
@@ -448,37 +482,35 @@ export function RentabiliteClient({
     <div>
       <h1>${escapeHtml(agency.name)}</h1>
       ${agency.address ? `<p class="muted">${escapeHtml(agency.address)}</p>` : ""}
-      ${agency.phone ? `<p class="muted">Tél : ${escapeHtml(agency.phone)}</p>` : ""}
+      ${agency.phone ? `<p class="muted" dir="ltr">${tr("Tél", "الهاتف", "Tel")} : ${escapeHtml(agency.phone)}</p>` : ""}
     </div>
-    <div class="right">
-      <h2>Étude de Rentabilité Multi-Devises</h2>
+    <div class="end">
+      <h2>${tr("Étude de Rentabilité Multi-Devises", "دراسة الربحية متعددة العملات", "Multi-Currency Profitability Study")}</h2>
       <p class="bold" style="margin:3px 0 0 0; font-size:12px;">${escapeHtml(title)}</p>
-      <p class="muted">Édité le ${escapeHtml(todayStr)}</p>
+      <p class="muted">${tr("Édité le", "صدر بتاريخ", "Issued on")} ${escapeHtml(todayStr)}</p>
     </div>
   </div>
 
   <div class="rates">
-    <strong>Taux de change appliqués :</strong>
-    1 EUR = <strong>${rates.EUR} DA</strong> •
-    1 SAR = <strong>${rates.SAR} DA</strong> •
-    1 USD = <strong>${rates.USD} DA</strong>
+    <strong>${tr("Taux de change appliqués :", "أسعار الصرف المعتمدة :", "Applied exchange rates:")}</strong>
+    <span dir="ltr">1 EUR = <strong>${rates.EUR} ${currency}</strong> • 1 SAR = <strong>${rates.SAR} ${currency}</strong> • 1 USD = <strong>${rates.USD} ${currency}</strong></span>
   </div>
 
   <div class="meta-grid">
     <div class="meta-card">
-      <div class="meta-label">Effectif Groupe</div>
+      <div class="meta-label">${tr("Effectif Groupe", "عدد المسافرين", "Group Size")}</div>
       <div class="meta-val">${calc.safePax} PAX</div>
     </div>
     <div class="meta-card">
-      <div class="meta-label">Prix de Vente / Client</div>
+      <div class="meta-label">${tr("Prix de Vente / Client", "سعر البيع / مسافر", "Selling Price / Pax")}</div>
       <div class="meta-val">${escapeHtml(fmtDA(calc.safePrice))}</div>
     </div>
     <div class="meta-card">
-      <div class="meta-label">Coût de Revient / Client</div>
+      <div class="meta-label">${tr("Coût de Revient / Client", "التكلفة / مسافر", "Unit Cost / Pax")}</div>
       <div class="meta-val">${escapeHtml(fmtDA(calc.costPerPaxDzd))}</div>
     </div>
     <div class="meta-card">
-      <div class="meta-label">Seuil de Rentabilité</div>
+      <div class="meta-label">${tr("Seuil de Rentabilité", "عتبة التوازن", "Break-Even Point")}</div>
       <div class="meta-val">${escapeHtml(breakEvenTxt)}</div>
     </div>
   </div>
@@ -486,12 +518,12 @@ export function RentabiliteClient({
   <table>
     <thead>
       <tr>
-        <th>Poste de Charge</th>
-        <th class="center">Type</th>
-        <th class="center">Qté / Nuits</th>
-        <th class="right">Coût Unitaire</th>
-        <th class="right">Total Devise (Groupe)</th>
-        <th class="right">Total DZD (Groupe)</th>
+        <th>${tr("Poste de Charge", "بند التكلفة", "Cost Item")}</th>
+        <th class="center">${tr("Type", "النوع", "Scope")}</th>
+        <th class="center">${tr("Qté / Nuits", "الكمية / الليالي", "Qty / Nights")}</th>
+        <th class="end">${tr("Coût Unitaire", "التكلفة الوحدوية", "Unit Cost")}</th>
+        <th class="end">${tr("Total Devise (Groupe)", "الإجمالي بالعملة", "Group Foreign Total")}</th>
+        <th class="end">${tr("Total DZD (Groupe)", "الإجمالي بالدينار", "Group DZD Total")}</th>
       </tr>
     </thead>
     <tbody>${rowsHtml}</tbody>
@@ -499,36 +531,36 @@ export function RentabiliteClient({
 
   <div class="summary-box">
     <div class="box">
-      <h3>Synthèse Financière du Groupe</h3>
-      <div class="row"><span>Chiffre d'affaires prévu :</span><strong>${escapeHtml(fmtDA(calc.totalRevenueDzd))}</strong></div>
-      <div class="row"><span>Charges fixes groupe :</span><span>${escapeHtml(fmtDA(calc.totalFixedCostDzd))}</span></div>
-      <div class="row"><span>Charges variables (${calc.safePax} PAX) :</span><span>${escapeHtml(fmtDA(calc.totalVariableCostDzd))}</span></div>
-      <div class="row"><span>Coût total du groupe :</span><strong>${escapeHtml(fmtDA(calc.totalGroupCostDzd))}</strong></div>
+      <h3>${tr("Synthèse Financière du Groupe", "الملخص المالي للمجموعة", "Group Financial Summary")}</h3>
+      <div class="row"><span>${tr("Chiffre d'affaires prévu :", "رقم الأعمال المتوقع :", "Expected Revenue:")}</span><strong>${escapeHtml(fmtDA(calc.totalRevenueDzd))}</strong></div>
+      <div class="row"><span>${tr("Charges fixes groupe :", "التكاليف الثابتة للمجموعة :", "Fixed group costs:")}</span><span>${escapeHtml(fmtDA(calc.totalFixedCostDzd))}</span></div>
+      <div class="row"><span>${tr(`Charges variables (${calc.safePax} PAX) :`, `التكاليف المتغيرة (${calc.safePax} مسافر) :`, `Variable costs (${calc.safePax} PAX):`)}</span><span>${escapeHtml(fmtDA(calc.totalVariableCostDzd))}</span></div>
+      <div class="row"><span>${tr("Coût total du groupe :", "التكلفة الإجمالية للمجموعة :", "Total group cost:")}</span><strong>${escapeHtml(fmtDA(calc.totalGroupCostDzd))}</strong></div>
       <div class="row" style="border-top:1px solid #cbd5e1; padding-top:6px; margin-top:6px;">
-        <span><strong>Bénéfice Net Groupe :</strong></span>
+        <span><strong>${tr("Bénéfice Net Groupe :", "صافي الربح للمجموعة :", "Net Group Profit:")}</strong></span>
         <span class="${calc.netProfitDzd >= 0 ? "profit-pos" : "profit-neg"}">${escapeHtml(fmtDA(calc.netProfitDzd))} (${calc.marginPercent.toFixed(1)}%)</span>
       </div>
-      <div class="row"><span>Bénéfice net / client :</span><strong>${escapeHtml(fmtDA(calc.profitPerPaxDzd))}</strong></div>
+      <div class="row"><span>${tr("Bénéfice net / client :", "صافي الربح / مسافر :", "Net profit / pax:")}</span><strong>${escapeHtml(fmtDA(calc.profitPerPaxDzd))}</strong></div>
     </div>
 
     <div class="box">
-      <h3>Besoins en Devises &amp; Sensibilité</h3>
-      <div class="row"><span>Total Euro (EUR) à prévoir :</span><strong class="mono">${fmtNumber(calc.currencyExposure.EUR)} €</strong></div>
-      <div class="row"><span>Total Riyal (SAR) à prévoir :</span><strong class="mono">${fmtNumber(calc.currencyExposure.SAR)} SAR</strong></div>
-      <div class="row"><span>Total Dollar (USD) à prévoir :</span><strong class="mono">${fmtNumber(calc.currencyExposure.USD)} $</strong></div>
+      <h3>${tr("Besoins en Devises & Sensibilité", "الاحتياجات من العملة الصعبة والمخاطر", "FX Needs & Sensitivity")}</h3>
+      <div class="row"><span>${tr("Total Euro (EUR) à prévoir :", "إجمالي الأورو المطلوب :", "Total EUR needed:")}</span><strong class="mono" dir="ltr">${fmtNumber(calc.currencyExposure.EUR)} €</strong></div>
+      <div class="row"><span>${tr("Total Riyal (SAR) à prévoir :", "إجمالي الريال المطلوب :", "Total SAR needed:")}</span><strong class="mono" dir="ltr">${fmtNumber(calc.currencyExposure.SAR)} SAR</strong></div>
+      <div class="row"><span>${tr("Total Dollar (USD) à prévoir :", "إجمالي الدولار المطلوب :", "Total USD needed:")}</span><strong class="mono" dir="ltr">${fmtNumber(calc.currencyExposure.USD)} $</strong></div>
       <div class="row" style="border-top:1px solid #cbd5e1; padding-top:6px; margin-top:6px;">
-        <span>Si devises +5 DA :</span>
+        <span>${tr("Si devises +5 DA :", "في حال ارتفاع الصرف +5 دج :", "If FX +5 DA:")}</span>
         <strong>${escapeHtml(fmtDA(calc.profitPlus5))}</strong>
       </div>
       <div class="row">
-        <span>Si devises +10 DA :</span>
+        <span>${tr("Si devises +10 DA :", "في حال ارتفاع الصرف +10 دج :", "If FX +10 DA:")}</span>
         <strong>${escapeHtml(fmtDA(calc.profitPlus10))}</strong>
       </div>
     </div>
   </div>
 
   <div class="inventra-footer">
-    Édité via <strong>${escapeHtml(INVENTRA_BRAND.fullName)}</strong> • ${escapeHtml(INVENTRA_BRAND.phoneDisplay)} • ${escapeHtml(INVENTRA_BRAND.email)} • IG/TikTok : @${escapeHtml(INVENTRA_BRAND.instagramLabel)}
+    ${escapeHtml(INVENTRA_BRAND.fullName)} • ${escapeHtml(INVENTRA_BRAND.phoneDisplay)} • ${escapeHtml(INVENTRA_BRAND.email)} • IG/TikTok : @${escapeHtml(INVENTRA_BRAND.instagramLabel)}
   </div>
 </body>
 </html>`;
@@ -543,7 +575,7 @@ export function RentabiliteClient({
       : 0;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-20 font-sans">
+    <div dir={dir} className="max-w-7xl mx-auto space-y-8 pb-20 font-sans">
       {/* HEADER */}
       <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 rounded-[2.5rem] p-7 md:p-10 shadow-2xl border border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div className="flex items-start sm:items-center gap-5">
@@ -552,13 +584,21 @@ export function RentabiliteClient({
           </div>
           <div>
             <p className="text-amber-400 text-xs font-black uppercase tracking-widest mb-1">
-              Pilotage Marges • Multi-Devises
+              {tr("Pilotage Marges • Multi-Devises", "حساب الهوامش • متعدد العملات", "Margin Control • Multi-Currency")}
             </p>
             <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-              Calculateur de Rentabilité (DZD / EUR / SAR / USD)
+              {tr(
+                "Calculateur de Rentabilité (DZD / EUR / SAR / USD)",
+                "حاسبة الربحية والعملات (DZD / EUR / SAR / USD)",
+                "Profitability Calculator (DZD / EUR / SAR / USD)"
+              )}
             </h1>
             <p className="text-slate-400 text-sm font-medium mt-1">
-              Calcule ton coût de revient réel, ton seuil de rentabilité et ta marge nette avant de lancer un groupe.
+              {tr(
+                "Calcule ton coût de revient réel, ton seuil de rentabilité et ta marge nette avant de lancer un groupe.",
+                "احسب التكلفة الحقيقية، عتبة التوازن وهامش الربح الصافي قبل إطلاق أي فوج أو رحلة.",
+                "Calculate real unit cost, break-even point, and net margin before launching a group."
+              )}
             </p>
           </div>
         </div>
@@ -570,7 +610,11 @@ export function RentabiliteClient({
             className="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-black text-xs inline-flex items-center justify-center gap-2 transition-colors"
           >
             <Save className="w-4 h-4 text-amber-400" />
-            <span>{saveToast ? "Sauvegardé !" : "Sauvegarder"}</span>
+            <span>
+              {saveToast
+                ? tr("Sauvegardé !", "تم الحفظ!", "Saved!")
+                : tr("Sauvegarder", "حفظ الدراسة", "Save")}
+            </span>
           </button>
           <button
             type="button"
@@ -578,34 +622,51 @@ export function RentabiliteClient({
             className="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-2 shadow-lg transition-colors"
           >
             <Printer className="w-4 h-4" />
-            <span>Exporter Fiche PDF</span>
+            <span>{tr("Exporter Fiche PDF", "تصدير PDF", "Export PDF Sheet")}</span>
           </button>
         </div>
       </div>
 
       {/* BARRE DE TAUX DE CHANGE + MODÈLES RAPIDES */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        {/* Taux de change */}
         <div className="xl:col-span-7 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Coins className="w-5 h-5 text-amber-500" /> Taux de Change Réels (Marché / Banque)
+              <Coins className="w-5 h-5 text-amber-500" />{" "}
+              {tr(
+                "Taux de Change Réels (Marché / Banque)",
+                "أسعار الصرف الحقيقية (السوق / البنك)",
+                "Real Exchange Rates (Market / Bank)"
+              )}
             </h2>
             <button
               type="button"
               onClick={() => setRates(DEFAULT_RATES)}
               className="text-xs font-bold text-slate-500 hover:text-amber-600 inline-flex items-center gap-1"
             >
-              <RefreshCw className="w-3.5 h-3.5" /> Taux par défaut
+              <RefreshCw className="w-3.5 h-3.5" />{" "}
+              {tr("Taux par défaut", "الأسعار الافتراضية", "Default rates")}
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {(
               [
-                { code: "EUR", label: "1 Euro (€)", badge: "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300" },
-                { code: "SAR", label: "1 Riyal (SAR)", badge: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" },
-                { code: "USD", label: "1 Dollar ($)", badge: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" },
+                {
+                  code: "EUR",
+                  label: tr("1 Euro (€)", "1 أورو (€)", "1 Euro (€)"),
+                  badge: "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
+                },
+                {
+                  code: "SAR",
+                  label: tr("1 Riyal (SAR)", "1 ريال سعودي (SAR)", "1 Riyal (SAR)"),
+                  badge: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+                },
+                {
+                  code: "USD",
+                  label: tr("1 Dollar ($)", "1 دولار ($)", "1 US Dollar ($)"),
+                  badge: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+                },
               ] as const
             ).map((cur) => (
               <div
@@ -629,7 +690,7 @@ export function RentabiliteClient({
                     }
                     className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-base font-black text-slate-900 dark:text-white outline-none focus:border-amber-400"
                   />
-                  <span className="text-xs font-black text-slate-400">DA</span>
+                  <span className="text-xs font-black text-slate-400">{currency}</span>
                 </div>
               </div>
             ))}
@@ -639,7 +700,8 @@ export function RentabiliteClient({
         {/* Charger un programme ou un modèle */}
         <div className="xl:col-span-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
           <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-indigo-500" /> Charger un Dossier ou Modèle
+            <Sparkles className="w-5 h-5 text-indigo-500" />{" "}
+            {tr("Charger un Dossier ou Modèle", "تحميل برنامج أو قالب جاهز", "Load Program or Template")}
           </h2>
 
           <div className="space-y-3">
@@ -648,10 +710,17 @@ export function RentabiliteClient({
               onChange={(e) => handleSelectProgram(e.target.value)}
               className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-800 dark:text-white outline-none focus:border-indigo-500"
             >
-              <option value="">Importer un Voyage / Programme Omra existant...</option>
+              <option value="">
+                {tr(
+                  "Importer un Voyage / Programme Omra existant...",
+                  "استيراد رحلة أو برنامج عمرة موجود...",
+                  "Import an existing Trip / Umrah program..."
+                )}
+              </option>
               {programs.map((p) => (
                 <option key={p.id} value={p.id}>
-                  [{p.kind}] {p.title} — {fmtDA(p.sellingPrice)} ({p.bookedCount} inscrits)
+                  [{p.kind}] {p.title} — {fmtDA(p.sellingPrice)} ({p.bookedCount}{" "}
+                  {tr("inscrits", "مسجل", "booked")})
                 </option>
               ))}
             </select>
@@ -666,7 +735,7 @@ export function RentabiliteClient({
                     : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
                 }`}
               >
-                <Moon className="w-3.5 h-3.5" /> Modèle Omra
+                <Moon className="w-3.5 h-3.5" /> {tr("Modèle Omra", "نموذج عمرة", "Umrah")}
               </button>
               <button
                 type="button"
@@ -677,7 +746,7 @@ export function RentabiliteClient({
                     : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
                 }`}
               >
-                <PlaneTakeoff className="w-3.5 h-3.5" /> Voyage
+                <PlaneTakeoff className="w-3.5 h-3.5" /> {tr("Voyage", "رحلة", "Trip")}
               </button>
               <button
                 type="button"
@@ -688,7 +757,7 @@ export function RentabiliteClient({
                     : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
                 }`}
               >
-                <Plus className="w-3.5 h-3.5" /> Vierge
+                <Plus className="w-3.5 h-3.5" /> {tr("Vierge", "فارغ", "Blank")}
               </button>
             </div>
           </div>
@@ -699,25 +768,26 @@ export function RentabiliteClient({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <p className="text-xs font-black uppercase text-slate-400">
-            Coût de Revient / Client
+            {tr("Coût de Revient / Client", "التكلفة / مسافر", "Unit Cost / Client")}
           </p>
           <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
             {fmtDA(calc.costPerPaxDzd)}
           </p>
           <p className="text-xs font-bold text-slate-500 mt-1">
-            Total groupe : {fmtDA(calc.totalGroupCostDzd)}
+            {tr("Total groupe", "إجمالي المجموعة", "Group total")} :{" "}
+            {fmtDA(calc.totalGroupCostDzd)}
           </p>
         </div>
 
         <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <p className="text-xs font-black uppercase text-slate-400">
-            Chiffre d&apos;Affaires Prévu
+            {tr("Chiffre d'Affaires Prévu", "رقم الأعمال المتوقع", "Expected Revenue")}
           </p>
           <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">
             {fmtDA(calc.totalRevenueDzd)}
           </p>
           <p className="text-xs font-bold text-slate-500 mt-1">
-            {calc.safePax} inscrits × {fmtDA(calc.safePrice)}
+            {calc.safePax} {tr("inscrits", "مسجل", "pax")} × {fmtDA(calc.safePrice)}
           </p>
         </div>
 
@@ -730,7 +800,7 @@ export function RentabiliteClient({
         >
           <div className="flex items-center justify-between">
             <p className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
-              Bénéfice Net Groupe
+              {tr("Bénéfice Net Groupe", "صافي الربح للمجموعة", "Net Group Profit")}
             </p>
             {isProfitable ? (
               <TrendingUp className="w-5 h-5 text-emerald-600" />
@@ -748,31 +818,36 @@ export function RentabiliteClient({
             {fmtDA(calc.netProfitDzd)}
           </p>
           <p className="text-xs font-bold text-slate-600 dark:text-slate-300 mt-1">
-            Marge : <strong>{calc.marginPercent.toFixed(1)}%</strong> •{" "}
-            {fmtDA(calc.profitPerPaxDzd)} / client
+            {tr("Marge", "الهامش", "Margin")} :{" "}
+            <strong>{calc.marginPercent.toFixed(1)}%</strong> •{" "}
+            {fmtDA(calc.profitPerPaxDzd)} / {tr("client", "مسافر", "pax")}
           </p>
         </div>
 
         <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <div className="flex items-center justify-between">
             <p className="text-xs font-black uppercase text-slate-400">
-              Seuil de Rentabilité
+              {tr("Seuil de Rentabilité", "عتبة التوازن", "Break-Even Point")}
             </p>
             <Target className="w-5 h-5 text-amber-500" />
           </div>
           {calc.breakEvenImpossible ? (
             <>
               <p className="text-lg font-black text-rose-600 mt-1">
-                Déficitaire !
+                {tr("Déficitaire !", "خسارة!", "Loss-making!")}
               </p>
               <p className="text-[11px] font-bold text-rose-500 mt-1">
-                Le prix ne couvre pas le coût variable ({fmtDA(calc.variableCostPerPaxDzd)})
+                {tr(
+                  `Le prix ne couvre pas le coût variable (${fmtDA(calc.variableCostPerPaxDzd)})`,
+                  `السعر لا يغطي التكلفة المتغيرة (${fmtDA(calc.variableCostPerPaxDzd)})`,
+                  `Price does not cover variable cost (${fmtDA(calc.variableCostPerPaxDzd)})`
+                )}
               </p>
             </>
           ) : (
             <>
               <p className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
-                {calc.breakEvenPax} inscrit(s)
+                {calc.breakEvenPax} {tr("inscrit(s)", "مسجل", "pax")}
               </p>
               <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 mt-2 overflow-hidden">
                 <div
@@ -786,24 +861,31 @@ export function RentabiliteClient({
               </div>
               <p className="text-[11px] font-bold text-slate-500 mt-1">
                 {calc.safePax >= (calc.breakEvenPax || 0)
-                  ? `Seuil dépassé (+${calc.safePax - (calc.breakEvenPax || 0)} clients bénéficiaires)`
-                  : `Il manque ${(calc.breakEvenPax || 0) - calc.safePax} inscrit(s) pour équilibrer`}
+                  ? tr(
+                      `Seuil dépassé (+${calc.safePax - (calc.breakEvenPax || 0)} clients bénéficiaires)`,
+                      `تم تجاوز العتبة (+${calc.safePax - (calc.breakEvenPax || 0)} مسافرين مربحين)`,
+                      `Break-even exceeded (+${calc.safePax - (calc.breakEvenPax || 0)} profitable pax)`
+                    )
+                  : tr(
+                      `Il manque ${(calc.breakEvenPax || 0) - calc.safePax} inscrit(s) pour équilibrer`,
+                      `ينقص ${(calc.breakEvenPax || 0) - calc.safePax} مسجل لتحقيق التوازن`,
+                      `${(calc.breakEvenPax || 0) - calc.safePax} more pax needed to break even`
+                    )}
               </p>
             </>
           )}
         </div>
       </div>
 
-      {/* CORPS PRINCIPAL : TABLEAU DES COÛTS + PANNEAU STRATÉGIQUE */}
+      {/* CORPS PRINCIPAL */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
         {/* COLONNE GAUCHE : PARAMÈTRES & POSTES DE COÛTS */}
         <div className="lg:col-span-8 space-y-6">
-          {/* Paramètres du groupe */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
               <div className="md:col-span-6">
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Nom du Voyage / Programme
+                  {tr("Nom du Voyage / Programme", "اسم الرحلة / البرنامج", "Trip / Program Name")}
                 </label>
                 <input
                   type="text"
@@ -815,20 +897,23 @@ export function RentabiliteClient({
 
               <div className="md:col-span-3">
                 <label className="text-xs font-black uppercase text-slate-500 flex items-center gap-1">
-                  <Users className="w-3.5 h-3.5" /> Nb. Voyageurs
+                  <Users className="w-3.5 h-3.5" />{" "}
+                  {tr("Nb. Voyageurs", "عدد المسافرين", "Travelers")}
                 </label>
                 <input
                   type="number"
                   min={1}
                   value={paxCount}
-                  onChange={(e) => setPaxCount(Math.max(1, Number(e.target.value) || 1))}
+                  onChange={(e) =>
+                    setPaxCount(Math.max(1, Number(e.target.value) || 1))
+                  }
                   className="w-full mt-1.5 px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-black text-sm text-slate-900 dark:text-white outline-none focus:border-amber-400"
                 />
               </div>
 
               <div className="md:col-span-3">
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Prix Vente (DA)
+                  {tr("Prix Vente (DA)", "سعر البيع (دج)", "Selling Price (DA)")}
                 </label>
                 <input
                   type="number"
@@ -849,10 +934,18 @@ export function RentabiliteClient({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-black text-slate-900 dark:text-white">
-                  Détail des Charges (Fixes &amp; Par Voyageur)
+                  {tr(
+                    "Détail des Charges (Fixes & Par Voyageur)",
+                    "تفاصيل التكاليف (الثابتة ولكل مسافر)",
+                    "Cost Breakdown (Fixed & Per Traveler)"
+                  )}
                 </h2>
                 <p className="text-xs font-medium text-slate-500">
-                  Saisis chaque coût dans sa devise d&apos;achat réelle — conversion automatique en DA.
+                  {tr(
+                    "Saisis chaque coût dans sa devise d'achat réelle — conversion automatique en DA.",
+                    "أدخل كل تكلفة بعملتها الحقيقية — يتم التحويل تلقائياً إلى الدينار.",
+                    "Enter each cost in its purchase currency — automatically converted to DA."
+                  )}
                 </p>
               </div>
               <button
@@ -860,7 +953,8 @@ export function RentabiliteClient({
                 onClick={addCostLine}
                 className="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 font-black text-xs inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
               >
-                <Plus className="w-4 h-4" /> Ajouter un Coût
+                <Plus className="w-4 h-4" />{" "}
+                {tr("Ajouter un Coût", "إضافة تكلفة", "Add Cost")}
               </button>
             </div>
 
@@ -873,9 +967,15 @@ export function RentabiliteClient({
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
                     <input
                       type="text"
-                      placeholder="Ex: Hôtel Makkah, Billet, Bus, Visa..."
+                      placeholder={tr(
+                        "Ex: Hôtel Makkah, Billet, Bus, Visa...",
+                        "مثال: فندق مكة، تذكرة، حافلة، تأشيرة...",
+                        "e.g. Makkah Hotel, Ticket, Bus, Visa..."
+                      )}
                       value={line.label}
-                      onChange={(e) => updateCostLine(line.id, "label", e.target.value)}
+                      onChange={(e) =>
+                        updateCostLine(line.id, "label", e.target.value)
+                      }
                       className="md:col-span-4 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-amber-400"
                     />
 
@@ -886,8 +986,12 @@ export function RentabiliteClient({
                       }
                       className="md:col-span-2 px-2.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-700 dark:text-slate-200 outline-none"
                     >
-                      <option value="PER_PAX">Par client</option>
-                      <option value="FIXED">Fixe groupe</option>
+                      <option value="PER_PAX">
+                        {tr("Par client", "لكل مسافر", "Per pax")}
+                      </option>
+                      <option value="FIXED">
+                        {tr("Fixe groupe", "ثابت للمجموعة", "Fixed group")}
+                      </option>
                     </select>
 
                     <div className="md:col-span-2 flex items-center gap-1">
@@ -898,8 +1002,8 @@ export function RentabiliteClient({
                         onChange={(e) =>
                           updateCostLine(line.id, "unitAmount", e.target.value)
                         }
-                        placeholder="Montant"
-                        className="w-full px-2.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-black text-right text-slate-900 dark:text-white outline-none focus:border-amber-400"
+                        placeholder={tr("Montant", "المبلغ", "Amount")}
+                        className="w-full px-2.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-black text-end text-slate-900 dark:text-white outline-none focus:border-amber-400"
                       />
                     </div>
 
@@ -925,8 +1029,10 @@ export function RentabiliteClient({
                         type="number"
                         min={1}
                         value={line.qty}
-                        onChange={(e) => updateCostLine(line.id, "qty", e.target.value)}
-                        title="Quantité / Nombre de nuits"
+                        onChange={(e) =>
+                          updateCostLine(line.id, "qty", e.target.value)
+                        }
+                        title={tr("Quantité / Nombre de nuits", "الكمية / عدد الليالي", "Quantity / Nights")}
                         className="w-full px-2 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-black text-center text-slate-900 dark:text-white outline-none"
                       />
                     </div>
@@ -945,14 +1051,18 @@ export function RentabiliteClient({
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-500 pt-1 border-t border-slate-200/60 dark:border-slate-800">
                     <span>
-                      {line.scope === "PER_PAX" ? "Coût / client" : "Coût fixe"} :{" "}
-                      <strong className="text-slate-700 dark:text-slate-200">
+                      {line.scope === "PER_PAX"
+                        ? tr("Coût / client", "التكلفة / مسافر", "Cost / pax")
+                        : tr("Coût fixe", "تكلفة ثابتة", "Fixed cost")}{" "}
+                      :{" "}
+                      <strong className="text-slate-700 dark:text-slate-200" dir="ltr">
                         {fmtNumber(line.foreignPerUnit)} {line.currency}
                       </strong>{" "}
                       ({fmtDA(line.dzdPerUnit)})
                     </span>
                     <span>
-                      Total groupe ({calc.safePax} PAX) :{" "}
+                      {tr("Total groupe", "إجمالي المجموعة", "Group total")} (
+                      {calc.safePax} PAX) :{" "}
                       <strong className="text-slate-900 dark:text-amber-400">
                         {fmtDA(line.groupDzd)}
                       </strong>
@@ -966,16 +1076,20 @@ export function RentabiliteClient({
 
         {/* COLONNE DROITE : PRIX CONSEILLÉ, DEVISES & STRESS-TEST */}
         <div className="lg:col-span-4 space-y-6">
-          {/* Assistant Prix de Vente Conseillé */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
             <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-emerald-500" /> Tarif Conseillé
+              <CheckCircle2 className="w-5 h-5 text-emerald-500" />{" "}
+              {tr("Tarif Conseillé", "السعر المقترح", "Recommended Price")}
             </h3>
 
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
-                <span>Marge nette souhaitée</span>
-                <span className="font-black text-emerald-600">{targetMarginPct}%</span>
+                <span>
+                  {tr("Marge nette souhaitée", "هامش الربح المطلوب", "Target net margin")}
+                </span>
+                <span className="font-black text-emerald-600">
+                  {targetMarginPct}%
+                </span>
               </div>
               <input
                 type="range"
@@ -991,7 +1105,7 @@ export function RentabiliteClient({
             <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-3">
               <div>
                 <p className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-400">
-                  Prix conseillé / client
+                  {tr("Prix conseillé / client", "السعر المقترح / مسافر", "Recommended / pax")}
                 </p>
                 <p className="text-xl font-black text-slate-900 dark:text-white">
                   {fmtDA(calc.recommendedPrice)}
@@ -1002,33 +1116,39 @@ export function RentabiliteClient({
                 onClick={() => setSellingPrice(calc.recommendedPrice)}
                 className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition-colors"
               >
-                Appliquer
+                {tr("Appliquer", "تطبيق", "Apply")}
               </button>
             </div>
           </div>
 
-          {/* Besoins en Devises & Risque Change */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
             <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-amber-500" /> Besoins en Devises &amp; Risque
+              <AlertTriangle className="w-5 h-5 text-amber-500" />{" "}
+              {tr("Besoins en Devises & Risque", "العملة الصعبة ومخاطر الصرف", "FX Needs & Risk")}
             </h3>
 
             <div className="space-y-2 text-xs font-bold">
               <div className="flex justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950">
-                <span className="text-slate-500">Total Euro à acheter :</span>
-                <span className="font-mono font-black text-sky-600">
+                <span className="text-slate-500">
+                  {tr("Total Euro à acheter :", "إجمالي الأورو المطلوب :", "Total EUR to buy:")}
+                </span>
+                <span className="font-mono font-black text-sky-600" dir="ltr">
                   {fmtNumber(calc.currencyExposure.EUR)} €
                 </span>
               </div>
               <div className="flex justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950">
-                <span className="text-slate-500">Total Riyal à acheter :</span>
-                <span className="font-mono font-black text-emerald-600">
+                <span className="text-slate-500">
+                  {tr("Total Riyal à acheter :", "إجمالي الريال المطلوب :", "Total SAR to buy:")}
+                </span>
+                <span className="font-mono font-black text-emerald-600" dir="ltr">
                   {fmtNumber(calc.currencyExposure.SAR)} SAR
                 </span>
               </div>
               <div className="flex justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950">
-                <span className="text-slate-500">Total Dollar à acheter :</span>
-                <span className="font-mono font-black text-amber-600">
+                <span className="text-slate-500">
+                  {tr("Total Dollar à acheter :", "إجمالي الدولار المطلوب :", "Total USD to buy:")}
+                </span>
+                <span className="font-mono font-black text-amber-600" dir="ltr">
                   {fmtNumber(calc.currencyExposure.USD)} $
                 </span>
               </div>
@@ -1037,10 +1157,16 @@ export function RentabiliteClient({
             {calc.totalForeignUnits > 0 && (
               <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/50 space-y-2">
                 <p className="text-[11px] font-black uppercase text-amber-800 dark:text-amber-300">
-                  Test hausse du taux de change
+                  {tr(
+                    "Test hausse du taux de change",
+                    "اختبار ارتفاع سعر الصرف",
+                    "FX Increase Stress Test"
+                  )}
                 </p>
                 <div className="flex justify-between text-xs font-bold">
-                  <span className="text-slate-600 dark:text-slate-300">Si devises +5 DA :</span>
+                  <span className="text-slate-600 dark:text-slate-300">
+                    {tr("Si devises +5 DA :", "إذا ارتفع الصرف +5 دج :", "If FX +5 DA:")}
+                  </span>
                   <span
                     className={`font-black ${
                       calc.profitPlus5 >= 0 ? "text-emerald-600" : "text-rose-600"
@@ -1050,7 +1176,9 @@ export function RentabiliteClient({
                   </span>
                 </div>
                 <div className="flex justify-between text-xs font-bold">
-                  <span className="text-slate-600 dark:text-slate-300">Si devises +10 DA :</span>
+                  <span className="text-slate-600 dark:text-slate-300">
+                    {tr("Si devises +10 DA :", "إذا ارتفع الصرف +10 دج :", "If FX +10 DA:")}
+                  </span>
                   <span
                     className={`font-black ${
                       calc.profitPlus10 >= 0 ? "text-emerald-600" : "text-rose-600"
@@ -1063,19 +1191,23 @@ export function RentabiliteClient({
             )}
           </div>
 
-          {/* Simulations sauvegardées */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
             <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <FolderOpen className="w-5 h-5 text-indigo-500" /> Simulations Sauvegardées (
+              <FolderOpen className="w-5 h-5 text-indigo-500" />{" "}
+              {tr("Simulations Sauvegardées", "الدراسات المحفوظة", "Saved Simulations")} (
               {savedScenarios.length})
             </h3>
 
             {savedScenarios.length === 0 ? (
               <p className="text-xs font-medium text-slate-400 text-center py-4">
-                Clique sur « Sauvegarder » pour archiver une étude de rentabilité.
+                {tr(
+                  "Clique sur « Sauvegarder » pour archiver une étude de rentabilité.",
+                  "اضغط على « حفظ الدراسة » لأرشفة دراسة الربحية.",
+                  "Click 'Save' to archive a profitability study."
+                )}
               </p>
             ) : (
-              <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-64 overflow-y-auto pe-1">
                 {savedScenarios.map((sc) => (
                   <div
                     key={sc.id}
@@ -1084,7 +1216,7 @@ export function RentabiliteClient({
                     <button
                       type="button"
                       onClick={() => handleLoadScenario(sc)}
-                      className="text-left min-w-0 flex-1 group"
+                      className="text-start min-w-0 flex-1 group"
                     >
                       <p className="text-xs font-black text-slate-800 dark:text-white truncate group-hover:text-indigo-600">
                         {sc.title}
