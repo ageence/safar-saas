@@ -10,7 +10,7 @@
   --color-primary: hsl(var(--primary));
   --color-primary-foreground: hsl(var(--primary-foreground));
   --color-border: hsl(var(--border));
-  
+
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
   --color-muted: hsl(var(--muted));
@@ -19,10 +19,9 @@
 
 @layer base {
   :root {
-    /* ☀️ LIGHT MODE */
     --background: 210 40% 98%;
     --foreground: 222 47% 11%;
-    --primary: 199 89% 48%; 
+    --primary: 199 89% 48%;
     --primary-foreground: 0 0% 100%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
@@ -31,23 +30,24 @@
     --border: 214 32% 91%;
     --radius: 1.5rem;
   }
-  
+
   .dark {
-    /* 🌙 DARK MODE PREMIUM */
-    --background: 222 47% 5%;       
-    --foreground: 210 40% 98%;      
-    --primary: 199 89% 48%;         
+    --background: 222 47% 5%;
+    --foreground: 210 40% 98%;
+    --primary: 199 89% 48%;
     --primary-foreground: 0 0% 100%;
-    --card: 222 47% 8%;             
+    --card: 222 47% 8%;
     --card-foreground: 210 40% 98%;
     --muted: 217 32% 17%;
     --muted-foreground: 215 20% 65%;
-    --border: 217 32% 12%;          
+    --border: 217 32% 12%;
   }
 }
 
 @layer base {
-  * { border-color: var(--color-border); }
+  * {
+    border-color: var(--color-border);
+  }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
@@ -57,17 +57,16 @@
   }
 }
 
-/* =========================================
-   PRO MAX EXTRA LUXURY UI - GLOBAL
-   ========================================= */
-
 /* FOND GÉNÉRAL */
 .bg-promax-paradise {
   position: fixed;
-  top: 0; left: 0; width: 100vw; height: 100vh;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
   z-index: -2;
   background-color: #f8fafc;
-  background-image: 
+  background-image:
     radial-gradient(circle at 10% 20%, rgba(14, 165, 233, 0.08) 0%, transparent 50%),
     radial-gradient(circle at 90% 10%, rgba(249, 115, 22, 0.05) 0%, transparent 40%),
     radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.06) 0%, transparent 60%);
@@ -76,8 +75,8 @@
 }
 
 .dark .bg-promax-paradise {
-  background-color: #020617; 
-  background-image: 
+  background-color: #020617;
+  background-image:
     radial-gradient(circle at 10% 20%, rgba(14, 165, 233, 0.15) 0%, transparent 40%),
     radial-gradient(circle at 90% 10%, rgba(168, 85, 247, 0.1) 0%, transparent 40%),
     radial-gradient(circle at 50% 90%, rgba(249, 115, 22, 0.05) 0%, transparent 50%);
@@ -94,7 +93,7 @@
   backdrop-filter: blur(30px);
   -webkit-backdrop-filter: blur(30px);
   border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 
+  box-shadow:
     0 15px 35px -5px rgba(0, 0, 0, 0.03),
     inset 0 1px 0 rgba(255, 255, 255, 1),
     inset 0 -1px 0 rgba(255, 255, 255, 0.5);
@@ -105,39 +104,42 @@
 }
 
 .dark .glass-promax {
-  background: rgba(15, 23, 42, 0.5); 
-  border: 1px solid rgba(255, 255, 255, 0.08); 
-  box-shadow: 
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
     0 15px 35px -5px rgba(0, 0, 0, 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .glass-promax::after {
-  content: '';
+  content: "";
   position: absolute;
-  top: 0; left: -200%; width: 150%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent);
+  top: 0;
+  left: -200%;
+  width: 150%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
   transform: skewX(-25deg);
   transition: 0.7s;
   pointer-events: none;
 }
 
 .dark .glass-promax::after {
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
 }
 
 .glass-promax:hover::after { left: 200%; }
 
 .glass-promax:hover {
   transform: translateY(-8px);
-  box-shadow: 
+  box-shadow:
     0 30px 60px -10px rgba(14, 165, 233, 0.15),
     0 10px 20px -5px rgba(14, 165, 233, 0.05);
   border-color: rgba(14, 165, 233, 0.3);
 }
 
 .dark .glass-promax:hover {
-  box-shadow: 
+  box-shadow:
     0 30px 60px -10px rgba(14, 165, 233, 0.25),
     0 10px 20px -5px rgba(14, 165, 233, 0.1);
   border-color: rgba(14, 165, 233, 0.4);
@@ -165,68 +167,61 @@
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
-.dark ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); }
-::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.2); }
-.dark ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.1); border-radius: 10px; }
+.dark ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); }
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.2); }
+.dark ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
 
-/* =========================================
-   🔴 MOTEUR DARK MODE GLOBAL PREMIUM 🔴
-   ========================================= */
-
-@layer utilities {
-  
-  /* 1. TEXTES (Lisibilité absolue) */
-  .dark .text-slate-900, 
-  .dark .text-slate-800, 
+/* MOTEUR DARK MODE GLOBAL (ÉCRAN UNIQUEMENT - JAMAIS À L'IMPRESSION) */
+@media screen {
+  .dark .text-slate-900,
+  .dark .text-slate-800,
   .dark .text-slate-700,
   .dark .text-gray-900,
   .dark .text-gray-800 {
-    color: #f8fafc !important; /* Blanc éclatant */
+    color: #f8fafc !important;
   }
-  
-  .dark .text-slate-600, 
+
+  .dark .text-slate-600,
   .dark .text-slate-500,
   .dark .text-gray-600,
   .dark .text-gray-500 {
-    color: #cbd5e1 !important; /* Gris ultra lumineux pour la lecture */
-  }
-  
-  .dark .text-slate-400 {
-    color: #e2e8f0 !important; /* Presque blanc */
+    color: #cbd5e1 !important;
   }
 
-  /* 2. FONDS & CADRES (Bleu nuit de luxe, zéro gris fade !) */
+  .dark .text-slate-400 {
+    color: #e2e8f0 !important;
+  }
+
   .dark .bg-white,
-  .dark .bg-slate-50, 
+  .dark .bg-slate-50,
   .dark .bg-gray-50,
   .dark [role="dialog"] {
-    background-color: #0b1426 !important; /* Bleu nuit élégant (Fini le blanc/gris) */
+    background-color: #0b1426 !important;
     border-color: #172542 !important;
     color: #f8fafc !important;
   }
 
-  .dark .bg-slate-100, 
+  .dark .bg-slate-100,
   .dark .bg-gray-100 {
-    background-color: #172542 !important; 
+    background-color: #172542 !important;
     border-color: #1e2e4f !important;
     color: #f8fafc !important;
   }
 
-  .dark .border-slate-100, 
+  .dark .border-slate-100,
   .dark .border-slate-200,
-  .dark .border-gray-100, 
+  .dark .border-gray-100,
   .dark .border-gray-200 {
     border-color: #172542 !important;
   }
 
-  /* 3. MODALES (Pop-ups) & BOUTON X */
   .dark [class*="from-emerald-50"],
   .dark [class*="from-cyan-50"],
   .dark [class*="from-indigo-50"],
   .dark [class*="from-orange-50"],
   .dark [class*="from-purple-50"] {
-    --tw-gradient-from: #0a1120 !important; /* Dégradé sombre et pro */
+    --tw-gradient-from: #0a1120 !important;
     --tw-gradient-to: #040b16 !important;
     --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
   }
@@ -243,42 +238,39 @@
     opacity: 1 !important;
   }
   .dark [role="dialog"] > button:hover {
-    background-color: #ef4444 !important; /* Rouge vif pour fermer (X) */
+    background-color: #ef4444 !important;
   }
 
-  /* 4. FORMULAIRES & INPUTS */
-  .dark input, 
-  .dark select, 
+  .dark input,
+  .dark select,
   .dark textarea {
     background-color: #0a1120 !important;
     color: #ffffff !important;
     border-color: #172542 !important;
   }
-  
+
   .dark input::placeholder,
   .dark textarea::placeholder {
-    color: #94a3b8 !important; 
+    color: #94a3b8 !important;
     opacity: 1 !important;
   }
 
-  /* 5. BOUTONS QUICK ACTIONS DASHBOARD (L'effet Hover Magique) */
   .dark .hover\:bg-white:hover,
   .dark .hover\:bg-slate-50:hover,
   .dark .hover\:bg-slate-100:hover,
   .dark .hover\:bg-gray-50:hover {
-    background-color: #13213c !important; /* Bleu nuit plus clair, très premium */
-    border-color: #1e335b !important; 
+    background-color: #13213c !important;
+    border-color: #1e335b !important;
     transform: translateY(-2px);
-    box-shadow: 0 15px 30px -5px rgba(0,0,0,0.5) !important;
+    box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.5) !important;
     transition: all 0.3s ease !important;
   }
 
-  /* 6. GRAPHIQUES (Recharts) */
-  .dark .recharts-text, 
+  .dark .recharts-text,
   .dark .recharts-cartesian-axis-tick-value {
     fill: #cbd5e1 !important;
   }
-  .dark .recharts-cartesian-grid-horizontal line, 
+  .dark .recharts-cartesian-grid-horizontal line,
   .dark .recharts-cartesian-grid-vertical line {
     stroke: #172542 !important;
   }
@@ -290,36 +282,122 @@
     color: #f8fafc !important;
   }
 
-  /* =========================================
-     📜 LE REÇU (FACTURE) RESTE EN LIGHT MODE !
-     ========================================= */
+  /* LES REÇUS RESTENT EN PAPIER BLANC MÊME À L'ÉCRAN EN MODE SOMBRE */
   .dark .receipt-box,
-  .dark .receipt-box * {
-    background-color: #ffffff !important; /* Forcé en blanc toujours ! */
-    color: #0f172a !important; /* Texte noir */
+  .dark #zone-impression {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
     border-color: #e2e8f0 !important;
   }
-  
-  .dark .receipt-box .text-slate-500,
-  .dark .receipt-box p.text-slate-500 {
-    color: #64748b !important; 
+  .dark .receipt-box *,
+  .dark #zone-impression * {
+    border-color: #e2e8f0 !important;
   }
-  
   .dark .receipt-box h1,
   .dark .receipt-box h2,
   .dark .receipt-box h3,
-  .dark .receipt-box span.font-extrabold {
-    color: #020617 !important; 
+  .dark .receipt-box p,
+  .dark .receipt-box td,
+  .dark .receipt-box th,
+  .dark .receipt-box span,
+  .dark #zone-impression h1,
+  .dark #zone-impression h2,
+  .dark #zone-impression h3,
+  .dark #zone-impression p,
+  .dark #zone-impression td,
+  .dark #zone-impression th,
+  .dark #zone-impression span {
+    color: #0f172a !important;
+  }
+  .dark .receipt-box .bg-slate-50,
+  .dark #zone-impression .bg-slate-50 {
+    background-color: #f8fafc !important;
+  }
+  .dark .receipt-box .text-slate-500,
+  .dark .receipt-box .text-slate-400,
+  .dark #zone-impression .text-slate-500,
+  .dark #zone-impression .text-slate-400 {
+    color: #64748b !important;
+  }
+  .dark .receipt-box .text-cyan-600,
+  .dark #zone-impression .text-cyan-600 {
+    color: #0891b2 !important;
+  }
+  .dark .receipt-box .text-rose-500,
+  .dark #zone-impression .text-rose-500 {
+    color: #e11d48 !important;
   }
 }
+
+/* IMPRESSION A4 UNIVERSELLE — TOUJOURS BLANC PUR & TEXTE NOIR */
 @media print {
   @page {
     size: A4 portrait;
-    margin: 0;
+    margin: 10mm;
   }
-  body {
+
+  :root,
+  html,
+  html.dark,
+  body,
+  .dark body {
+    color-scheme: light only !important;
     background: #ffffff !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .bg-promax-paradise,
+  .boutons-action,
+  .no-print {
+    display: none !important;
+  }
+
+  .dark *,
+  .dark #zone-impression,
+  .dark .receipt-box {
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .dark #zone-impression,
+  .dark .receipt-box,
+  #zone-impression,
+  .receipt-box {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .dark #zone-impression *,
+  .dark .receipt-box * {
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .dark #zone-impression .bg-slate-50,
+  .dark .receipt-box .bg-slate-50 {
+    background-color: #f8fafc !important;
+  }
+
+  .dark #zone-impression .text-slate-500,
+  .dark #zone-impression .text-slate-400,
+  .dark .receipt-box .text-slate-500 {
+    color: #475569 !important;
+  }
+
+  .dark #zone-impression .text-cyan-600,
+  .dark .receipt-box .text-cyan-600 {
+    color: #0891b2 !important;
+  }
+
+  .dark #zone-impression .text-rose-500,
+  .dark #zone-impression .text-rose-600,
+  .dark .receipt-box .text-rose-500 {
+    color: #dc2626 !important;
   }
 }

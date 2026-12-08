@@ -27,17 +27,22 @@ import {
   Plane,
   Download,
   Building2,
+  Pencil,
 } from "lucide-react";
 import {
   addRoomToProgram,
   addBusToProgram,
   addPilgrimToProgram,
-  updatePilgrimPaymentAndStatus,
   deletePilgrimFromProgram,
   addGuideToProgram,
   setPrincipalGuide,
   deleteGuideFromProgram,
 } from "@/app/actions/omra";
+import {
+  updatePilgrimFullAction,
+  updateRoomAction,
+  updateBusAction,
+} from "../actions";
 import {
   ScanPassportDialog,
   type ScannedClientInfo,
@@ -68,7 +73,9 @@ function getPassportValidity(
   }
 
   const expiryLabel = exp.toLocaleDateString("fr-FR");
-  const diffDays = Math.floor((exp.getTime() - dep.getTime()) / (1000 * 60 * 60 * 24));
+  const diffDays = Math.floor(
+    (exp.getTime() - dep.getTime()) / (1000 * 60 * 60 * 24)
+  );
 
   const sixMonthsAfterDeparture = new Date(dep);
   sixMonthsAfterDeparture.setMonth(sixMonthsAfterDeparture.getMonth() + 6);
@@ -90,7 +97,11 @@ function escapeCsvCell(value: unknown): string {
   return str;
 }
 
-function downloadExcelCsv(filename: string, headers: string[], rows: unknown[][]) {
+function downloadExcelCsv(
+  filename: string,
+  headers: string[],
+  rows: unknown[][]
+) {
   const csvLines = [
     headers.map(escapeCsvCell).join(";"),
     ...rows.map((r) => r.map(escapeCsvCell).join(";")),
@@ -115,7 +126,9 @@ function buildPilgrimQrUrl(
   chiefGuide: { name: string; phone: string | null } | null
 ): string {
   const lines = [
-    `PELERIN: ${bk.client.lastName?.toUpperCase() || ""} ${bk.client.firstName || ""}`.trim(),
+    `PELERIN: ${bk.client.lastName?.toUpperCase() || ""} ${
+      bk.client.firstName || ""
+    }`.trim(),
     `PASSEPORT: ${bk.client.passport || "N/A"}`,
     `TEL: ${bk.client.phone || "N/A"}`,
     `PROGRAMME: ${programTitle}`,
@@ -128,7 +141,9 @@ function buildPilgrimQrUrl(
     }`,
     `BUS: ${bk.bus ? bk.bus.name : "Non assigne"}`,
     chiefGuide
-      ? `MOURAFIQ: ${chiefGuide.name}${chiefGuide.phone ? ` (${chiefGuide.phone})` : ""}`
+      ? `MOURAFIQ: ${chiefGuide.name}${
+          chiefGuide.phone ? ` (${chiefGuide.phone})` : ""
+        }`
       : "",
     `AGENCE: ${agency.name}${agency.phone ? ` - ${agency.phone}` : ""}`,
   ].filter(Boolean);
@@ -213,6 +228,8 @@ export function OmraDetailClient({
     "pilgrim" | "room" | "bus" | "guide" | "badges" | "exports" | null
   >(null);
   const [editingBooking, setEditingBooking] = useState<any | null>(null);
+  const [editingRoom, setEditingRoom] = useState<any | null>(null);
+  const [editingBus, setEditingBus] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
 
   const [onlyPassportAlerts, setOnlyPassportAlerts] = useState(false);
@@ -236,11 +253,15 @@ export function OmraDetailClient({
 
   // Synchronisation Scanner Passeport OCR -> Inscrire un Pèlerin
   const [optimisticClients, setOptimisticClients] = useState<any[]>([]);
-  const [pendingScan, setPendingScan] = useState<ScannedClientInfo | null>(null);
+  const [pendingScan, setPendingScan] = useState<ScannedClientInfo | null>(
+    null
+  );
 
   const mergedClients = useMemo(() => {
     const existingIds = new Set(clients.map((c) => c.id));
-    const extras = optimisticClients.filter((c) => c.id && !existingIds.has(c.id));
+    const extras = optimisticClients.filter(
+      (c) => c.id && !existingIds.has(c.id)
+    );
     return [...extras, ...clients];
   }, [clients, optimisticClients]);
 
@@ -257,7 +278,8 @@ export function OmraDetailClient({
       }
       return (
         String(c.phone || "").trim() === pendingScan.phone &&
-        String(c.lastName || "").toLowerCase() === pendingScan.lastName.toLowerCase()
+        String(c.lastName || "").toLowerCase() ===
+          pendingScan.lastName.toLowerCase()
       );
     });
 
@@ -292,9 +314,15 @@ export function OmraDetailClient({
 
   // Statistiques réelles
   const totalPilgrims = program.bookings.length;
-  const totalBeds = program.rooms.reduce((acc: number, r: any) => acc + r.capacity, 0);
+  const totalBeds = program.rooms.reduce(
+    (acc: number, r: any) => acc + r.capacity,
+    0
+  );
   const reservedBeds = program.bookings.filter((b: any) => b.room).length;
-  const totalBusSeats = program.buses.reduce((acc: number, b: any) => acc + b.capacity, 0);
+  const totalBusSeats = program.buses.reduce(
+    (acc: number, b: any) => acc + b.capacity,
+    0
+  );
   const reservedBusSeats = program.bookings.filter((b: any) => b.bus).length;
   const totalCollected = program.bookings.reduce(
     (acc: number, b: any) => acc + (b.paidAmount || 0),
@@ -367,16 +395,16 @@ export function OmraDetailClient({
     return getPassportValidity(found.passportExpiry, program.departureDate);
   }, [clientId, mergedClients, program.departureDate]);
 
-  // Impression A4 isolée (garantit 0 page blanche sur tous les navigateurs)
+  // Impression A4 isolée (toujours blanc pur en mode clair et sombre)
   const triggerPrint = (mode: "manifest" | "badges" | "rooming" | "flight") => {
     const depStr = new Date(program.departureDate).toLocaleDateString("fr-FR");
     const retStr = new Date(program.returnDate).toLocaleDateString("fr-FR");
     const todayStr = new Date().toLocaleDateString("fr-FR");
 
     const baseStyles = `
-      @page { size: A4; margin: 12mm; }
+      @page { size: A4 portrait; margin: 12mm; }
       * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      body { margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; font-size: 11px; line-height: 1.4; }
+      :root, html, body { color-scheme: light only !important; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #000 !important; background: #fff !important; background-color: #fff !important; font-size: 11px; line-height: 1.4; }
       .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 14px; }
       .header h1 { margin: 0; font-size: 20px; font-weight: 900; text-transform: uppercase; }
       .header h2 { margin: 0; font-size: 15px; font-weight: 900; text-transform: uppercase; }
@@ -467,7 +495,9 @@ export function OmraDetailClient({
               <td>${escapeHtml(mahramLabel)}</td>
               <td>${escapeHtml(bk.visaStatus || "—")}</td>
               <td class="right bold">${
-                reste > 0 ? `${new Intl.NumberFormat("fr-DZ").format(reste)}` : "Soldé"
+                reste > 0
+                  ? `${new Intl.NumberFormat("fr-DZ").format(reste)}`
+                  : "Soldé"
               }</td>
             </tr>
           `;
@@ -545,7 +575,9 @@ export function OmraDetailClient({
             <div class="room-box">
               <div class="room-head">
                 <span>${escapeHtml(g.room.city)} — ${escapeHtml(g.room.hotelName)} • ${escapeHtml(g.room.type)}${
-            g.room.roomNumber ? ` (Chambre ${escapeHtml(g.room.roomNumber)})` : ""
+            g.room.roomNumber
+              ? ` (Chambre ${escapeHtml(g.room.roomNumber)})`
+              : ""
           }</span>
                 <span>${g.occupants.length} / ${g.room.capacity} lit(s)</span>
               </div>
@@ -694,7 +726,9 @@ export function OmraDetailClient({
                   ${
                     chiefGuide
                       ? `<p><strong>Mourafiq :</strong> ${escapeHtml(chiefGuide.name)}${
-                          chiefGuide.phone ? ` — ${escapeHtml(chiefGuide.phone)}` : ""
+                          chiefGuide.phone
+                            ? ` — ${escapeHtml(chiefGuide.phone)}`
+                            : ""
                         }</p>`
                       : ""
                   }
@@ -780,7 +814,9 @@ export function OmraDetailClient({
             bk.client.passport || "",
             bk.passportCheck.expiryLabel || "",
             bk.mahram
-              ? `${bk.mahram.firstName} ${bk.mahram.lastName} (${bk.relationType || ""})`
+              ? `${bk.mahram.firstName} ${bk.mahram.lastName} (${
+                  bk.relationType || ""
+                })`
               : "",
             bk.bus?.name || "",
           ]);
@@ -801,7 +837,9 @@ export function OmraDetailClient({
         bk.client.passport || "",
         bk.passportCheck.expiryLabel || "",
         bk.mahram
-          ? `${bk.mahram.firstName} ${bk.mahram.lastName} (${bk.relationType || ""})`
+          ? `${bk.mahram.firstName} ${bk.mahram.lastName} (${
+              bk.relationType || ""
+            })`
           : "",
         bk.bus?.name || "",
       ]);
@@ -927,15 +965,74 @@ export function OmraDetailClient({
     e.preventDefault();
     if (!editingBooking) return;
     setLoading(true);
-    const res = await updatePilgrimPaymentAndStatus(program.id, editingBooking.id, {
-      paidAmount: editingBooking.paidAmount,
+    const res = await updatePilgrimFullAction(program.id, editingBooking.id, {
+      firstName: editingBooking.firstName || "",
+      lastName: editingBooking.lastName || "",
+      phone: editingBooking.phone || "",
+      passport: editingBooking.passport || "",
+      passportExpiry: editingBooking.passportExpiry || "",
+      birthDate: editingBooking.birthDate || "",
+      nationality: editingBooking.nationality || "",
+      roomId: editingBooking.roomId || null,
+      createNewRoom: Boolean(editingBooking.createNewRoom),
+      newHotelName: editingBooking.newHotelName || "",
+      newHotelCity: editingBooking.newHotelCity || "MAKKAH",
+      newRoomType: editingBooking.newRoomType || "QUADRUPLE",
+      newRoomNumber: editingBooking.newRoomNumber || "",
+      busId: editingBooking.busId || null,
+      seatNumber: editingBooking.seatNumber
+        ? Number(editingBooking.seatNumber)
+        : null,
+      mahramId: editingBooking.mahramId || null,
+      relationType: editingBooking.relationType || "Épouse",
+      totalPrice: Number(editingBooking.totalPrice) || 0,
+      paidAmount: Number(editingBooking.paidAmount) || 0,
       visaStatus: editingBooking.visaStatus,
-      passportReady: editingBooking.passportReady,
+      passportReady: Boolean(editingBooking.passportReady),
+      status: editingBooking.status || "INSCRIT",
     });
     setLoading(false);
     if (res.success) {
       setEditingBooking(null);
       router.refresh();
+    } else {
+      alert(res.error);
+    }
+  };
+
+  const handleUpdateRoom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingRoom) return;
+    setLoading(true);
+    const res = await updateRoomAction(program.id, editingRoom.id, {
+      hotelName: editingRoom.hotelName,
+      city: editingRoom.city,
+      type: editingRoom.type,
+      roomNumber: editingRoom.roomNumber || "",
+    });
+    setLoading(false);
+    if (res.success) {
+      setEditingRoom(null);
+      router.refresh();
+    } else {
+      alert(res.error);
+    }
+  };
+
+  const handleUpdateBus = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingBus) return;
+    setLoading(true);
+    const res = await updateBusAction(program.id, editingBus.id, {
+      name: editingBus.name,
+      capacity: Number(editingBus.capacity) || 49,
+    });
+    setLoading(false);
+    if (res.success) {
+      setEditingBus(null);
+      router.refresh();
+    } else {
+      alert(res.error);
     }
   };
 
@@ -1072,7 +1169,10 @@ export function OmraDetailClient({
                 {passportAlertBookings.length} pèlerin(s) concerné(s)
               </h3>
               <p className="text-xs font-bold text-rose-700 mt-0.5">
-                Les autorités saoudiennes exigent un passeport valide au moins 6 mois après la date de départ ({new Date(program.departureDate).toLocaleDateString("fr-FR")}). Vérifiez les dossiers signalés en rouge.
+                Les autorités saoudiennes exigent un passeport valide au moins 6
+                mois après la date de départ (
+                {new Date(program.departureDate).toLocaleDateString("fr-FR")}).
+                Vérifiez les dossiers signalés en rouge.
               </p>
             </div>
           </div>
@@ -1100,8 +1200,12 @@ export function OmraDetailClient({
             <Users className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-slate-400 text-xs font-bold uppercase">Pèlerins</p>
-            <p className="text-2xl font-black text-slate-800">{totalPilgrims}</p>
+            <p className="text-slate-400 text-xs font-bold uppercase">
+              Pèlerins
+            </p>
+            <p className="text-2xl font-black text-slate-800">
+              {totalPilgrims}
+            </p>
           </div>
         </div>
 
@@ -1110,9 +1214,12 @@ export function OmraDetailClient({
             <BedDouble className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-slate-400 text-xs font-bold uppercase">Lits Réservés</p>
+            <p className="text-slate-400 text-xs font-bold uppercase">
+              Lits Réservés
+            </p>
             <p className="text-2xl font-black text-slate-800">
-              <span className="text-emerald-600">{reservedBeds}</span> / {totalBeds}
+              <span className="text-emerald-600">{reservedBeds}</span> /{" "}
+              {totalBeds}
             </p>
           </div>
         </div>
@@ -1122,9 +1229,12 @@ export function OmraDetailClient({
             <BusFront className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-slate-400 text-xs font-bold uppercase">Sièges Bus</p>
+            <p className="text-slate-400 text-xs font-bold uppercase">
+              Sièges Bus
+            </p>
             <p className="text-2xl font-black text-slate-800">
-              <span className="text-amber-600">{reservedBusSeats}</span> / {totalBusSeats}
+              <span className="text-amber-600">{reservedBusSeats}</span> /{" "}
+              {totalBusSeats}
             </p>
           </div>
         </div>
@@ -1134,7 +1244,9 @@ export function OmraDetailClient({
             <Wallet className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-slate-400 text-xs font-bold uppercase">Encaissé</p>
+            <p className="text-slate-400 text-xs font-bold uppercase">
+              Encaissé
+            </p>
             <p className="text-xl font-black text-slate-800">
               {new Intl.NumberFormat("fr-DZ").format(totalCollected)} DA
             </p>
@@ -1207,16 +1319,18 @@ export function OmraDetailClient({
                           </h4>
                           {pc.status === "EXPIRED" && (
                             <span className="px-2.5 py-0.5 bg-rose-600 text-white text-[10px] font-black uppercase rounded-full inline-flex items-center gap-1">
-                              <AlertTriangle className="w-3 h-3" /> Passeport expiré ({pc.expiryLabel})
+                              <AlertTriangle className="w-3 h-3" /> Passeport
+                              expiré ({pc.expiryLabel})
                             </span>
                           )}
                           {pc.status === "LESS_THAN_6M" && (
                             <span className="px-2.5 py-0.5 bg-amber-500 text-slate-950 text-[10px] font-black uppercase rounded-full inline-flex items-center gap-1">
-                              <AlertTriangle className="w-3 h-3" /> Expire &lt; 6 mois ({pc.expiryLabel})
+                              <AlertTriangle className="w-3 h-3" /> Expire &lt; 6
+                              mois ({pc.expiryLabel})
                             </span>
                           )}
                           {pc.status === "OK" && (
-                            <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-black rounded-full">
+                            <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-black rounded-full">
                               Exp: {pc.expiryLabel}
                             </span>
                           )}
@@ -1235,20 +1349,52 @@ export function OmraDetailClient({
                         {booking.mahram && (
                           <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md mt-1.5 w-max">
                             <LinkIcon className="w-3 h-3" /> Mahram :{" "}
-                            {booking.mahram.firstName} {booking.mahram.lastName} (
-                            {booking.relationType})
+                            {booking.mahram.firstName} {booking.mahram.lastName}{" "}
+                            ({booking.relationType})
                           </div>
                         )}
                       </div>
 
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => setEditingBooking(booking)}
-                          className="px-3 py-1.5 bg-indigo-50 text-indigo-700 text-xs font-black rounded-lg hover:bg-indigo-100"
+                          type="button"
+                          onClick={() =>
+                            setEditingBooking({
+                              ...booking,
+                              firstName: booking.client?.firstName || "",
+                              lastName: booking.client?.lastName || "",
+                              phone: booking.client?.phone || "",
+                              passport: booking.client?.passport || "",
+                              passportExpiry: booking.client?.passportExpiry
+                                ? new Date(booking.client.passportExpiry)
+                                    .toISOString()
+                                    .split("T")[0]
+                                : "",
+                              birthDate: booking.client?.birthDate
+                                ? new Date(booking.client.birthDate)
+                                    .toISOString()
+                                    .split("T")[0]
+                                : "",
+                              nationality: booking.client?.nationality || "",
+                              roomId: booking.room?.id || "",
+                              createNewRoom: false,
+                              newHotelName: "",
+                              newHotelCity: "MAKKAH",
+                              newRoomType: "QUADRUPLE",
+                              newRoomNumber: "",
+                              busId: booking.bus?.id || "",
+                              seatNumber: booking.seatNumber ?? "",
+                              mahramId: booking.mahram?.id || "",
+                              relationType: booking.relationType || "Épouse",
+                              status: booking.status || "INSCRIT",
+                            })
+                          }
+                          className="px-3 py-1.5 bg-amber-50 text-amber-700 text-xs font-black rounded-lg hover:bg-amber-100 inline-flex items-center gap-1"
                         >
-                          Paiement / Visa
+                          <Pencil className="w-3.5 h-3.5" /> Modifier
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDeleteBooking(booking.id)}
                           className="p-1.5 bg-rose-50 text-rose-600 rounded-lg hover:bg-rose-100"
                         >
@@ -1270,7 +1416,13 @@ export function OmraDetailClient({
                       </span>
                       <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg flex items-center gap-1">
                         <BusFront className="w-3.5 h-3.5" />{" "}
-                        {booking.bus ? booking.bus.name : "Sans bus"}
+                        {booking.bus
+                          ? `${booking.bus.name}${
+                              booking.seatNumber
+                                ? ` (Siège ${booking.seatNumber})`
+                                : ""
+                            }`
+                          : "Sans bus"}
                       </span>
                       <span
                         className={`px-2.5 py-1 rounded-lg ${
@@ -1293,14 +1445,20 @@ export function OmraDetailClient({
                         ) : (
                           <AlertCircle className="w-3.5 h-3.5" />
                         )}
-                        {booking.passportReady ? "Passeport OK" : "Passeport manquant"}
+                        {booking.passportReady
+                          ? "Passeport OK"
+                          : "Passeport manquant"}
                       </span>
                       <span className="ml-auto font-black text-slate-800">
-                        Payé : {new Intl.NumberFormat("fr-DZ").format(booking.paidAmount)}{" "}
+                        Payé :{" "}
+                        {new Intl.NumberFormat("fr-DZ").format(
+                          booking.paidAmount
+                        )}{" "}
                         DA{" "}
                         {reste > 0 && (
                           <span className="text-rose-600">
-                            (Reste {new Intl.NumberFormat("fr-DZ").format(reste)} DA)
+                            (Reste{" "}
+                            {new Intl.NumberFormat("fr-DZ").format(reste)} DA)
                           </span>
                         )}
                       </span>
@@ -1318,9 +1476,11 @@ export function OmraDetailClient({
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
-                <UserCheck className="w-5 h-5 text-indigo-500" /> Mourafiqs (Guides)
+                <UserCheck className="w-5 h-5 text-indigo-500" /> Mourafiqs
+                (Guides)
               </h3>
               <button
+                type="button"
                 onClick={() => setModal("guide")}
                 className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-full hover:bg-indigo-100"
               >
@@ -1352,17 +1512,22 @@ export function OmraDetailClient({
                         )}
                       </div>
                       {guide.phone && (
-                        <div className="text-xs text-slate-500">{guide.phone}</div>
+                        <div className="text-xs text-slate-500">
+                          {guide.phone}
+                        </div>
                       )}
                     </div>
                     <div className="flex items-center gap-1">
                       <button
+                        type="button"
                         title={
                           guide.isPrincipal
                             ? "Retirer le statut Chef"
                             : "Définir comme Chef"
                         }
-                        onClick={() => handleTogglePrincipal(guide.id, guide.isPrincipal)}
+                        onClick={() =>
+                          handleTogglePrincipal(guide.id, guide.isPrincipal)
+                        }
                         className={`p-1.5 rounded-lg transition-colors ${
                           guide.isPrincipal
                             ? "bg-amber-200 text-amber-800"
@@ -1372,6 +1537,7 @@ export function OmraDetailClient({
                         <Crown className="w-3.5 h-3.5" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleDeleteGuide(guide.id)}
                         className="p-1.5 bg-white text-rose-500 hover:bg-rose-50 rounded-lg border border-slate-200"
                       >
@@ -1391,6 +1557,7 @@ export function OmraDetailClient({
                 <BedDouble className="w-5 h-5 text-emerald-500" /> Chambres
               </h3>
               <button
+                type="button"
                 onClick={() => setModal("room")}
                 className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full hover:bg-emerald-100"
               >
@@ -1406,19 +1573,30 @@ export function OmraDetailClient({
                 {program.rooms.map((room: any) => (
                   <div
                     key={room.id}
-                    className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center"
+                    className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center gap-2"
                   >
                     <div>
                       <div className="font-bold text-slate-800 text-sm">
                         {room.hotelName} • {room.city}
                       </div>
                       <div className="text-xs text-slate-500">
-                        {room.type} {room.roomNumber ? `(Ch. ${room.roomNumber})` : ""}
+                        {room.type}{" "}
+                        {room.roomNumber ? `(Ch. ${room.roomNumber})` : ""}
                       </div>
                     </div>
-                    <span className="text-xs font-black bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
-                      {room.occupied}/{room.capacity}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-black bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+                        {room.occupied}/{room.capacity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setEditingRoom({ ...room })}
+                        title="Modifier la chambre"
+                        className="p-1.5 bg-white text-amber-600 hover:bg-amber-50 rounded-lg border border-slate-200"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1432,6 +1610,7 @@ export function OmraDetailClient({
                 <BusFront className="w-5 h-5 text-amber-500" /> Bus & Transport
               </h3>
               <button
+                type="button"
                 onClick={() => setModal("bus")}
                 className="text-xs font-bold text-amber-600 bg-amber-50 px-3 py-1.5 rounded-full hover:bg-amber-100"
               >
@@ -1447,12 +1626,24 @@ export function OmraDetailClient({
                 {program.buses.map((bus: any) => (
                   <div
                     key={bus.id}
-                    className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center"
+                    className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center gap-2"
                   >
-                    <span className="font-bold text-slate-800 text-sm">{bus.name}</span>
-                    <span className="text-xs font-black bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
-                      {bus.occupied}/{bus.capacity} places
+                    <span className="font-bold text-slate-800 text-sm">
+                      {bus.name}
                     </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-black bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+                        {bus.occupied}/{bus.capacity} places
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setEditingBus({ ...bus })}
+                        title="Modifier le bus"
+                        className="p-1.5 bg-white text-amber-600 hover:bg-amber-50 rounded-lg border border-slate-200"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1461,20 +1652,19 @@ export function OmraDetailClient({
         </div>
       </div>
 
-      {/* ====================================================== */}
-      {/* MODAL BADGES PÈLERINS AVEC QR CODE                     */}
-      {/* ====================================================== */}
+      {/* MODAL BADGES PÈLERINS AVEC QR CODE */}
       {modal === "badges" && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 md:p-7 w-full max-w-5xl max-h-[92vh] overflow-y-auto shadow-2xl space-y-5">
             <div className="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-4">
               <div>
                 <h3 className="text-xl font-black text-slate-900 flex items-center gap-2">
-                  <QrCode className="w-6 h-6 text-amber-500" /> Badges Pèlerins avec QR Code (
-                  {badgeBookings.length})
+                  <QrCode className="w-6 h-6 text-amber-500" /> Badges Pèlerins
+                  avec QR Code ({badgeBookings.length})
                 </h3>
                 <p className="text-xs font-bold text-slate-500">
-                  Scannables hors-ligne par tout téléphone (Nom, Passeport, Hôtel/Chambre, Bus, Mourafiq & Agence).
+                  Scannables hors-ligne par tout téléphone (Nom, Passeport,
+                  Hôtel/Chambre, Bus, Mourafiq & Agence).
                 </p>
               </div>
 
@@ -1484,7 +1674,9 @@ export function OmraDetailClient({
                   onChange={(e) => setBadgeBusFilter(e.target.value)}
                   className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-black"
                 >
-                  <option value="ALL">Tous les pèlerins ({totalPilgrims})</option>
+                  <option value="ALL">
+                    Tous les pèlerins ({totalPilgrims})
+                  </option>
                   {program.buses.map((b: any) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
@@ -1499,7 +1691,8 @@ export function OmraDetailClient({
                   onClick={() => triggerPrint("badges")}
                   className="px-4 py-2.5 bg-slate-900 hover:bg-amber-400 hover:text-slate-950 disabled:opacity-50 text-white rounded-xl text-xs font-black inline-flex items-center gap-2 transition-colors"
                 >
-                  <Printer className="w-4 h-4" /> Imprimer / PDF ({badgeBookings.length})
+                  <Printer className="w-4 h-4" /> Imprimer / PDF (
+                  {badgeBookings.length})
                 </button>
 
                 <button
@@ -1528,7 +1721,9 @@ export function OmraDetailClient({
                         <p className="text-[10px] font-black uppercase tracking-widest text-amber-400">
                           {agency.name}
                         </p>
-                        <p className="text-xs font-bold text-slate-200">{program.title}</p>
+                        <p className="text-xs font-bold text-slate-200">
+                          {program.title}
+                        </p>
                       </div>
                       <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black uppercase">
                         OMRA
@@ -1548,7 +1743,9 @@ export function OmraDetailClient({
                           <span className="text-slate-900">
                             {bk.room
                               ? `${bk.room.hotelName} (${bk.room.type}${
-                                  bk.room.roomNumber ? ` • Ch.${bk.room.roomNumber}` : ""
+                                  bk.room.roomNumber
+                                    ? ` • Ch.${bk.room.roomNumber}`
+                                    : ""
                                 })`
                               : "Non assigné"}
                           </span>
@@ -1574,7 +1771,12 @@ export function OmraDetailClient({
 
                       <div className="flex-shrink-0 p-1.5 border border-slate-200 rounded-xl bg-white">
                         <img
-                          src={buildPilgrimQrUrl(bk, agency, program.title, chiefGuide)}
+                          src={buildPilgrimQrUrl(
+                            bk,
+                            agency,
+                            program.title,
+                            chiefGuide
+                          )}
                           alt={`QR ${bk.client.lastName}`}
                           className="w-24 h-24 object-contain"
                         />
@@ -1588,19 +1790,19 @@ export function OmraDetailClient({
         </div>
       )}
 
-      {/* ====================================================== */}
       {/* MODAL EXPORTS ROOMING LIST & FLIGHT LIST (EXCEL & PDF) */}
-      {/* ====================================================== */}
       {modal === "exports" && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-7 w-full max-w-2xl shadow-2xl space-y-6">
             <div className="flex justify-between items-center">
               <div>
                 <h3 className="text-xl font-black text-slate-900 flex items-center gap-2">
-                  <FileSpreadsheet className="w-6 h-6 text-amber-500" /> Exports Officiels Omra
+                  <FileSpreadsheet className="w-6 h-6 text-amber-500" /> Exports
+                  Officiels Omra
                 </h3>
                 <p className="text-xs font-bold text-slate-500 mt-0.5">
-                  Télécharge en Excel (.csv) ou imprime en PDF A4 pour tes hôtels et compagnies aériennes.
+                  Télécharge en Excel (.csv) ou imprime en PDF A4 pour tes
+                  hôtels et compagnies aériennes.
                 </p>
               </div>
               <button
@@ -1620,14 +1822,18 @@ export function OmraDetailClient({
                     <Building2 className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-black text-slate-900">Rooming List Hôtels</h4>
+                    <h4 className="font-black text-slate-900">
+                      Rooming List Hôtels
+                    </h4>
                     <p className="text-xs font-bold text-slate-500">
-                      {program.rooms.length} chambre(s) • {reservedBeds}/{totalPilgrims} assigné(s)
+                      {program.rooms.length} chambre(s) • {reservedBeds}/
+                      {totalPilgrims} assigné(s)
                     </p>
                   </div>
                 </div>
                 <p className="text-xs text-slate-600 font-medium">
-                  Liste groupée par ville (Makkah / Madinah), hôtel, numéro et type de chambre avec noms, passeports et liens Mahram.
+                  Liste groupée par ville (Makkah / Madinah), hôtel, numéro et
+                  type de chambre avec noms, passeports et liens Mahram.
                 </p>
                 <div className="flex flex-col gap-2">
                   <button
@@ -1657,14 +1863,19 @@ export function OmraDetailClient({
                     <Plane className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-black text-slate-900">Flight List (Passagers)</h4>
+                    <h4 className="font-black text-slate-900">
+                      Flight List (Passagers)
+                    </h4>
                     <p className="text-xs font-bold text-slate-500">
-                      {totalPilgrims} passager(s) • {passportAlertBookings.length} alerte(s)
+                      {totalPilgrims} passager(s) •{" "}
+                      {passportAlertBookings.length} alerte(s)
                     </p>
                   </div>
                 </div>
                 <p className="text-xs text-slate-600 font-medium">
-                  Manifeste vol complet : Nom/Prénom en majuscules, nationalité, date de naissance, N° passeport, expiration et contrôle 6 mois.
+                  Manifeste vol complet : Nom/Prénom en majuscules, nationalité,
+                  date de naissance, N° passeport, expiration et contrôle 6
+                  mois.
                 </p>
                 <div className="flex flex-col gap-2">
                   <button
@@ -1696,8 +1907,11 @@ export function OmraDetailClient({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-7 w-full max-w-md shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
-              <h3 className="text-xl font-black text-slate-900">Ajouter un Mourafiq</h3>
+              <h3 className="text-xl font-black text-slate-900">
+                Ajouter un Mourafiq
+              </h3>
               <button
+                type="button"
                 onClick={() => setModal(null)}
                 className="p-2 bg-slate-100 rounded-full"
               >
@@ -1744,8 +1958,11 @@ export function OmraDetailClient({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-7 w-full max-w-lg shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center">
-              <h3 className="text-xl font-black text-slate-900">Inscrire un Pèlerin</h3>
+              <h3 className="text-xl font-black text-slate-900">
+                Inscrire un Pèlerin
+              </h3>
               <button
+                type="button"
                 onClick={() => setModal(null)}
                 className="p-2 bg-slate-100 rounded-full"
               >
@@ -1754,7 +1971,9 @@ export function OmraDetailClient({
             </div>
             <form onSubmit={handleAddPilgrim} className="space-y-4">
               <div>
-                <label className="text-xs font-black uppercase text-slate-500">Client</label>
+                <label className="text-xs font-black uppercase text-slate-500">
+                  Client
+                </label>
                 <select
                   required
                   value={clientId}
@@ -1785,7 +2004,9 @@ export function OmraDetailClient({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-black uppercase text-slate-500">Chambre</label>
+                  <label className="text-xs font-black uppercase text-slate-500">
+                    Chambre
+                  </label>
                   <select
                     value={roomId}
                     onChange={(e) => setRoomId(e.target.value)}
@@ -1800,7 +2021,9 @@ export function OmraDetailClient({
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-black uppercase text-slate-500">Bus</label>
+                  <label className="text-xs font-black uppercase text-slate-500">
+                    Bus
+                  </label>
                   <select
                     value={busId}
                     onChange={(e) => setBusId(e.target.value)}
@@ -1818,7 +2041,9 @@ export function OmraDetailClient({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-black uppercase text-slate-500">Mahram</label>
+                  <label className="text-xs font-black uppercase text-slate-500">
+                    Mahram
+                  </label>
                   <select
                     value={mahramId}
                     onChange={(e) => setMahramId(e.target.value)}
@@ -1833,7 +2058,9 @@ export function OmraDetailClient({
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-black uppercase text-slate-500">Lien</label>
+                  <label className="text-xs font-black uppercase text-slate-500">
+                    Lien
+                  </label>
                   <select
                     value={relationType}
                     onChange={(e) => setRelationType(e.target.value)}
@@ -1912,78 +2139,574 @@ export function OmraDetailClient({
         </div>
       )}
 
-      {/* MODAL MODIFICATION PAIEMENT / VISA */}
+      {/* MODAL MODIFICATION PÈLERIN COMPLÈTE (CLIENT + HÔTEL/CHAMBRE + BUS + FINANCES) */}
       {editingBooking && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-7 w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl space-y-5 border border-slate-200 dark:border-slate-800">
+            <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-4">
+              <h3 className="text-xl font-black text-slate-900 dark:text-white">
+                Modifier le Pèlerin — {editingBooking.firstName}{" "}
+                {editingBooking.lastName}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingBooking(null)}
+                className="p-2 bg-slate-100 dark:bg-slate-800 rounded-full"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateBooking} className="space-y-5">
+              {/* SECTION 1 : IDENTITÉ CLIENT */}
+              <div className="space-y-3">
+                <p className="text-xs font-black uppercase tracking-wider text-indigo-600">
+                  1. Informations Client &amp; Passeport
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      Prénom *
+                    </label>
+                    <input
+                      required
+                      value={editingBooking.firstName}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          firstName: e.target.value,
+                        })
+                      }
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      Nom *
+                    </label>
+                    <input
+                      required
+                      value={editingBooking.lastName}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          lastName: e.target.value,
+                        })
+                      }
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      Téléphone *
+                    </label>
+                    <input
+                      required
+                      dir="ltr"
+                      value={editingBooking.phone}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          phone: e.target.value,
+                        })
+                      }
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      N° Passeport
+                    </label>
+                    <input
+                      value={editingBooking.passport}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          passport: e.target.value,
+                        })
+                      }
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      Exp. Passeport
+                    </label>
+                    <input
+                      type="date"
+                      value={editingBooking.passportExpiry}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          passportExpiry: e.target.value,
+                        })
+                      }
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      Naissance
+                    </label>
+                    <input
+                      type="date"
+                      value={editingBooking.birthDate}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          birthDate: e.target.value,
+                        })
+                      }
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      Nationalité
+                    </label>
+                    <input
+                      value={editingBooking.nationality}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          nationality: e.target.value,
+                        })
+                      }
+                      placeholder="Algérienne"
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 2 : HÔTEL & CHAMBRE */}
+              <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-black uppercase tracking-wider text-emerald-600">
+                    2. Hébergement (Hôtel &amp; Chambre)
+                  </p>
+                  <label className="inline-flex items-center gap-2 text-xs font-black text-emerald-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(editingBooking.createNewRoom)}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          createNewRoom: e.target.checked,
+                        })
+                      }
+                      className="w-4 h-4 accent-emerald-600"
+                    />
+                    + Assigner un nouvel hôtel / nouvelle chambre
+                  </label>
+                </div>
+
+                {!editingBooking.createNewRoom ? (
+                  <select
+                    value={editingBooking.roomId || ""}
+                    onChange={(e) =>
+                      setEditingBooking({
+                        ...editingBooking,
+                        roomId: e.target.value,
+                      })
+                    }
+                    className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                  >
+                    <option value="">Aucune chambre assignée</option>
+                    {program.rooms.map((r: any) => (
+                      <option key={r.id} value={r.id}>
+                        {r.city} — {r.hotelName} • {r.type}
+                        {r.roomNumber ? ` (Ch. ${r.roomNumber})` : ""} [
+                        {r.occupied}/{r.capacity} lits]
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200">
+                    <input
+                      required
+                      placeholder="Nom du nouvel hôtel (ex: Hilton Makkah)"
+                      value={editingBooking.newHotelName || ""}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          newHotelName: e.target.value,
+                        })
+                      }
+                      className="sm:col-span-2 p-2.5 rounded-xl bg-white border border-slate-200 font-bold text-sm"
+                    />
+                    <select
+                      value={editingBooking.newHotelCity || "MAKKAH"}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          newHotelCity: e.target.value,
+                        })
+                      }
+                      className="p-2.5 rounded-xl bg-white border border-slate-200 font-bold text-sm"
+                    >
+                      <option value="MAKKAH">Makkah</option>
+                      <option value="MADINAH">Madinah</option>
+                    </select>
+                    <select
+                      value={editingBooking.newRoomType || "QUADRUPLE"}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          newRoomType: e.target.value,
+                        })
+                      }
+                      className="p-2.5 rounded-xl bg-white border border-slate-200 font-bold text-sm"
+                    >
+                      <option value="SINGLE">Single (1 lit)</option>
+                      <option value="DOUBLE">Double (2 lits)</option>
+                      <option value="TRIPLE">Triple (3 lits)</option>
+                      <option value="QUADRUPLE">Quadruple (4 lits)</option>
+                    </select>
+                    <input
+                      placeholder="N° de chambre (Optionnel)"
+                      value={editingBooking.newRoomNumber || ""}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          newRoomNumber: e.target.value,
+                        })
+                      }
+                      className="sm:col-span-2 p-2.5 rounded-xl bg-white border border-slate-200 font-bold text-sm"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* SECTION 3 : BUS, MAHRAM, FINANCES & VISA */}
+              <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <p className="text-xs font-black uppercase tracking-wider text-amber-600">
+                  3. Bus, Mahram, Paiement &amp; Visa
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      Bus
+                    </label>
+                    <select
+                      value={editingBooking.busId || ""}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          busId: e.target.value,
+                        })
+                      }
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                    >
+                      <option value="">Aucun bus</option>
+                      {program.buses.map((b: any) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name} ({b.occupied}/{b.capacity})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      N° Siège
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={editingBooking.seatNumber}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          seatNumber: e.target.value,
+                        })
+                      }
+                      placeholder="Optionnel"
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      Mahram
+                    </label>
+                    <select
+                      value={editingBooking.mahramId || ""}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          mahramId: e.target.value,
+                        })
+                      }
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                    >
+                      <option value="">Aucun</option>
+                      {program.bookings
+                        .filter((b: any) => b.id !== editingBooking.id)
+                        .map((b: any) => (
+                          <option key={b.id} value={b.id}>
+                            {b.client.firstName} {b.client.lastName}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      Lien
+                    </label>
+                    <select
+                      value={editingBooking.relationType || "Épouse"}
+                      disabled={!editingBooking.mahramId}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          relationType: e.target.value,
+                        })
+                      }
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm disabled:opacity-50"
+                    >
+                      <option value="Épouse">Épouse</option>
+                      <option value="Mère">Mère</option>
+                      <option value="Fille">Fille</option>
+                      <option value="Sœur">Sœur</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      Prix Total (DA)
+                    </label>
+                    <input
+                      type="number"
+                      value={editingBooking.totalPrice}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          totalPrice: Number(e.target.value),
+                        })
+                      }
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      Total Payé (DA)
+                    </label>
+                    <input
+                      type="number"
+                      value={editingBooking.paidAmount}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          paidAmount: Number(e.target.value),
+                        })
+                      }
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      Statut Visa
+                    </label>
+                    <select
+                      value={editingBooking.visaStatus}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          visaStatus: e.target.value,
+                        })
+                      }
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                    >
+                      <option value="EN_ATTENTE">En attente</option>
+                      <option value="DEPOSE">Déposé</option>
+                      <option value="OBTENU">Obtenu</option>
+                      <option value="REFUSE">Refusé</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-black uppercase text-slate-500">
+                      Statut Dossier
+                    </label>
+                    <select
+                      value={editingBooking.status || "INSCRIT"}
+                      onChange={(e) =>
+                        setEditingBooking({
+                          ...editingBooking,
+                          status: e.target.value,
+                        })
+                      }
+                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                    >
+                      <option value="INSCRIT">Inscrit</option>
+                      <option value="CONFIRME">Confirmé</option>
+                      <option value="ANNULE">Annulé</option>
+                    </select>
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 font-bold text-sm cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editingBooking.passportReady)}
+                    onChange={(e) =>
+                      setEditingBooking({
+                        ...editingBooking,
+                        passportReady: e.target.checked,
+                      })
+                    }
+                    className="w-4 h-4 accent-emerald-600"
+                  />
+                  Passeport physique reçu à l&apos;agence
+                </label>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingBooking(null)}
+                  className="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-sm"
+                >
+                  {loading
+                    ? "Enregistrement..."
+                    : "Enregistrer toutes les modifications"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL MODIFIER CHAMBRE */}
+      {editingRoom && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-7 w-full max-w-md shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-slate-900">
-                {editingBooking.client.firstName} {editingBooking.client.lastName}
+                Modifier la Chambre
               </h3>
               <button
-                onClick={() => setEditingBooking(null)}
+                type="button"
+                onClick={() => setEditingRoom(null)}
                 className="p-2 bg-slate-100 rounded-full"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleUpdateBooking} className="space-y-4">
-              <div>
-                <label className="text-xs font-black uppercase text-slate-500">
-                  Total Payé (sur {editingBooking.totalPrice} DA)
-                </label>
-                <input
-                  type="number"
-                  value={editingBooking.paidAmount}
-                  onChange={(e) =>
-                    setEditingBooking({
-                      ...editingBooking,
-                      paidAmount: Number(e.target.value),
-                    })
-                  }
-                  className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-black uppercase text-slate-500">
-                  Statut Visa
-                </label>
+            <form onSubmit={handleUpdateRoom} className="space-y-4">
+              <input
+                required
+                placeholder="Nom de l'hôtel"
+                value={editingRoom.hotelName}
+                onChange={(e) =>
+                  setEditingRoom({ ...editingRoom, hotelName: e.target.value })
+                }
+                className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+              />
+              <div className="grid grid-cols-2 gap-3">
                 <select
-                  value={editingBooking.visaStatus}
+                  value={editingRoom.city}
                   onChange={(e) =>
-                    setEditingBooking({
-                      ...editingBooking,
-                      visaStatus: e.target.value,
-                    })
+                    setEditingRoom({ ...editingRoom, city: e.target.value })
                   }
-                  className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+                  className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
                 >
-                  <option value="EN_ATTENTE">En attente</option>
-                  <option value="DEPOSE">Déposé</option>
-                  <option value="OBTENU">Obtenu</option>
-                  <option value="REFUSE">Refusé</option>
+                  <option value="MAKKAH">Makkah</option>
+                  <option value="MADINAH">Madinah</option>
+                </select>
+                <select
+                  value={editingRoom.type}
+                  onChange={(e) =>
+                    setEditingRoom({ ...editingRoom, type: e.target.value })
+                  }
+                  className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+                >
+                  <option value="SINGLE">Single (1)</option>
+                  <option value="DOUBLE">Double (2)</option>
+                  <option value="TRIPLE">Triple (3)</option>
+                  <option value="QUADRUPLE">Quadruple (4)</option>
                 </select>
               </div>
-              <label className="flex items-center gap-2 font-bold text-sm cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={editingBooking.passportReady}
-                  onChange={(e) =>
-                    setEditingBooking({
-                      ...editingBooking,
-                      passportReady: e.target.checked,
-                    })
-                  }
-                  className="w-5 h-5"
-                />
-                Passeport reçu
-              </label>
+              <input
+                placeholder="N° de chambre (Optionnel)"
+                value={editingRoom.roomNumber || ""}
+                onChange={(e) =>
+                  setEditingRoom({ ...editingRoom, roomNumber: e.target.value })
+                }
+                className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+              />
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl"
+                className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl"
               >
-                {loading ? "Mise à jour..." : "Enregistrer"}
+                {loading ? "Enregistrement..." : "Enregistrer la chambre"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL MODIFIER BUS */}
+      {editingBus && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-7 w-full max-w-md shadow-2xl space-y-5">
+            <div className="flex justify-between items-center">
+              <h3 className="text-xl font-black text-slate-900">
+                Modifier le Bus
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingBus(null)}
+                className="p-2 bg-slate-100 rounded-full"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleUpdateBus} className="space-y-4">
+              <input
+                required
+                placeholder="Nom du bus"
+                value={editingBus.name}
+                onChange={(e) =>
+                  setEditingBus({ ...editingBus, name: e.target.value })
+                }
+                className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+              />
+              <input
+                required
+                type="number"
+                min={1}
+                max={80}
+                value={editingBus.capacity}
+                onChange={(e) =>
+                  setEditingBus({
+                    ...editingBus,
+                    capacity: Number(e.target.value),
+                  })
+                }
+                className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+              />
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl"
+              >
+                {loading ? "Enregistrement..." : "Enregistrer le bus"}
               </button>
             </form>
           </div>
@@ -1995,8 +2718,11 @@ export function OmraDetailClient({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-7 w-full max-w-md shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
-              <h3 className="text-xl font-black text-slate-900">Ajouter une Chambre</h3>
+              <h3 className="text-xl font-black text-slate-900">
+                Ajouter une Chambre
+              </h3>
               <button
+                type="button"
                 onClick={() => setModal(null)}
                 className="p-2 bg-slate-100 rounded-full"
               >
@@ -2054,8 +2780,11 @@ export function OmraDetailClient({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-7 w-full max-w-md shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
-              <h3 className="text-xl font-black text-slate-900">Ajouter un Bus</h3>
+              <h3 className="text-xl font-black text-slate-900">
+                Ajouter un Bus
+              </h3>
               <button
+                type="button"
                 onClick={() => setModal(null)}
                 className="p-2 bg-slate-100 rounded-full"
               >
