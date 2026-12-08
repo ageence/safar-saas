@@ -204,10 +204,10 @@ export function SuiviClient({
   };
 
   return (
-    <div
-      dir={isAr ? "rtl" : "ltr"}
-      className="min-h-screen w-full overflow-x-hidden bg-[#FAF9F6] text-slate-800 flex flex-col font-sans"
-    >
+   <div
+  dir={isAr ? "rtl" : "ltr"}
+  className="force-light min-h-screen w-full overflow-x-hidden bg-[#FAF9F6] text-slate-800 flex flex-col font-sans"
+>
       {/* TOP BAR */}
       <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-slate-200/70">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">

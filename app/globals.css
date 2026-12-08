@@ -172,13 +172,17 @@
 ::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.2); }
 .dark ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
 
-/* MOTEUR DARK MODE GLOBAL (ÉCRAN UNIQUEMENT - JAMAIS À L'IMPRESSION) */
+/* =========================================================
+   MOTEUR DARK MODE DASHBOARD (ÉCRAN UNIQUEMENT)
+   ========================================================= */
 @media screen {
+  /* 1. Textes lisibles sur fond sombre */
   .dark .text-slate-900,
   .dark .text-slate-800,
   .dark .text-slate-700,
   .dark .text-gray-900,
-  .dark .text-gray-800 {
+  .dark .text-gray-800,
+  .dark .text-gray-700 {
     color: #f8fafc !important;
   }
 
@@ -193,8 +197,17 @@
     color: #e2e8f0 !important;
   }
 
+  /* 2. Surfaces blanches, translucides et pastels -> fond sombre contrasté
+        (Empêche les badges "Voyage Organisé" / "Omra" d'être blanc sur blanc) */
   .dark .bg-white,
+  .dark .bg-white\/95,
+  .dark .bg-white\/90,
+  .dark .bg-white\/80,
+  .dark .bg-white\/75,
+  .dark .bg-white\/70,
   .dark .bg-slate-50,
+  .dark .bg-slate-50\/80,
+  .dark .bg-slate-50\/50,
   .dark .bg-gray-50,
   .dark [role="dialog"] {
     background-color: #0b1426 !important;
@@ -203,10 +216,80 @@
   }
 
   .dark .bg-slate-100,
-  .dark .bg-gray-100 {
+  .dark .bg-slate-200,
+  .dark .bg-gray-100,
+  .dark .bg-gray-200 {
     background-color: #172542 !important;
-    border-color: #1e2e4f !important;
+    border-color: #24365c !important;
     color: #f8fafc !important;
+  }
+
+  /* Badges & cartes pastel en mode sombre (Voyage Organisé, Omra, Visas, etc.) */
+  .dark .bg-sky-50,
+  .dark .bg-cyan-50,
+  .dark .bg-blue-50 {
+    background-color: rgba(14, 165, 233, 0.16) !important;
+    border-color: rgba(56, 189, 248, 0.32) !important;
+    color: #e0f2fe !important;
+  }
+
+  .dark .bg-emerald-50,
+  .dark .bg-emerald-100,
+  .dark .bg-teal-50 {
+    background-color: rgba(16, 185, 129, 0.16) !important;
+    border-color: rgba(52, 211, 153, 0.32) !important;
+    color: #d1fae5 !important;
+  }
+
+  .dark .bg-amber-50,
+  .dark .bg-amber-100,
+  .dark .bg-orange-50,
+  .dark .bg-orange-100 {
+    background-color: rgba(245, 158, 11, 0.16) !important;
+    border-color: rgba(251, 191, 36, 0.35) !important;
+    color: #fef3c7 !important;
+  }
+
+  .dark .bg-indigo-50,
+  .dark .bg-indigo-100,
+  .dark .bg-purple-50 {
+    background-color: rgba(99, 102, 241, 0.18) !important;
+    border-color: rgba(129, 140, 248, 0.35) !important;
+    color: #e0e7ff !important;
+  }
+
+  .dark .bg-rose-50,
+  .dark .bg-rose-100 {
+    background-color: rgba(244, 63, 94, 0.16) !important;
+    border-color: rgba(251, 113, 133, 0.35) !important;
+    color: #ffe4e6 !important;
+  }
+
+  /* Assure la luminosité des textes colorés dans les badges sombres */
+  .dark .text-sky-700,
+  .dark .text-sky-800,
+  .dark .text-cyan-700,
+  .dark .text-blue-700 {
+    color: #7dd3fc !important;
+  }
+  .dark .text-emerald-700,
+  .dark .text-emerald-800 {
+    color: #6ee7b7 !important;
+  }
+  .dark .text-amber-700,
+  .dark .text-amber-800,
+  .dark .text-orange-700 {
+    color: #fcd34d !important;
+  }
+  .dark .text-indigo-700,
+  .dark .text-indigo-800,
+  .dark .text-indigo-900 {
+    color: #a5b4fc !important;
+  }
+  .dark .text-rose-700,
+  .dark .text-rose-800,
+  .dark .text-rose-900 {
+    color: #fda4af !important;
   }
 
   .dark .border-slate-100,
@@ -216,6 +299,7 @@
     border-color: #172542 !important;
   }
 
+  /* 3. Modales & Bouton X */
   .dark [class*="from-emerald-50"],
   .dark [class*="from-cyan-50"],
   .dark [class*="from-indigo-50"],
@@ -241,6 +325,7 @@
     background-color: #ef4444 !important;
   }
 
+  /* 4. Formulaires & Inputs */
   .dark input,
   .dark select,
   .dark textarea {
@@ -255,6 +340,7 @@
     opacity: 1 !important;
   }
 
+  /* 5. Hover boutons */
   .dark .hover\:bg-white:hover,
   .dark .hover\:bg-slate-50:hover,
   .dark .hover\:bg-slate-100:hover,
@@ -266,6 +352,7 @@
     transition: all 0.3s ease !important;
   }
 
+  /* 6. Graphiques Recharts */
   .dark .recharts-text,
   .dark .recharts-cartesian-axis-tick-value {
     fill: #cbd5e1 !important;
@@ -280,6 +367,131 @@
   }
   .dark .recharts-tooltip-item {
     color: #f8fafc !important;
+  }
+
+  /* =========================================================
+     ISOLATION TOTALE DES PAGES PUBLIQUES (.force-light)
+     Vitrine Agence, Site Visa, Portail Suivi & Footer Inventra
+     Restent 100 % lisibles même quand le mode sombre est actif
+     ========================================================= */
+  .dark .force-light {
+    color-scheme: light !important;
+    color: #1e293b !important;
+  }
+
+  .dark .force-light .text-slate-900,
+  .dark .force-light .text-gray-900 {
+    color: #0f172a !important;
+  }
+  .dark .force-light .text-slate-800,
+  .dark .force-light .text-gray-800 {
+    color: #1e293b !important;
+  }
+  .dark .force-light .text-slate-700,
+  .dark .force-light .text-gray-700 {
+    color: #334155 !important;
+  }
+  .dark .force-light .text-slate-600,
+  .dark .force-light .text-gray-600 {
+    color: #475569 !important;
+  }
+  .dark .force-light .text-slate-500,
+  .dark .force-light .text-gray-500 {
+    color: #64748b !important;
+  }
+  .dark .force-light .text-slate-400 {
+    color: #94a3b8 !important;
+  }
+  .dark .force-light .text-sky-700 { color: #0369a1 !important; }
+  .dark .force-light .text-sky-800 { color: #075985 !important; }
+  .dark .force-light .text-sky-900 { color: #0c4a6e !important; }
+  .dark .force-light .text-emerald-700 { color: #047857 !important; }
+  .dark .force-light .text-emerald-800 { color: #065f46 !important; }
+  .dark .force-light .text-amber-700 { color: #b45309 !important; }
+  .dark .force-light .text-amber-800 { color: #92400e !important; }
+  .dark .force-light .text-indigo-700 { color: #4338ca !important; }
+  .dark .force-light .text-indigo-900 { color: #312e81 !important; }
+  .dark .force-light .text-rose-700 { color: #be123c !important; }
+
+  .dark .force-light .bg-white {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .dark .force-light .bg-white\/95 {
+    background-color: rgba(255, 255, 255, 0.95) !important;
+    color: #0f172a !important;
+  }
+  .dark .force-light .bg-white\/90 {
+    background-color: rgba(255, 255, 255, 0.9) !important;
+    color: #0f172a !important;
+  }
+  .dark .force-light .bg-slate-50,
+  .dark .force-light .bg-gray-50 {
+    background-color: #f8fafc !important;
+    color: #1e293b !important;
+  }
+  .dark .force-light .bg-slate-100,
+  .dark .force-light .bg-gray-100 {
+    background-color: #f1f5f9 !important;
+    color: #1e293b !important;
+  }
+  .dark .force-light .bg-slate-200 {
+    background-color: #e2e8f0 !important;
+    color: #1e293b !important;
+  }
+  .dark .force-light .bg-sky-50 {
+    background-color: #f0f9ff !important;
+    border-color: #bae6fd !important;
+  }
+  .dark .force-light .bg-emerald-50 {
+    background-color: #ecfdf5 !important;
+    border-color: #a7f3d0 !important;
+  }
+  .dark .force-light .bg-emerald-100 {
+    background-color: #d1fae5 !important;
+  }
+  .dark .force-light .bg-amber-50 {
+    background-color: #fffbeb !important;
+    border-color: #fde68a !important;
+  }
+  .dark .force-light .bg-amber-100 {
+    background-color: #fef3c7 !important;
+  }
+  .dark .force-light .bg-indigo-50 {
+    background-color: #eef2ff !important;
+    border-color: #c7d2fe !important;
+  }
+  .dark .force-light .bg-rose-50 {
+    background-color: #fff1f2 !important;
+    border-color: #fecdd3 !important;
+  }
+  .dark .force-light .bg-rose-100 {
+    background-color: #ffe4e6 !important;
+  }
+  .dark .force-light .border-slate-100,
+  .dark .force-light .border-slate-200 {
+    border-color: #e2e8f0 !important;
+  }
+  .dark .force-light input,
+  .dark .force-light select,
+  .dark .force-light textarea {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  .dark .force-light input::placeholder,
+  .dark .force-light textarea::placeholder {
+    color: #64748b !important;
+  }
+  .dark .force-light .hover\:bg-white:hover {
+    background-color: #ffffff !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  .dark .force-light .hover\:bg-slate-100:hover {
+    background-color: #f1f5f9 !important;
+    box-shadow: none !important;
+    transform: none !important;
   }
 
   /* LES REÇUS RESTENT EN PAPIER BLANC MÊME À L'ÉCRAN EN MODE SOMBRE */
@@ -329,7 +541,9 @@
   }
 }
 
-/* IMPRESSION A4 UNIVERSELLE — TOUJOURS BLANC PUR & TEXTE NOIR */
+/* =========================================================
+   IMPRESSION A4 UNIVERSELLE — TOUJOURS BLANC PUR & NOIR
+   ========================================================= */
 @media print {
   @page {
     size: A4 portrait;

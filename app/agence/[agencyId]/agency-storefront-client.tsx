@@ -365,10 +365,10 @@ export function AgencyStorefrontClient({
   );
 
   return (
-    <div
-      dir={isAr ? "rtl" : "ltr"}
-      className="min-h-screen w-full overflow-x-hidden bg-[#FAF9F6] text-slate-800 flex flex-col font-sans selection:bg-sky-100 selection:text-sky-900"
-    >
+  <div
+  dir={isAr ? "rtl" : "ltr"}
+  className="force-light min-h-screen w-full overflow-x-hidden bg-[#FAF9F6] text-slate-800 flex flex-col font-sans selection:bg-sky-100 selection:text-sky-900"
+>
       {/* BARRE DE NAVIGATION FLOTTANTE LUMINEUSE */}
       <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-slate-200/70">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 min-h-[64px] sm:min-h-[72px] py-2.5 flex items-center justify-between gap-2 sm:gap-3">

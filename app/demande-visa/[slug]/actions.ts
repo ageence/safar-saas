@@ -1,28 +1,35 @@
 "use server";
+
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 
-async function fileToDataUrl(raw: FormDataEntryValue | null): Promise<{
-  dataUrl: string;
-  fileName: string;
-} | null> {
-  if (!raw || !(raw instanceof File) || raw.size === 0) return null;
-  const buffer = await raw.arrayBuffer();
-  const base64 = Buffer.from(buffer).toString("base64");
-
-  let mimeType = raw.type;
-  if (!mimeType || mimeType === "application/octet-stream") {
-    const low = raw.name.toLowerCase();
-    if (low.endsWith(".pdf")) mimeType = "application/pdf";
-    else if (low.endsWith(".png")) mimeType = "image/png";
-    else if (low.endsWith(".webp")) mimeType = "image/webp";
-    else mimeType = "image/jpeg";
+async function extractDocumentData(
+  dataUrlEntry: FormDataEntryValue | null,
+  fileEntry: FormDataEntryValue | null,
+  fallbackName: string
+): Promise<{ dataUrl: string; fileName: string } | null> {
+  if (typeof dataUrlEntry === "string" && dataUrlEntry.startsWith("data:")) {
+    return { dataUrl: dataUrlEntry, fileName: fallbackName };
   }
 
-  return {
-    dataUrl: `data:${mimeType};base64,${base64}`,
-    fileName: raw.name,
-  };
+  if (fileEntry instanceof File && fileEntry.size > 0) {
+    const buffer = await fileEntry.arrayBuffer();
+    const base64 = Buffer.from(buffer).toString("base64");
+    let mimeType = fileEntry.type;
+    if (!mimeType || mimeType === "application/octet-stream") {
+      const low = fileEntry.name.toLowerCase();
+      if (low.endsWith(".pdf")) mimeType = "application/pdf";
+      else if (low.endsWith(".png")) mimeType = "image/png";
+      else if (low.endsWith(".webp")) mimeType = "image/webp";
+      else mimeType = "image/jpeg";
+    }
+    return {
+      dataUrl: `data:${mimeType};base64,${base64}`,
+      fileName: fileEntry.name || fallbackName,
+    };
+  }
+
+  return null;
 }
 
 export async function submitVisaApplication(
@@ -41,14 +48,32 @@ export async function submitVisaApplication(
     const visaHistory = String(formData.get("visaHistory") || "").trim();
     const userNotes = String(formData.get("notes") || "").trim();
 
+    if (!agencyId || !firstName || !lastName || !phone) {
+      return {
+        success: false,
+        error: "Veuillez renseigner le prénom, le nom et le téléphone.",
+      };
+    }
+
+    const photoName = String(formData.get("photoName") || "photo-identite.jpg").trim();
+    const passName = String(formData.get("passName") || "passeport.jpg").trim();
+
+    const [photoData, passportData] = await Promise.all([
+      extractDocumentData(
+        formData.get("photoDataUrl"),
+        formData.get("photoFile"),
+        photoName
+      ),
+      extractDocumentData(
+        formData.get("passportDataUrl"),
+        formData.get("passportFile"),
+        passName
+      ),
+    ]);
+
     const finalNotes = `Profession: ${occupation}\nHistorique: ${visaHistory}\nRemarques: ${
       userNotes || "Aucune"
     }`;
-
-    const [photoData, passportData] = await Promise.all([
-      fileToDataUrl(formData.get("photoFile")),
-      fileToDataUrl(formData.get("passportFile")),
-    ]);
 
     let client = await prisma.client.findFirst({ where: { phone, agencyId } });
     if (!client) {
@@ -62,7 +87,7 @@ export async function submitVisaApplication(
           source: "Plateforme Visa",
         },
       });
-    } else if (passport && !client.passport) {
+    } else if (passport && client.passport !== passport) {
       await prisma.client.update({
         where: { id: client.id },
         data: { passport },
@@ -81,18 +106,17 @@ export async function submitVisaApplication(
       },
     });
 
-    // Enregistrement des documents dans prisma.document pour qu'ils apparaissent dans /dashboard/visas/[id]
     const docsToCreate: { name: string; fileUrl: string; visaId: string }[] = [];
-    if (photoData) {
+    if (photoData?.dataUrl) {
       docsToCreate.push({
-        name: `Photo d'identité (${photoData.fileName})`,
+        name: `Photo d'identité (${photoName})`,
         fileUrl: photoData.dataUrl,
         visaId: visa.id,
       });
     }
-    if (passportData) {
+    if (passportData?.dataUrl) {
       docsToCreate.push({
-        name: `Copie du Passeport (${passportData.fileName})`,
+        name: `Copie du Passeport (${passName})`,
         fileUrl: passportData.dataUrl,
         visaId: visa.id,
       });
@@ -105,8 +129,8 @@ export async function submitVisaApplication(
     try {
       await prisma.notification.create({
         data: {
-          title: "✈️ Nouveau Dossier Visa",
-          message: `${firstName} ${lastName} a soumis un dossier. (${visaHistory})`,
+          title: "Nouveau Dossier Visa",
+          message: `${firstName} ${lastName} a soumis un dossier (${docsToCreate.length} document(s) joint(s)).`,
           type: "VISA",
           agencyId,
           link: `/dashboard/visas/${visa.id}`,
@@ -120,9 +144,16 @@ export async function submitVisaApplication(
     revalidatePath(`/dashboard/visas/${visa.id}`);
     revalidatePath("/dashboard", "layout");
 
-    return { success: true, ref: visa.id.slice(-6).toUpperCase() };
-  } catch (error) {
+    return {
+      success: true,
+      ref: visa.id.slice(-6).toUpperCase(),
+      documentsSaved: docsToCreate.length,
+    };
+  } catch (error: any) {
     console.error("Erreur submitVisaApplication :", error);
-    return { success: false, error: "Erreur serveur" };
+    return {
+      success: false,
+      error: error?.message || "Erreur serveur lors de l'enregistrement.",
+    };
   }
 }

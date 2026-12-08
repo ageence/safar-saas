@@ -12,6 +12,7 @@ import {
   Briefcase,
   Globe2,
 } from "lucide-react";
+import { submitVisaApplication } from "./actions";
 import { InventraFooter } from "@/components/inventra-brand";
 
 const dict = {
@@ -124,6 +125,11 @@ async function prepareUploadDataUrl(file: File): Promise<string> {
     file.type === "application/pdf" ||
     file.name.toLowerCase().endsWith(".pdf")
   ) {
+    if (file.size > 3.5 * 1024 * 1024) {
+      throw new Error(
+        "Le fichier PDF dépasse 3,5 Mo. Veuillez le compresser ou envoyer une photo."
+      );
+    }
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result || ""));
@@ -137,7 +143,7 @@ async function prepareUploadDataUrl(file: File): Promise<string> {
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const MAX = 1400;
+        const MAX = 1200;
         let w = img.width;
         let h = img.height;
         if (w > MAX || h > MAX) {
@@ -157,7 +163,7 @@ async function prepareUploadDataUrl(file: File): Promise<string> {
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
       };
       img.onerror = () => resolve(String(reader.result || ""));
       img.src = String(reader.result || "");
@@ -234,7 +240,6 @@ export default function VisaFormClient({
     setIsSubmitting(true);
     try {
       const formData = new FormData(e.currentTarget);
-      formData.append("agencyId", agency.id);
       formData.append("occupation", occupation);
       formData.append("visaHistory", visaHistory);
 
@@ -249,25 +254,26 @@ export default function VisaFormClient({
         formData.append("passName", passportDoc.file.name);
       }
 
-      const response = await fetch("/api/public/visa-submit", {
-        method: "POST",
-        body: formData,
-      });
-      const res = await response.json();
+      const res = await submitVisaApplication(
+        agency.id,
+        visaOffer.id,
+        formData
+      );
 
-      if (res.success) {
+      if (res?.success) {
         setResult({
           success: true,
           ref: res.ref,
           documentsSaved: res.documentsSaved,
         });
       } else {
-        alert(res.error || "Erreur lors de l'envoi du dossier.");
+        alert(res?.error || "Erreur lors de l'enregistrement du dossier.");
       }
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      console.error("Erreur envoi dossier Visa :", err);
       alert(
-        "Erreur réseau lors de l'envoi des documents. Veuillez réessayer."
+        err?.message ||
+          "Erreur lors de l'envoi des documents. Veuillez réessayer."
       );
     } finally {
       setIsSubmitting(false);
@@ -275,7 +281,10 @@ export default function VisaFormClient({
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 pb-10" dir={isAr ? "rtl" : "ltr"}>
+    <div
+      className="force-light max-w-4xl mx-auto px-4 pb-10"
+      dir={isAr ? "rtl" : "ltr"}
+    >
       <div className="flex justify-between items-center mb-10 mt-6">
         <div className="bg-white px-6 py-3 rounded-full shadow-lg border border-slate-200 font-black text-indigo-900 text-xl flex items-center gap-3">
           <Globe2 className="w-6 h-6 text-indigo-500" /> {agency.name}
@@ -290,7 +299,7 @@ export default function VisaFormClient({
               className={`px-4 py-1.5 rounded-full text-sm font-bold transition-all duration-300 ${
                 lang === l
                   ? "bg-white text-indigo-900 shadow-sm"
-                  : "text-slate-500 hover:text-slate-800"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               {l === "fr" ? "FR" : l === "en" ? "EN" : "عربي"}

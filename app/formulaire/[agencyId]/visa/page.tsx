@@ -19,7 +19,7 @@ export default async function PublicVisaPage({
   if (!agency) return notFound();
 
   return (
-    <main className="min-h-screen bg-[#FAF9F6] selection:bg-sky-500 selection:text-white">
+    <main className="force-light min-h-screen bg-[#FAF9F6] selection:bg-sky-500 selection:text-white">
       <VisaFormClient agency={agency} />
     </main>
   );
