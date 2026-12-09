@@ -56,8 +56,10 @@ const COPY: Record<
     tripsSub: string;
     omraTitle: string;
     omraSub: string;
+    omraPill: string;
     visasTitle: string;
     visasSub: string;
+    visaDefaultTag: string;
     bookOffer: string;
     bookOmraWa: string;
     applyVisa: string;
@@ -77,6 +79,7 @@ const COPY: Record<
     statsTrips: string;
     statsOmra: string;
     statsVisas: string;
+    currency: string;
   }
 > = {
   fr: {
@@ -101,11 +104,16 @@ const COPY: Record<
     trust3Title: "Dossiers Sécurisés",
     trust3Sub: "Suivi transparent des paiements et visas",
     tripsTitle: "Voyages Organisés & Séjours",
-    tripsSub: "Des destinations soigneusement sélectionnées pour vos prochaines vacances.",
+    tripsSub:
+      "Des destinations soigneusement sélectionnées pour vos prochaines vacances.",
     omraTitle: "Programmes Omra & Hajj",
-    omraSub: "Départs encadrés avec hôtels proches des lieux saints et guides expérimentés.",
+    omraSub:
+      "Départs encadrés avec hôtels proches des lieux saints et guides expérimentés.",
+    omraPill: "Omra & Hajj",
     visasTitle: "Services & Dossiers Visas",
-    visasSub: "Un accompagnement professionnel de la préparation jusqu'au dépôt.",
+    visasSub:
+      "Un accompagnement professionnel de la préparation jusqu'au dépôt.",
+    visaDefaultTag: "Visa",
     bookOffer: "Voir & Réserver",
     bookOmraWa: "Réserver sur WhatsApp",
     applyVisa: "Déposer mon dossier",
@@ -126,6 +134,7 @@ const COPY: Record<
     statsTrips: "Voyages",
     statsOmra: "Omra",
     statsVisas: "Visas",
+    currency: "DA",
   },
   ar: {
     officialBadge: "وكالة سياحية معتمدة • الموقع الرسمي",
@@ -151,9 +160,12 @@ const COPY: Record<
     tripsTitle: "الرحلات المنظمة والسياحية",
     tripsSub: "وجهات مختارة بعناية لعطلة استثنائية لا تُنسى.",
     omraTitle: "برامج العمرة والحج",
-    omraSub: "رحلات روحانية مؤطرة مع فنادق قريبة من الحرمين ومرشدين ذوي خبرة.",
+    omraSub:
+      "رحلات روحانية مؤطرة مع فنادق قريبة من الحرمين ومرشدين ذوي خبرة.",
+    omraPill: "العمرة والحج",
     visasTitle: "خدمات وطلبات التأشيرات",
     visasSub: "مرافقة احترافية من تحضير الملف حتى الحصول على التأشيرة.",
+    visaDefaultTag: "تأشيرة",
     bookOffer: "التفاصيل والحجز",
     bookOmraWa: "حجز عبر واتساب",
     applyVisa: "تقديم الملف",
@@ -174,21 +186,22 @@ const COPY: Record<
     statsTrips: "رحلات",
     statsOmra: "عمرة",
     statsVisas: "تأشيرات",
+    currency: "د.ج",
   },
   en: {
     officialBadge: "Official Travel Agency • Online Storefront",
     heroTagline: "Travel with peace of mind with",
     heroSubtitle:
-      "Curated holiday packages, guided Omra & Hajj programs, and seamless visa processing.",
+      "Curated holiday packages, guided Umrah & Hajj programs, and seamless visa processing.",
     whatsappBtn: "WhatsApp Chat",
     callBtn: "Call Us",
     shareBtn: "Share",
     trackBtn: "Track my Booking",
     copied: "Link copied!",
-    searchPlaceholder: "Search a destination, Omra, or visa...",
+    searchPlaceholder: "Search a destination, Umrah, or visa...",
     tabAll: "Explore All",
     tabTrips: "Trips",
-    tabOmra: "Omra & Hajj",
+    tabOmra: "Umrah & Hajj",
     tabVisas: "Visas",
     trust1Title: "Fast Online Booking",
     trust1Sub: "Instant online seat reservation",
@@ -198,10 +211,13 @@ const COPY: Record<
     trust3Sub: "Transparent visa and payment tracking",
     tripsTitle: "Organized Trips & Holidays",
     tripsSub: "Handpicked destinations designed for unforgettable journeys.",
-    omraTitle: "Omra & Hajj Packages",
+    omraTitle: "Umrah & Hajj Packages",
     omraSub: "Guided departures with prime hotels and experienced leaders.",
+    omraPill: "Umrah & Hajj",
     visasTitle: "Visa Services & Processing",
-    visasSub: "Professional assistance from document preparation to submission.",
+    visasSub:
+      "Professional assistance from document preparation to submission.",
+    visaDefaultTag: "Visa",
     bookOffer: "View & Book",
     bookOmraWa: "Book on WhatsApp",
     applyVisa: "Apply Now",
@@ -216,12 +232,13 @@ const COPY: Record<
     fromPrice: "Starting from",
     onStudy: "Upon review",
     noOffers: "No trips published yet.",
-    noOmra: "No Omra programs scheduled yet.",
+    noOmra: "No Umrah programs scheduled yet.",
     noResults: "No results match your search.",
     resetSearch: "Show all",
     statsTrips: "Trips",
-    statsOmra: "Omra",
+    statsOmra: "Umrah",
     statsVisas: "Visas",
+    currency: "DA",
   },
 };
 
@@ -236,7 +253,10 @@ function toWhatsAppPhone(phone?: string | null): string | null {
   return digits;
 }
 
-function getDurationDays(start?: string | null, end?: string | null): number | null {
+function getDurationDays(
+  start?: string | null,
+  end?: string | null
+): number | null {
   if (!start || !end) return null;
   const s = new Date(start).getTime();
   const e = new Date(end).getTime();
@@ -292,16 +312,26 @@ export function AgencyStorefrontClient({
   }[];
 }) {
   const [lang, setLang] = useState<LangCode>("fr");
-  const [activeTab, setActiveTab] = useState<"ALL" | "TRIPS" | "OMRA" | "VISAS">("ALL");
+  const [activeTab, setActiveTab] = useState<"ALL" | "TRIPS" | "OMRA" | "VISAS">(
+    "ALL"
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [copied, setCopied] = useState(false);
 
   const t = COPY[lang];
   const isAr = lang === "ar";
+  const dateLocale = lang === "en" ? "en-US" : "fr-FR";
   const waPhone = toWhatsAppPhone(agency.phone);
 
   const formatDA = (amount: number) =>
-    `${new Intl.NumberFormat("fr-DZ").format(amount)} DA`;
+    `${new Intl.NumberFormat("fr-DZ").format(amount)} ${t.currency}`;
+
+  const generalWaText =
+    lang === "ar"
+      ? `السلام عليكم ${agency.name}، أتواصل معكم من موقعكم الإلكتروني للاستفسار حول عروضكم.`
+      : lang === "en"
+      ? `Hello ${agency.name}, I am contacting you from your online storefront for more information.`
+      : `Bonjour ${agency.name}, je vous contacte depuis votre vitrine en ligne.`;
 
   const q = searchQuery.trim().toLowerCase();
 
@@ -365,10 +395,10 @@ export function AgencyStorefrontClient({
   );
 
   return (
-  <div
-  dir={isAr ? "rtl" : "ltr"}
-  className="force-light min-h-screen w-full overflow-x-hidden bg-[#FAF9F6] text-slate-800 flex flex-col font-sans selection:bg-sky-100 selection:text-sky-900"
->
+    <div
+      dir={isAr ? "rtl" : "ltr"}
+      className="force-light min-h-screen w-full overflow-x-hidden bg-[#FAF9F6] text-slate-800 flex flex-col font-sans selection:bg-sky-100 selection:text-sky-900"
+    >
       {/* BARRE DE NAVIGATION FLOTTANTE LUMINEUSE */}
       <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-slate-200/70">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 min-h-[64px] sm:min-h-[72px] py-2.5 flex items-center justify-between gap-2 sm:gap-3">
@@ -435,7 +465,7 @@ export function AgencyStorefrontClient({
             {waPhone && (
               <a
                 href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
-                  `Bonjour ${agency.name}, je vous contacte depuis votre vitrine en ligne.`
+                  generalWaText
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -507,6 +537,7 @@ export function AgencyStorefrontClient({
                   {agency.email && (
                     <a
                       href={`mailto:${agency.email}`}
+                      dir="ltr"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-white/95 hover:bg-white backdrop-blur-md text-slate-800 text-[11px] sm:text-xs font-bold shadow-sm transition-colors max-w-full"
                     >
                       <Mail className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
@@ -593,7 +624,7 @@ export function AgencyStorefrontClient({
                   {waPhone && (
                     <a
                       href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
-                        `Bonjour ${agency.name}, je vous contacte depuis votre vitrine en ligne.`
+                        generalWaText
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -682,8 +713,12 @@ export function AgencyStorefrontClient({
               <Clock className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-black text-sm text-slate-900">{t.trust1Title}</h3>
-              <p className="text-xs font-medium text-slate-500 mt-0.5">{t.trust1Sub}</p>
+              <h3 className="font-black text-sm text-slate-900">
+                {t.trust1Title}
+              </h3>
+              <p className="text-xs font-medium text-slate-500 mt-0.5">
+                {t.trust1Sub}
+              </p>
             </div>
           </div>
 
@@ -692,8 +727,12 @@ export function AgencyStorefrontClient({
               <Award className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-black text-sm text-slate-900">{t.trust2Title}</h3>
-              <p className="text-xs font-medium text-slate-500 mt-0.5">{t.trust2Sub}</p>
+              <h3 className="font-black text-sm text-slate-900">
+                {t.trust2Title}
+              </h3>
+              <p className="text-xs font-medium text-slate-500 mt-0.5">
+                {t.trust2Sub}
+              </p>
             </div>
           </div>
 
@@ -702,8 +741,12 @@ export function AgencyStorefrontClient({
               <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-black text-sm text-slate-900">{t.trust3Title}</h3>
-              <p className="text-xs font-medium text-slate-500 mt-0.5">{t.trust3Sub}</p>
+              <h3 className="font-black text-sm text-slate-900">
+                {t.trust3Title}
+              </h3>
+              <p className="text-xs font-medium text-slate-500 mt-0.5">
+                {t.trust3Sub}
+              </p>
             </div>
           </div>
         </div>
@@ -782,10 +825,14 @@ export function AgencyStorefrontClient({
                         {offer.startDate && (
                           <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-100 text-xs font-bold text-slate-600">
                             <Calendar className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
-                            <span>
-                              {new Date(offer.startDate).toLocaleDateString("fr-FR")}
+                            <span dir="ltr">
+                              {new Date(offer.startDate).toLocaleDateString(
+                                dateLocale
+                              )}
                               {offer.endDate
-                                ? ` → ${new Date(offer.endDate).toLocaleDateString("fr-FR")}`
+                                ? ` → ${new Date(
+                                    offer.endDate
+                                  ).toLocaleDateString(dateLocale)}`
                                 : ""}
                             </span>
                           </div>
@@ -849,14 +896,22 @@ export function AgencyStorefrontClient({
                     prog.returnDate
                   );
                   const depTxt = prog.departureDate
-                    ? new Date(prog.departureDate).toLocaleDateString("fr-FR")
+                    ? new Date(prog.departureDate).toLocaleDateString(
+                        dateLocale
+                      )
                     : "—";
                   const retTxt = prog.returnDate
-                    ? new Date(prog.returnDate).toLocaleDateString("fr-FR")
+                    ? new Date(prog.returnDate).toLocaleDateString(dateLocale)
                     : "—";
+                  const omraWaMsg =
+                    lang === "ar"
+                      ? `السلام عليكم ${agency.name}، أرغب في الحجز أو الاستفسار حول برنامج العمرة : ${prog.title} (الذهاب ${depTxt}).`
+                      : lang === "en"
+                      ? `Hello ${agency.name}, I would like to book or get more details about the Umrah program: ${prog.title} (Departure ${depTxt}).`
+                      : `Salam ${agency.name}, je souhaite réserver ou avoir plus d'informations sur le programme Omra : ${prog.title} (Départ ${depTxt}).`;
                   const waOmraUrl = waPhone
                     ? `https://wa.me/${waPhone}?text=${encodeURIComponent(
-                        `Salam ${agency.name}, je souhaite réserver ou avoir plus d'informations sur le programme Omra : ${prog.title} (Départ ${depTxt}).`
+                        omraWaMsg
                       )}`
                     : null;
 
@@ -871,7 +926,8 @@ export function AgencyStorefrontClient({
                       <div className="relative z-10 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-black uppercase inline-flex items-center gap-1.5">
-                            <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Omra &amp; Hajj
+                            <Sparkles className="w-3.5 h-3.5 text-amber-500" />{" "}
+                            {t.omraPill}
                           </span>
                           {duration && (
                             <span className="text-xs font-black text-amber-800 bg-amber-100/90 px-3 py-1 rounded-full">
@@ -887,11 +943,11 @@ export function AgencyStorefrontClient({
                         <div className="flex flex-wrap gap-2 text-xs font-bold text-slate-700">
                           <span className="px-3 py-2 rounded-xl bg-white border border-slate-200/80 shadow-sm inline-flex items-center gap-1.5">
                             <Calendar className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                            {t.departure} : <strong>{depTxt}</strong>
+                            {t.departure} : <strong dir="ltr">{depTxt}</strong>
                           </span>
                           <span className="px-3 py-2 rounded-xl bg-white border border-slate-200/80 shadow-sm inline-flex items-center gap-1.5">
                             <Calendar className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
-                            {t.returnLbl} : <strong>{retTxt}</strong>
+                            {t.returnLbl} : <strong dir="ltr">{retTxt}</strong>
                           </span>
                         </div>
                       </div>
@@ -922,7 +978,7 @@ export function AgencyStorefrontClient({
                             className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs inline-flex items-center justify-center gap-2 transition-colors"
                           >
                             <Phone className="w-4 h-4" />
-                            <span>{agency.phone}</span>
+                            <span dir="ltr">{agency.phone}</span>
                           </a>
                         ) : null}
                       </div>
@@ -961,7 +1017,7 @@ export function AgencyStorefrontClient({
                     <div className="space-y-2.5">
                       <div className="inline-flex items-center gap-1.5 text-xs font-black text-indigo-700 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full">
                         <FileText className="w-3.5 h-3.5" />
-                        <span>{vc.country || "Visa"}</span>
+                        <span>{vc.country || t.visaDefaultTag}</span>
                       </div>
                       <h3 className="text-base sm:text-lg font-black text-slate-900">
                         {vc.title}
@@ -1033,7 +1089,7 @@ export function AgencyStorefrontClient({
       {waPhone && (
         <a
           href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
-            `Bonjour ${agency.name}, je souhaite plus d'informations sur vos offres.`
+            generalWaText
           )}`}
           target="_blank"
           rel="noopener noreferrer"
@@ -1044,7 +1100,7 @@ export function AgencyStorefrontClient({
         </a>
       )}
 
-      <InventraFooter variant="light" />
+      <InventraFooter variant="light" lang={lang} />
     </div>
   );
 }
