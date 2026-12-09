@@ -327,7 +327,7 @@ export default function LayoutClient({
         className="flex h-[100dvh] print:h-auto w-full max-w-[100vw] overflow-hidden print:overflow-visible text-slate-800 dark:text-slate-100 selection:bg-cyan-100 dark:selection:bg-cyan-900/50 relative"
       >
         {/* SIDEBAR DESKTOP (lg: 1024px+ pour laisser toute la largeur sur mobile & tablette) */}
-        <aside className="hidden lg:flex print:hidden flex-col lg:w-[276px] xl:w-[316px] flex-shrink-0 h-full py-4 xl:py-5 px-3 xl:px-4">
+        <aside className="hidden lg:flex print:hidden flex-col lg:w-[17rem] xl:w-[18.5rem] flex-shrink-0 h-full py-4 xl:py-5 px-3 xl:px-4">
           <div className="glass-promax dark:bg-[#040b16]/95 dark:border-[#0a1628] flex-1 flex flex-col relative z-20 transition-colors duration-500 shadow-2xl overflow-hidden">
             <div className="absolute top-0 left-0 w-full h-40 bg-gradient-to-br from-amber-100/40 dark:from-amber-900/10 to-transparent rounded-t-[1.75rem] pointer-events-none"></div>
 
