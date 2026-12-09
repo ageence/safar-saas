@@ -10,7 +10,11 @@ import {
   X,
   Armchair,
 } from "lucide-react";
-import { assignBusSeatAction, releaseBusSeatAction } from "@/app/actions/bus-seats";
+import {
+  assignBusSeatAction,
+  releaseBusSeatAction,
+} from "@/app/actions/bus-seats";
+import { useLanguage } from "@/components/language-provider";
 
 function formatAlgeriaWhatsappPhone(rawPhone: string) {
   const digits = (rawPhone || "").replace(/\D/g, "");
@@ -30,12 +34,18 @@ export function InteractiveToolsClient({
   clients: { id: string; firstName: string; lastName: string; phone: string }[];
 }) {
   const router = useRouter();
+  const { dir, tr } = useLanguage();
   const [tab, setTab] = useState<"bus" | "whatsapp">("bus");
 
   // Plan de bus
-  const [selectedProgramId, setSelectedProgramId] = useState(programs[0]?.id || "");
-  const currentProgram = programs.find((p) => p.id === selectedProgramId) || programs[0];
-  const [selectedBusId, setSelectedBusId] = useState(currentProgram?.buses?.[0]?.id || "");
+  const [selectedProgramId, setSelectedProgramId] = useState(
+    programs[0]?.id || ""
+  );
+  const currentProgram =
+    programs.find((p) => p.id === selectedProgramId) || programs[0];
+  const [selectedBusId, setSelectedBusId] = useState(
+    currentProgram?.buses?.[0]?.id || ""
+  );
   const activeBus =
     currentProgram?.buses?.find((b: any) => b.id === selectedBusId) ||
     currentProgram?.buses?.[0] ||
@@ -50,7 +60,9 @@ export function InteractiveToolsClient({
   const [waClientName, setWaClientName] = useState(
     clients[0] ? `${clients[0].firstName} ${clients[0].lastName}`.trim() : ""
   );
-  const [waTemplate, setWaTemplate] = useState<"CONFIRMATION" | "PAIEMENT" | "VISA">("CONFIRMATION");
+  const [waTemplate, setWaTemplate] = useState<
+    "CONFIRMATION" | "PAIEMENT" | "VISA"
+  >("CONFIRMATION");
   const [waCustomMessage, setWaCustomMessage] = useState("");
 
   const handleProgramChange = (progId: string) => {
@@ -64,15 +76,25 @@ export function InteractiveToolsClient({
     if (existingBooking) {
       setChosenBookingId(existingBooking.id);
     } else {
-      const unassigned = (currentProgram?.bookings || []).find((b: any) => !b.seatNumber);
-      setChosenBookingId(unassigned?.id || currentProgram?.bookings?.[0]?.id || "");
+      const unassigned = (currentProgram?.bookings || []).find(
+        (b: any) => !b.seatNumber
+      );
+      setChosenBookingId(
+        unassigned?.id || currentProgram?.bookings?.[0]?.id || ""
+      );
     }
     setSeatModalNumber(seatNum);
   };
 
   const handleConfirmSeat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentProgram || !activeBus || seatModalNumber === null || !chosenBookingId) return;
+    if (
+      !currentProgram ||
+      !activeBus ||
+      seatModalNumber === null ||
+      !chosenBookingId
+    )
+      return;
     setSavingSeat(true);
     const res = await assignBusSeatAction({
       programId: currentProgram.id,
@@ -98,14 +120,27 @@ export function InteractiveToolsClient({
 
   const buildWhatsappText = () => {
     if (waCustomMessage.trim()) return waCustomMessage.trim();
-    const name = waClientName.trim() || "Cher(ère) client(e)";
+    const name =
+      waClientName.trim() || tr("Cher(ère) client(e)", "زبوننا الكريم", "Valued client");
     if (waTemplate === "PAIEMENT") {
-      return `Bonjour ${name}, nous vous rappelons votre dossier auprès de ${agencyName}. N'hésitez pas à passer à l'agence ou nous contacter pour le suivi de votre règlement. Merci !`;
+      return tr(
+        `Bonjour ${name}, nous vous rappelons votre dossier auprès de ${agencyName}. N'hésitez pas à passer à l'agence ou nous contacter pour le suivi de votre règlement. Merci !`,
+        `السلام عليكم ${name}، نذكّركم بملفكم لدى وكالة ${agencyName}. يسعدنا تواصلكم معنا أو زيارتكم للوكالة لمتابعة التسديد. شكراً لكم!`,
+        `Hello ${name}, this is a friendly reminder regarding your file with ${agencyName}. Please visit our office or contact us to follow up on your payment. Thank you!`
+      );
     }
     if (waTemplate === "VISA") {
-      return `Bonjour ${name}, voici une mise à jour concernant votre dossier de voyage / visa auprès de ${agencyName}. Nous restons à votre disposition pour toute information complémentaire.`;
+      return tr(
+        `Bonjour ${name}, voici une mise à jour concernant votre dossier de voyage / visa auprès de ${agencyName}. Nous restons à votre disposition pour toute information complémentaire.`,
+        `السلام عليكم ${name}، إليكم تحديثاً بخصوص ملف السفر / التأشيرة الخاص بكم لدى وكالة ${agencyName}. نحن في خدمتكم لأي استفسار إضافي.`,
+        `Hello ${name}, here is an update regarding your travel / visa application with ${agencyName}. Please reach out if you need any further information.`
+      );
     }
-    return `Bonjour ${name}, votre inscription est bien enregistrée chez ${agencyName}. Merci pour votre confiance !`;
+    return tr(
+      `Bonjour ${name}, votre inscription est bien enregistrée chez ${agencyName}. Merci pour votre confiance !`,
+      `السلام عليكم ${name}، تم تسجيلكم بنجاح لدى وكالة ${agencyName}. شكراً لثقتكم بنا!`,
+      `Hello ${name}, your registration has been confirmed with ${agencyName}. Thank you for your trust!`
+    );
   };
 
   const handleOpenWhatsapp = () => {
@@ -118,30 +153,42 @@ export function InteractiveToolsClient({
   };
 
   const busBookings = (currentProgram?.bookings || []).filter(
-    (b: any) => activeBus && (b.busId === activeBus.id || (!b.busId && currentProgram.buses.length === 1))
+    (b: any) =>
+      activeBus &&
+      (b.busId === activeBus.id ||
+        (!b.busId && currentProgram.buses.length === 1))
   );
 
   const seatsCount = activeBus ? Number(activeBus.capacity) || 49 : 0;
   const seatNumbers = Array.from({ length: seatsCount }, (_, i) => i + 1);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-20">
+    <div dir={dir} className="max-w-7xl mx-auto space-y-8 pb-20">
       {/* HEADER */}
       <div className="bg-slate-900 rounded-[2.5rem] p-8 md:p-10 shadow-2xl border border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
           <p className="text-cyan-400 text-xs font-black uppercase tracking-widest mb-1">
-            Module 5 • Outils Interactifs
+            {tr("Outils Interactifs", "الأدوات التفاعلية", "Interactive Tools")}
           </p>
           <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
-            Plan de Bus Interactif & WhatsApp
+            {tr(
+              "Plan de Bus Interactif & WhatsApp",
+              "مخطط مقاعد الحافلة التفاعلي وواتساب",
+              "Interactive Bus Seat Plan & WhatsApp"
+            )}
           </h1>
           <p className="text-slate-400 text-sm font-medium mt-1">
-            Attribue les places numérotées dans le bus et envoie des messages WhatsApp rapides aux clients.
+            {tr(
+              "Attribue les places numérotées dans le bus et envoie des messages WhatsApp rapides aux clients.",
+              "وزّع المقاعد المرقّمة في الحافلة وأرسل رسائل واتساب جاهزة وسريعة للزبائن.",
+              "Assign numbered seats on the bus and send quick WhatsApp messages to clients."
+            )}
           </p>
         </div>
 
         <div className="flex bg-slate-950/70 p-1.5 rounded-2xl border border-slate-800">
           <button
+            type="button"
             onClick={() => setTab("bus")}
             className={`px-5 py-2.5 rounded-xl font-black text-sm flex items-center gap-2 transition-all ${
               tab === "bus"
@@ -149,9 +196,11 @@ export function InteractiveToolsClient({
                 : "text-slate-400 hover:text-white"
             }`}
           >
-            <BusFront className="w-4 h-4" /> Plan de Bus
+            <BusFront className="w-4 h-4" />{" "}
+            {tr("Plan de Bus", "مخطط الحافلة", "Bus Plan")}
           </button>
           <button
+            type="button"
             onClick={() => setTab("whatsapp")}
             className={`px-5 py-2.5 rounded-xl font-black text-sm flex items-center gap-2 transition-all ${
               tab === "whatsapp"
@@ -159,26 +208,29 @@ export function InteractiveToolsClient({
                 : "text-slate-400 hover:text-white"
             }`}
           >
-            <MessageCircle className="w-4 h-4" /> WhatsApp Direct
+            <MessageCircle className="w-4 h-4" />{" "}
+            {tr("WhatsApp Direct", "واتساب مباشر", "Direct WhatsApp")}
           </button>
         </div>
       </div>
 
-      {/* ======================================================== */}
-      {/* ONGLET 1 : PLAN DE BUS INTERACTIF                        */}
-      {/* ======================================================== */}
+      {/* ONGLET 1 : PLAN DE BUS INTERACTIF */}
       {tab === "bus" && (
         <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 md:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
           {programs.length === 0 ? (
             <p className="text-center py-10 text-slate-400 font-bold">
-              Crée d&apos;abord un programme Omra et un bus pour utiliser le plan de sièges interactif.
+              {tr(
+                "Crée d'abord un programme Omra et un bus pour utiliser le plan de sièges interactif.",
+                "أنشئ أولاً برنامج عمرة وحافلة لاستخدام مخطط المقاعد التفاعلي.",
+                "Create an Umrah program and a bus first to use the interactive seat map."
+              )}
             </p>
           ) : (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Programme Omra
+                    {tr("Programme Omra", "برنامج العمرة", "Umrah Program")}
                   </label>
                   <select
                     value={currentProgram?.id || ""}
@@ -194,7 +246,9 @@ export function InteractiveToolsClient({
                 </div>
 
                 <div>
-                  <label className="text-xs font-black uppercase text-slate-500">Bus</label>
+                  <label className="text-xs font-black uppercase text-slate-500">
+                    {tr("Bus", "الحافلة", "Bus")}
+                  </label>
                   <select
                     value={activeBus?.id || ""}
                     onChange={(e) => setSelectedBusId(e.target.value)}
@@ -202,7 +256,7 @@ export function InteractiveToolsClient({
                   >
                     {(currentProgram?.buses || []).map((b: any) => (
                       <option key={b.id} value={b.id}>
-                        {b.name} ({b.capacity} places)
+                        {b.name} ({b.capacity} {tr("places", "مقعد", "seats")})
                       </option>
                     ))}
                   </select>
@@ -211,7 +265,11 @@ export function InteractiveToolsClient({
 
               {!activeBus ? (
                 <p className="text-center py-8 text-slate-400 font-bold">
-                  Aucun bus ajouté sur ce programme.
+                  {tr(
+                    "Aucun bus ajouté sur ce programme.",
+                    "لم يتم إضافة أي حافلة لهذا البرنامج.",
+                    "No bus added to this program yet."
+                  )}
                 </p>
               ) : (
                 <>
@@ -219,23 +277,32 @@ export function InteractiveToolsClient({
                     <div className="flex items-center gap-4">
                       <span className="inline-flex items-center gap-1.5">
                         <span className="w-4 h-4 rounded bg-emerald-50 border border-emerald-300 inline-block" />
-                        Libre
+                        {tr("Libre", "شاغر", "Available")}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
                         <span className="w-4 h-4 rounded bg-amber-400 inline-block" />
-                        Occupé (cliquer pour modifier/libérer)
+                        {tr(
+                          "Occupé (cliquer pour modifier/libérer)",
+                          "محجوز (اضغط للتعديل أو التحرير)",
+                          "Occupied (click to edit/release)"
+                        )}
                       </span>
                     </div>
                     <span className="font-black text-slate-700 dark:text-slate-200">
-                      Places assignées :{" "}
-                      {busBookings.filter((b: any) => b.seatNumber).length} / {seatsCount}
+                      {tr("Places assignées", "المقاعد الموزعة", "Assigned seats")} :{" "}
+                      {busBookings.filter((b: any) => b.seatNumber).length} /{" "}
+                      {seatsCount}
                     </span>
                   </div>
 
                   {/* GRILLE DES SIÈGES */}
                   <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-3xl p-6">
                     <div className="text-center text-xs font-black uppercase tracking-widest text-slate-400 mb-6 pb-3 border-b border-slate-200 dark:border-slate-800">
-                      Avant du Bus / Chauffeur
+                      {tr(
+                        "Avant du Bus / Chauffeur",
+                        "مقدمة الحافلة / السائق",
+                        "Front of Bus / Driver"
+                      )}
                     </div>
 
                     <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-3">
@@ -255,14 +322,18 @@ export function InteractiveToolsClient({
                             }`}
                             title={
                               occupant
-                                ? `Siège ${seatNum} : ${occupant.clientName}`
-                                : `Siège ${seatNum} : Libre`
+                                ? `${tr("Siège", "مقعد", "Seat")} ${seatNum} : ${occupant.clientName}`
+                                : `${tr("Siège", "مقعد", "Seat")} ${seatNum} : ${tr("Libre", "شاغر", "Free")}`
                             }
                           >
                             <Armchair className="w-4 h-4" />
-                            <span className="text-xs font-black">#{seatNum}</span>
+                            <span className="text-xs font-black" dir="ltr">
+                              #{seatNum}
+                            </span>
                             <span className="text-[10px] font-bold truncate max-w-full">
-                              {occupant ? occupant.clientName.split(" ")[0] : "Libre"}
+                              {occupant
+                                ? occupant.clientName.split(" ")[0]
+                                : tr("Libre", "شاغر", "Free")}
                             </span>
                           </button>
                         );
@@ -276,18 +347,25 @@ export function InteractiveToolsClient({
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* ONGLET 2 : WHATSAPP CLIENT (MESSAGES PRÉ-REMPLIS)        */}
-      {/* ======================================================== */}
+      {/* ONGLET 2 : WHATSAPP CLIENT (MESSAGES PRÉ-REMPLIS) */}
       {tab === "whatsapp" && (
         <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 md:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-3xl space-y-5">
           <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <MessageCircle className="w-5 h-5 text-emerald-500" /> Envoyer un Message WhatsApp Client
+            <MessageCircle className="w-5 h-5 text-emerald-500" />{" "}
+            {tr(
+              "Envoyer un Message WhatsApp Client",
+              "إرسال رسالة واتساب للزبون",
+              "Send Client WhatsApp Message"
+            )}
           </h2>
 
           <div>
             <label className="text-xs font-black uppercase text-slate-500">
-              Choisir un client enregistré
+              {tr(
+                "Choisir un client enregistré",
+                "اختر زبوناً مسجلاً",
+                "Select a registered client"
+              )}
             </label>
             <select
               onChange={(e) => {
@@ -299,7 +377,13 @@ export function InteractiveToolsClient({
               }}
               className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
             >
-              <option value="">Sélectionner un client...</option>
+              <option value="">
+                {tr(
+                  "Sélectionner un client...",
+                  "اختر زبوناً...",
+                  "Select a client..."
+                )}
+              </option>
               {clients.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.firstName} {c.lastName} ({c.phone})
@@ -310,19 +394,22 @@ export function InteractiveToolsClient({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-black uppercase text-slate-500">Nom du client</label>
+              <label className="text-xs font-black uppercase text-slate-500">
+                {tr("Nom du client", "اسم الزبون", "Client name")}
+              </label>
               <input
                 value={waClientName}
                 onChange={(e) => setWaClientName(e.target.value)}
-                placeholder="Ex: Benali Karim"
+                placeholder={tr("Ex: Benali Karim", "مثال: بن علي كريم", "e.g. Karim Benali")}
                 className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
               />
             </div>
             <div>
               <label className="text-xs font-black uppercase text-slate-500">
-                Téléphone WhatsApp
+                {tr("Téléphone WhatsApp", "رقم هاتف واتساب", "WhatsApp phone")}
               </label>
               <input
+                dir="ltr"
                 value={waPhone}
                 onChange={(e) => setWaPhone(e.target.value)}
                 placeholder="0550 12 34 56"
@@ -332,7 +419,9 @@ export function InteractiveToolsClient({
           </div>
 
           <div>
-            <label className="text-xs font-black uppercase text-slate-500">Modèle rapide</label>
+            <label className="text-xs font-black uppercase text-slate-500">
+              {tr("Modèle rapide", "قالب رسالة سريع", "Quick template")}
+            </label>
             <div className="flex flex-wrap gap-2 mt-1.5">
               <button
                 type="button"
@@ -346,7 +435,7 @@ export function InteractiveToolsClient({
                     : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                 }`}
               >
-                Confirmation Dossier
+                {tr("Confirmation Dossier", "تأكيد التسجيل", "Booking Confirmation")}
               </button>
               <button
                 type="button"
@@ -360,7 +449,7 @@ export function InteractiveToolsClient({
                     : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                 }`}
               >
-                Rappel Paiement / Avance
+                {tr("Rappel Paiement / Avance", "تذكير بالدفع / التسبيق", "Payment Reminder")}
               </button>
               <button
                 type="button"
@@ -374,13 +463,15 @@ export function InteractiveToolsClient({
                     : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                 }`}
               >
-                Suivi Visa / Documents
+                {tr("Suivi Visa / Documents", "متابعة التأشيرة / الوثائق", "Visa / Docs Update")}
               </button>
             </div>
           </div>
 
           <div>
-            <label className="text-xs font-black uppercase text-slate-500">Message</label>
+            <label className="text-xs font-black uppercase text-slate-500">
+              {tr("Message", "نص الرسالة", "Message")}
+            </label>
             <textarea
               rows={4}
               value={waCustomMessage || buildWhatsappText()}
@@ -394,7 +485,8 @@ export function InteractiveToolsClient({
             onClick={handleOpenWhatsapp}
             className="w-full py-4 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-2xl flex items-center justify-center gap-2 shadow-lg transition-all"
           >
-            <Send className="w-4 h-4" /> Ouvrir dans WhatsApp
+            <Send className="w-4 h-4" />{" "}
+            {tr("Ouvrir dans WhatsApp", "فتح في واتساب", "Open in WhatsApp")}
           </button>
         </div>
       )}
@@ -405,10 +497,12 @@ export function InteractiveToolsClient({
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-7 w-full max-w-md border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <UserCheck className="w-5 h-5 text-amber-500" /> Siège #{seatModalNumber} —{" "}
+                <UserCheck className="w-5 h-5 text-amber-500" />{" "}
+                {tr("Siège", "المقعد", "Seat")} #{seatModalNumber} —{" "}
                 {activeBus.name}
               </h3>
               <button
+                type="button"
                 onClick={() => setSeatModalNumber(null)}
                 className="p-2 rounded-full bg-slate-100 dark:bg-slate-800"
               >
@@ -424,7 +518,7 @@ export function InteractiveToolsClient({
                 <form onSubmit={handleConfirmSeat} className="space-y-4">
                   <div>
                     <label className="text-xs font-black uppercase text-slate-500">
-                      Assigner un pèlerin
+                      {tr("Assigner un pèlerin", "تعيين معتمر", "Assign a pilgrim")}
                     </label>
                     <select
                       value={chosenBookingId}
@@ -434,7 +528,13 @@ export function InteractiveToolsClient({
                       {(currentProgram?.bookings || []).map((b: any) => (
                         <option key={b.id} value={b.id}>
                           {b.clientName}{" "}
-                          {b.seatNumber ? `(Actuellement siège #${b.seatNumber})` : "(Sans place)"}
+                          {b.seatNumber
+                            ? tr(
+                                `(Actuellement siège #${b.seatNumber})`,
+                                `(حالياً المقعد #${b.seatNumber})`,
+                                `(Currently seat #${b.seatNumber})`
+                              )
+                            : tr("(Sans place)", "(بدون مقعد)", "(Unassigned)")}
                         </option>
                       ))}
                     </select>
@@ -445,7 +545,9 @@ export function InteractiveToolsClient({
                     disabled={savingSeat}
                     className="w-full py-3.5 bg-slate-900 hover:bg-emerald-600 text-white font-black rounded-xl transition-colors"
                   >
-                    {savingSeat ? "Enregistrement..." : "Valider la Place"}
+                    {savingSeat
+                      ? tr("Enregistrement...", "جاري الحفظ...", "Saving...")
+                      : tr("Valider la Place", "تأكيد المقعد", "Confirm Seat")}
                   </button>
 
                   {currentOccupant && (
@@ -455,7 +557,11 @@ export function InteractiveToolsClient({
                       onClick={() => handleReleaseSeat(currentOccupant.id)}
                       className="w-full py-3 bg-rose-50 hover:bg-rose-100 text-rose-600 font-black rounded-xl text-sm"
                     >
-                      Libérer le Siège #{seatModalNumber} ({currentOccupant.clientName})
+                      {tr(
+                        `Libérer le Siège #${seatModalNumber} (${currentOccupant.clientName})`,
+                        `تحرير المقعد #${seatModalNumber} (${currentOccupant.clientName})`,
+                        `Release Seat #${seatModalNumber} (${currentOccupant.clientName})`
+                      )}
                     </button>
                   )}
                 </form>
