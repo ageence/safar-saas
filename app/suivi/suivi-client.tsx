@@ -33,6 +33,7 @@ type LangCode = "fr" | "ar" | "en";
 const COPY: Record<
   LangCode,
   {
+    brandFallback: string;
     badge: string;
     title: string;
     subtitle: string;
@@ -47,6 +48,8 @@ const COPY: Record<
     visasTitle: string;
     omraTitle: string;
     tripsTitle: string;
+    visaWord: string;
+    roomShort: string;
     noDossiers: string;
     rdvLbl: string;
     hotelLbl: string;
@@ -57,9 +60,12 @@ const COPY: Record<
     stepSubmitted: string;
     stepApproved: string;
     stepRefused: string;
+    notFound: string;
+    connError: string;
   }
 > = {
   fr: {
+    brandFallback: "SAFAR.PRO — Suivi Client",
     badge: "Espace Client • Suivi en Temps Réel",
     title: "Suivez votre Dossier en 1 Clic",
     subtitle:
@@ -75,6 +81,8 @@ const COPY: Record<
     visasTitle: "Mes Dossiers Visas",
     omraTitle: "Mes Programmes Omra & Hajj",
     tripsTitle: "Mes Voyages Organisés",
+    visaWord: "Visa",
+    roomShort: "Ch.",
     noDossiers: "Aucun dossier actif enregistré pour le moment.",
     rdvLbl: "Rendez-vous",
     hotelLbl: "Hôtel / Chambre",
@@ -85,8 +93,11 @@ const COPY: Record<
     stepSubmitted: "Déposé",
     stepApproved: "Obtenu",
     stepRefused: "Refusé",
+    notFound: "Aucun dossier trouvé pour ce numéro.",
+    connError: "Erreur de connexion. Veuillez réessayer.",
   },
   ar: {
+    brandFallback: "SAFAR.PRO — متابعة الملف",
     badge: "فضاء الزبون • متابعة مباشرة",
     title: "تتبع ملفك في ثانية واحدة",
     subtitle:
@@ -102,6 +113,8 @@ const COPY: Record<
     visasTitle: "ملفات التأشيرات",
     omraTitle: "برامج العمرة والحج",
     tripsTitle: "الرحلات المنظمة",
+    visaWord: "تأشيرة",
+    roomShort: "غرفة",
     noDossiers: "لا توجد ملفات نشطة حالياً.",
     rdvLbl: "تاريخ الموعد",
     hotelLbl: "الفندق / الغرفة",
@@ -112,12 +125,15 @@ const COPY: Record<
     stepSubmitted: "تم الإيداع",
     stepApproved: "تم القبول",
     stepRefused: "مرفوض",
+    notFound: "لم يتم العثور على أي ملف بهذا الرقم.",
+    connError: "خطأ في الاتصال. يرجى المحاولة مرة أخرى.",
   },
   en: {
+    brandFallback: "SAFAR.PRO — Client Tracking",
     badge: "Client Portal • Real-Time Tracking",
     title: "Track Your Application Instantly",
     subtitle:
-      "Enter your passport or phone number to check your Visa status, Trip/Omra booking, and remaining balance.",
+      "Enter your passport or phone number to check your Visa status, Trip/Umrah booking, and remaining balance.",
     placeholder: "e.g. 0550123456 or Passport No...",
     searchBtn: "Check my status",
     searching: "Searching...",
@@ -127,8 +143,10 @@ const COPY: Record<
     remainLbl: "Balance Due",
     settled: "Paid in full",
     visasTitle: "Visa Applications",
-    omraTitle: "Omra & Hajj Bookings",
+    omraTitle: "Umrah & Hajj Bookings",
     tripsTitle: "Organized Trips",
+    visaWord: "Visa",
+    roomShort: "Rm.",
     noDossiers: "No active bookings found yet.",
     rdvLbl: "Appointment",
     hotelLbl: "Hotel / Room",
@@ -139,8 +157,42 @@ const COPY: Record<
     stepSubmitted: "Submitted",
     stepApproved: "Approved",
     stepRefused: "Refused",
+    notFound: "No file found for this number.",
+    connError: "Connection error. Please try again.",
   },
 };
+
+function translateStatus(status: string, lang: LangCode): string {
+  const s = (status || "").toUpperCase();
+  const map: Record<string, { fr: string; ar: string; en: string }> = {
+    EN_ATTENTE: { fr: "En attente", ar: "قيد الانتظار", en: "Pending" },
+    DOC_MANQUANTS: {
+      fr: "Documents manquants",
+      ar: "وثائق ناقصة",
+      en: "Missing docs",
+    },
+    EN_ATTENTE_RDV: {
+      fr: "En attente de RDV",
+      ar: "بانتظار الموعد",
+      en: "Waiting appointment",
+    },
+    RNDV_PRIS: {
+      fr: "Rendez-vous pris",
+      ar: "تم حجز الموعد",
+      en: "Appointment booked",
+    },
+    DEPOT_FAIT: { fr: "Dépôt effectué", ar: "تم الإيداع", en: "Submitted" },
+    DEPOSE: { fr: "Déposé", ar: "تم الإيداع", en: "Submitted" },
+    EN_COURS: { fr: "En cours", ar: "قيد المعالجة", en: "In progress" },
+    OBTENU: { fr: "Obtenu", ar: "تم القبول", en: "Approved" },
+    APPROUVE: { fr: "Approuvé", ar: "مقبول", en: "Approved" },
+    REFUSE: { fr: "Refusé", ar: "مرفوض", en: "Refused" },
+    CONFIRME: { fr: "Confirmé", ar: "مؤكد", en: "Confirmed" },
+    PAYE: { fr: "Payé", ar: "مدفوع", en: "Paid" },
+    ANNULE: { fr: "Annulé", ar: "ملغى", en: "Cancelled" },
+  };
+  return map[s]?.[lang] || status;
+}
 
 function toWhatsAppPhone(phone?: string | null): string | null {
   if (!phone) return null;
@@ -156,7 +208,7 @@ function toWhatsAppPhone(phone?: string | null): string | null {
 function getVisaStepIndex(status: string): number {
   const s = (status || "").toUpperCase();
   if (s === "OBTENU" || s === "APPROUVE" || s === "VALIDE") return 3;
-  if (s === "DEPOSE" || s === "EN_COURS") return 2;
+  if (s === "DEPOSE" || s === "DEPOT_FAIT" || s === "EN_COURS") return 2;
   if (s === "REFUSE") return -1;
   return 1;
 }
@@ -179,6 +231,7 @@ export function SuiviClient({
 
   const t = COPY[lang];
   const isAr = lang === "ar";
+  const dateLocale = lang === "en" ? "en-US" : "fr-FR";
   const fmtDA = (n: number) =>
     `${new Intl.NumberFormat("fr-DZ").format(Math.round(n || 0))} ${
       isAr ? "د.ج" : "DA"
@@ -193,21 +246,21 @@ export function SuiviClient({
       setLoading(false);
       if (!res.success || !res.results) {
         setResults(null);
-        setError(res.error || "Aucun dossier trouvé.");
+        setError(res.error || t.notFound);
         return;
       }
       setResults(res.results);
     } catch {
       setLoading(false);
-      setError("Erreur de connexion. Veuillez réessayer.");
+      setError(t.connError);
     }
   };
 
   return (
-   <div
-  dir={isAr ? "rtl" : "ltr"}
-  className="force-light min-h-screen w-full overflow-x-hidden bg-[#FAF9F6] text-slate-800 flex flex-col font-sans"
->
+    <div
+      dir={isAr ? "rtl" : "ltr"}
+      className="force-light min-h-screen w-full overflow-x-hidden bg-[#FAF9F6] text-slate-800 flex flex-col font-sans"
+    >
       {/* TOP BAR */}
       <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-slate-200/70">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
@@ -217,7 +270,7 @@ export function SuiviClient({
             </div>
             <div className="min-w-0">
               <p className="font-black text-sm sm:text-base text-slate-900 truncate">
-                {preloadedAgency ? preloadedAgency.name : "SAFAR.PRO — Suivi Client"}
+                {preloadedAgency ? preloadedAgency.name : t.brandFallback}
               </p>
               {preloadedAgency?.address && (
                 <p className="text-[11px] font-bold text-slate-500 truncate hidden sm:block">
@@ -233,7 +286,9 @@ export function SuiviClient({
                 href={`/agence/${preloadedAgency.id}`}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs font-black inline-flex items-center gap-1.5 transition-colors"
               >
-                <ArrowLeft className={`w-3.5 h-3.5 ${isAr ? "rotate-180" : ""}`} />
+                <ArrowLeft
+                  className={`w-3.5 h-3.5 ${isAr ? "rotate-180" : ""}`}
+                />
                 <span className="hidden sm:inline">{t.backStore}</span>
               </Link>
             )}
@@ -324,6 +379,12 @@ export function SuiviClient({
                 dossier.visas.length +
                 dossier.omraBookings.length +
                 dossier.bookings.length;
+              const waMsg =
+                lang === "ar"
+                  ? `السلام عليكم ${dossier.agency.name}، أنا ${dossier.client.firstName} ${dossier.client.lastName} وأتواصل معكم بخصوص متابعة ملفي.`
+                  : lang === "en"
+                  ? `Hello ${dossier.agency.name}, I am ${dossier.client.firstName} ${dossier.client.lastName} contacting you regarding my booking status.`
+                  : `Bonjour ${dossier.agency.name}, je suis ${dossier.client.firstName} ${dossier.client.lastName} et je vous contacte concernant le suivi de mon dossier.`;
 
               return (
                 <div
@@ -340,7 +401,10 @@ export function SuiviClient({
                         {dossier.client.firstName} {dossier.client.lastName}
                       </h2>
                       <div className="flex flex-wrap gap-3 text-xs font-bold text-sky-100/90 pt-1">
-                        <span dir="ltr" className="inline-flex items-center gap-1">
+                        <span
+                          dir="ltr"
+                          className="inline-flex items-center gap-1"
+                        >
                           <Phone className="w-3.5 h-3.5 text-emerald-400" />
                           {dossier.client.phone}
                         </span>
@@ -355,7 +419,7 @@ export function SuiviClient({
                     {waPhone && (
                       <a
                         href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
-                          `Bonjour ${dossier.agency.name}, je suis ${dossier.client.firstName} ${dossier.client.lastName} et je vous contacte concernant le suivi de mon dossier.`
+                          waMsg
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -435,19 +499,24 @@ export function SuiviClient({
                               >
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                   <div>
-                                    <span className="font-mono text-[11px] font-black text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-lg">
+                                    <span
+                                      dir="ltr"
+                                      className="font-mono text-[11px] font-black text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-lg inline-block"
+                                    >
                                       #{v.ref}
                                     </span>
                                     <h4 className="text-base font-black text-slate-900 mt-1">
-                                      Visa {v.country} — {v.type}
+                                      {t.visaWord} {v.country} — {v.type}
                                     </h4>
                                     {v.appointmentDate && (
                                       <p className="text-xs font-bold text-slate-600 mt-1 inline-flex items-center gap-1.5">
                                         <Calendar className="w-3.5 h-3.5 text-indigo-500" />
                                         {t.rdvLbl} :{" "}
-                                        {new Date(v.appointmentDate).toLocaleDateString(
-                                          "fr-FR"
-                                        )}
+                                        <span dir="ltr">
+                                          {new Date(
+                                            v.appointmentDate
+                                          ).toLocaleDateString(dateLocale)}
+                                        </span>
                                       </p>
                                     )}
                                   </div>
@@ -462,7 +531,7 @@ export function SuiviClient({
                                           : "bg-amber-100 text-amber-800"
                                       }`}
                                     >
-                                      {v.status}
+                                      {translateStatus(v.status, lang)}
                                     </span>
                                     {v.totalPrice > 0 && (
                                       <p className="text-xs font-bold text-slate-500 mt-1.5">
@@ -490,7 +559,10 @@ export function SuiviClient({
                                     { idx: 2, label: t.stepSubmitted },
                                     {
                                       idx: 3,
-                                      label: step === -1 ? t.stepRefused : t.stepApproved,
+                                      label:
+                                        step === -1
+                                          ? t.stepRefused
+                                          : t.stepApproved,
                                     },
                                   ].map((st) => {
                                     const active = step >= st.idx;
@@ -540,7 +612,10 @@ export function SuiviClient({
                             >
                               <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div>
-                                  <span className="font-mono text-[11px] font-black text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-lg">
+                                  <span
+                                    dir="ltr"
+                                    className="font-mono text-[11px] font-black text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-lg inline-block"
+                                  >
                                     #{o.ref}
                                   </span>
                                   <h4 className="text-base font-black text-slate-900 mt-1">
@@ -548,17 +623,22 @@ export function SuiviClient({
                                   </h4>
                                   <p className="text-xs font-bold text-slate-600 mt-1 inline-flex items-center gap-1.5">
                                     <Calendar className="w-3.5 h-3.5 text-emerald-600" />
-                                    {new Date(o.departureDate).toLocaleDateString(
-                                      "fr-FR"
-                                    )}{" "}
-                                    →{" "}
-                                    {new Date(o.returnDate).toLocaleDateString("fr-FR")}
+                                    <span dir="ltr">
+                                      {new Date(
+                                        o.departureDate
+                                      ).toLocaleDateString(dateLocale)}{" "}
+                                      →{" "}
+                                      {new Date(
+                                        o.returnDate
+                                      ).toLocaleDateString(dateLocale)}
+                                    </span>
                                   </p>
                                 </div>
 
                                 <div className="text-end space-y-1">
                                   <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black">
-                                    Visa : {o.visaStatus}
+                                    {t.visaWord} :{" "}
+                                    {translateStatus(o.visaStatus, lang)}
                                   </span>
                                   <p className="text-xs font-bold text-slate-500">
                                     {t.remainLbl} :{" "}
@@ -582,7 +662,10 @@ export function SuiviClient({
                                   <span className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 inline-flex items-center gap-1.5">
                                     <BedDouble className="w-3.5 h-3.5 text-emerald-600" />
                                     {o.hotelName} ({o.roomType}
-                                    {o.roomNumber ? ` • Ch.${o.roomNumber}` : ""})
+                                    {o.roomNumber
+                                      ? ` • ${t.roomShort} ${o.roomNumber}`
+                                      : ""}
+                                    )
                                   </span>
                                 )}
                                 {o.busName && (
@@ -612,7 +695,10 @@ export function SuiviClient({
                               className="p-5 rounded-2xl bg-sky-50/40 border border-sky-200 flex flex-wrap items-center justify-between gap-4"
                             >
                               <div>
-                                <span className="font-mono text-[11px] font-black text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-lg">
+                                <span
+                                  dir="ltr"
+                                  className="font-mono text-[11px] font-black text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-lg inline-block"
+                                >
                                   #{b.ref}
                                 </span>
                                 <h4 className="text-base font-black text-slate-900 mt-1">
@@ -628,14 +714,16 @@ export function SuiviClient({
                                   {b.startDate && (
                                     <span className="inline-flex items-center gap-1">
                                       <Calendar className="w-3.5 h-3.5 text-amber-500" />
-                                      {new Date(b.startDate).toLocaleDateString(
-                                        "fr-FR"
-                                      )}
-                                      {b.endDate
-                                        ? ` → ${new Date(
-                                            b.endDate
-                                          ).toLocaleDateString("fr-FR")}`
-                                        : ""}
+                                      <span dir="ltr">
+                                        {new Date(
+                                          b.startDate
+                                        ).toLocaleDateString(dateLocale)}
+                                        {b.endDate
+                                          ? ` → ${new Date(
+                                              b.endDate
+                                            ).toLocaleDateString(dateLocale)}`
+                                          : ""}
+                                      </span>
                                     </span>
                                   )}
                                 </div>
@@ -643,7 +731,7 @@ export function SuiviClient({
 
                               <div className="text-end space-y-1">
                                 <span className="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-black">
-                                  {b.status}
+                                  {translateStatus(b.status, lang)}
                                 </span>
                                 <p className="text-xs font-bold text-slate-500">
                                   {t.remainLbl} :{" "}
@@ -654,7 +742,9 @@ export function SuiviClient({
                                         : "text-emerald-600"
                                     }
                                   >
-                                    {b.remaining > 0 ? fmtDA(b.remaining) : t.settled}
+                                    {b.remaining > 0
+                                      ? fmtDA(b.remaining)
+                                      : t.settled}
                                   </strong>
                                 </p>
                               </div>
@@ -671,7 +761,7 @@ export function SuiviClient({
         )}
       </main>
 
-      <InventraFooter variant="light" />
+      <InventraFooter variant="light" lang={lang} />
     </div>
   );
 }
