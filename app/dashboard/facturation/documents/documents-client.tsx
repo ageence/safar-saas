@@ -21,6 +21,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { INVENTRA_BRAND } from "@/lib/brand";
+import { useLanguage } from "@/components/language-provider";
 
 type DocKind = "VOUCHER" | "ATTESTATION" | "CONTRAT";
 type PdfLang = "fr" | "en" | "ar";
@@ -150,7 +151,10 @@ function translateBoardBasis(board: string, lang: PdfLang): string {
   if (lang === "fr") return board;
   const map: Record<string, { en: string; ar: string }> = {
     "Logement Seul (RO)": { en: "Room Only (RO)", ar: "إقامة فقط (RO)" },
-    "Petit-Déjeuner (BB)": { en: "Bed & Breakfast (BB)", ar: "إقامة مع فطور الصباح (BB)" },
+    "Petit-Déjeuner (BB)": {
+      en: "Bed & Breakfast (BB)",
+      ar: "إقامة مع فطور الصباح (BB)",
+    },
     "Demi-Pension (HB)": { en: "Half Board (HB)", ar: "نصف إقامة (HB)" },
     "Pension Complète (FB)": { en: "Full Board (FB)", ar: "إقامة كاملة (FB)" },
     "All Inclusive (AI)": { en: "All Inclusive (AI)", ar: "شامل كلياً (AI)" },
@@ -221,6 +225,15 @@ export function DocumentsGeneratorClient({
   clients: ClientOption[];
   programs: ProgramOption[];
 }) {
+  const { lang, dir, tr } = useLanguage();
+  const uiLang: PdfLang = lang === "ar" ? "ar" : lang === "en" ? "en" : "fr";
+
+  const docKindBadgeLabel = (kind: DocKind) => {
+    if (kind === "VOUCHER") return tr("VOUCHER", "وصل فندقي", "VOUCHER");
+    if (kind === "ATTESTATION") return tr("ATTESTATION", "شهادة حجز", "CERTIFICATE");
+    return tr("CONTRAT", "عقد سفر", "CONTRACT");
+  };
+
   const storageKey = `safar_official_docs_${agency.id}`;
 
   const [docKind, setDocKind] = useState<DocKind>("VOUCHER");
@@ -255,7 +268,9 @@ export function DocumentsGeneratorClient({
   // Financier & clauses (Contrat)
   const [totalAmount, setTotalAmount] = useState(0);
   const [paidAmount, setPaidAmount] = useState(0);
-  const [includedServices, setIncludedServices] = useState(DEFAULT_INCLUDED_BY_LANG.fr);
+  const [includedServices, setIncludedServices] = useState(
+    DEFAULT_INCLUDED_BY_LANG.fr
+  );
   const [contractTerms, setContractTerms] = useState(DEFAULT_TERMS_BY_LANG.fr);
   const [specialNotes, setSpecialNotes] = useState("");
 
@@ -291,7 +306,6 @@ export function DocumentsGeneratorClient({
 
   const handleSwitchPdfLang = (nextLang: PdfLang) => {
     setPdfLang(nextLang);
-    // Met à jour automatiquement les textes par défaut du contrat s'ils n'ont pas été personnalisés
     if (ALL_DEFAULT_INCLUDED.includes(includedServices)) {
       setIncludedServices(DEFAULT_INCLUDED_BY_LANG[nextLang]);
     }
@@ -335,7 +349,11 @@ export function DocumentsGeneratorClient({
     ]);
   };
 
-  const updateCompanion = (id: string, field: "fullName" | "passport", value: string) => {
+  const updateCompanion = (
+    id: string,
+    field: "fullName" | "passport",
+    value: string
+  ) => {
     setCompanions((prev) =>
       prev.map((c) => (c.id === id ? { ...c, [field]: value } : c))
     );
@@ -346,8 +364,12 @@ export function DocumentsGeneratorClient({
   };
 
   const nights = useMemo(() => calcNights(checkIn, checkOut), [checkIn, checkOut]);
-  const remainingAmount = Math.max(0, (Number(totalAmount) || 0) - (Number(paidAmount) || 0));
-  const totalTravelers = 1 + companions.filter((c) => c.fullName.trim()).length;
+  const remainingAmount = Math.max(
+    0,
+    (Number(totalAmount) || 0) - (Number(paidAmount) || 0)
+  );
+  const totalTravelers =
+    1 + companions.filter((c) => c.fullName.trim()).length;
 
   // QR Code de vérification authentique (scannable hors-ligne)
   const qrCodeUrl = useMemo(() => {
@@ -401,7 +423,7 @@ export function DocumentsGeneratorClient({
       docKind,
       pdfLang,
       reference,
-      clientName: clientName.trim() || "Client",
+      clientName: clientName.trim() || tr("Client", "زبون", "Client"),
       clientPhone,
       clientPassport,
       clientNationality,
@@ -484,14 +506,21 @@ export function DocumentsGeneratorClient({
         `• المرجع : *${reference}*`,
         destination ? `• الوجهة : ${destination}` : "",
         hotelName ? `• الفندق : ${hotelName}` : "",
-        checkIn ? `• التواريخ : من ${fmtDate(checkIn)} إلى ${fmtDate(checkOut)}` : "",
+        checkIn
+          ? `• التواريخ : من ${fmtDate(checkIn)} إلى ${fmtDate(checkOut)}`
+          : "",
         docKind === "CONTRAT" && totalAmount > 0
-          ? `• المبلغ الإجمالي : ${fmtDA(totalAmount, "ar")} (المدفوع : ${fmtDA(paidAmount, "ar")} / المتبقي : ${fmtDA(remainingAmount, "ar")})`
+          ? `• المبلغ الإجمالي : ${fmtDA(totalAmount, "ar")} (المدفوع : ${fmtDA(
+              paidAmount,
+              "ar"
+            )} / المتبقي : ${fmtDA(remainingAmount, "ar")})`
           : "",
         `شكراً لثقتكم بنا!`,
       ].filter(Boolean);
 
-      return `https://wa.me/${waPhone}?text=${encodeURIComponent(linesAr.join("\n"))}`;
+      return `https://wa.me/${waPhone}?text=${encodeURIComponent(
+        linesAr.join("\n")
+      )}`;
     }
 
     if (pdfLang === "en") {
@@ -510,12 +539,17 @@ export function DocumentsGeneratorClient({
         hotelName ? `• Hotel: ${hotelName}` : "",
         checkIn ? `• Dates: ${fmtDate(checkIn)} to ${fmtDate(checkOut)}` : "",
         docKind === "CONTRAT" && totalAmount > 0
-          ? `• Total: ${fmtDA(totalAmount, "en")} (Paid: ${fmtDA(paidAmount, "en")} / Balance: ${fmtDA(remainingAmount, "en")})`
+          ? `• Total: ${fmtDA(totalAmount, "en")} (Paid: ${fmtDA(
+              paidAmount,
+              "en"
+            )} / Balance: ${fmtDA(remainingAmount, "en")})`
           : "",
         `Thank you for your trust!`,
       ].filter(Boolean);
 
-      return `https://wa.me/${waPhone}?text=${encodeURIComponent(linesEn.join("\n"))}`;
+      return `https://wa.me/${waPhone}?text=${encodeURIComponent(
+        linesEn.join("\n")
+      )}`;
     }
 
     const titleDoc =
@@ -533,12 +567,17 @@ export function DocumentsGeneratorClient({
       hotelName ? `• Hôtel : ${hotelName}` : "",
       checkIn ? `• Dates : du ${fmtDate(checkIn)} au ${fmtDate(checkOut)}` : "",
       docKind === "CONTRAT" && totalAmount > 0
-        ? `• Montant total : ${fmtDA(totalAmount, "fr")} (Versé : ${fmtDA(paidAmount, "fr")} / Reste : ${fmtDA(remainingAmount, "fr")})`
+        ? `• Montant total : ${fmtDA(totalAmount, "fr")} (Versé : ${fmtDA(
+            paidAmount,
+            "fr"
+          )} / Reste : ${fmtDA(remainingAmount, "fr")})`
         : "",
       `Merci pour votre confiance !`,
     ].filter(Boolean);
 
-    return `https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
+    return `https://wa.me/${waPhone}?text=${encodeURIComponent(
+      lines.join("\n")
+    )}`;
   }, [
     pdfLang,
     clientPhone,
@@ -555,15 +594,15 @@ export function DocumentsGeneratorClient({
     remainingAmount,
   ]);
 
-  // GÉNÉRATION PDF A4 ISOLÉE AVEC QR CODE (FR / EN / AR RTL)
+  // GÉNÉRATION PDF A4 ISOLÉE BLANCHE (INSENSIBLE AU MODE SOMBRE) + QR CODE (FR / EN / AR RTL)
   const handlePrintPdf = () => {
-    const isAr = pdfLang === "ar";
-    const isEn = pdfLang === "en";
+    const isPdfAr = pdfLang === "ar";
+    const isPdfEn = pdfLang === "en";
     const L = (fr: string, en: string, ar: string) =>
-      isAr ? ar : isEn ? en : fr;
+      isPdfAr ? ar : isPdfEn ? en : fr;
 
     const todayStr = new Date().toLocaleDateString(
-      isEn ? "en-GB" : "fr-FR"
+      isPdfEn ? "en-GB" : "fr-FR"
     );
 
     const titleMap: Record<DocKind, string> = {
@@ -610,12 +649,12 @@ export function DocumentsGeneratorClient({
 
     const travelersRowsHtml = travelersList
       .map(
-        (tr, idx) => `
+        (trav, idx) => `
         <tr class="${idx % 2 === 1 ? "alt" : ""}">
           <td class="center bold" style="width:28px;">${idx + 1}</td>
-          <td class="bold ${isAr ? "" : "upper"}">${escapeHtml(tr.name)}</td>
-          <td class="mono upper" dir="ltr">${escapeHtml(tr.passport)}</td>
-          <td>${escapeHtml(tr.role)}</td>
+          <td class="bold ${isPdfAr ? "" : "upper"}">${escapeHtml(trav.name)}</td>
+          <td class="mono upper" dir="ltr">${escapeHtml(trav.passport)}</td>
+          <td>${escapeHtml(trav.role)}</td>
         </tr>
       `
       )
@@ -712,7 +751,7 @@ export function DocumentsGeneratorClient({
             "معلومات المستفيد"
           )}</div>
           <div class="info-grid">
-            <div><span class="lbl">${L("Nom & Prénom", "Full Name", "الاسم واللقب")} :</span><div class="val big ${isAr ? "" : "upper"}">${escapeHtml(clientName || "—")}</div></div>
+            <div><span class="lbl">${L("Nom & Prénom", "Full Name", "الاسم واللقب")} :</span><div class="val big ${isPdfAr ? "" : "upper"}">${escapeHtml(clientName || "—")}</div></div>
             <div><span class="lbl">${L("N° de Passeport", "Passport Number", "رقم جواز السفر")} :</span><div class="val mono big upper" dir="ltr">${escapeHtml(clientPassport || "—")}</div></div>
             <div><span class="lbl">${L("Nationalité", "Nationality", "الجنسية")} :</span><div class="val">${escapeHtml(clientNationality || "—")}</div></div>
             <div><span class="lbl">${L("Date de Naissance", "Date of Birth", "تاريخ الميلاد")} :</span><div class="val" dir="ltr">${escapeHtml(fmtDate(clientBirthDate))}</div></div>
@@ -779,7 +818,7 @@ export function DocumentsGeneratorClient({
             "بيانات الزبون والمسافرين"
           )}</div>
           <div class="info-grid">
-            <div><span class="lbl">${L("Client Contractant", "Client Full Name", "الزبون المتعاقد")} :</span><div class="val big ${isAr ? "" : "upper"}">${escapeHtml(clientName || "—")}</div></div>
+            <div><span class="lbl">${L("Client Contractant", "Client Full Name", "الزبون المتعاقد")} :</span><div class="val big ${isPdfAr ? "" : "upper"}">${escapeHtml(clientName || "—")}</div></div>
             <div><span class="lbl">${L("Téléphone", "Phone", "رقم الهاتف")} :</span><div class="val" dir="ltr">${escapeHtml(clientPhone || "—")}</div></div>
             <div><span class="lbl">${L("N° Passeport", "Passport No.", "رقم جواز السفر")} :</span><div class="val mono upper" dir="ltr">${escapeHtml(clientPassport || "—")}</div></div>
             <div><span class="lbl">${L("Nombre de Voyageurs", "Travelers Count", "عدد المسافرين")} :</span><div class="val">${totalTravelers} ${L("PAX", "PAX", "مسافر")}</div></div>
@@ -842,30 +881,33 @@ export function DocumentsGeneratorClient({
     }
 
     const html = `<!DOCTYPE html>
-<html lang="${pdfLang}" dir="${isAr ? "rtl" : "ltr"}">
+<html lang="${pdfLang}" dir="${isPdfAr ? "rtl" : "ltr"}">
 <head>
   <meta charset="utf-8" />
   <title>${escapeHtml(reference)} — ${escapeHtml(agency.name)}</title>
   <style>
-    @page { size: A4; margin: 11mm; }
+    @page { size: A4 portrait; margin: 11mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    body {
+    :root, html, body {
+      color-scheme: light only !important;
       margin: 0;
-      font-family: ${isAr ? "'Tahoma', 'Segoe UI', Arial, sans-serif" : "Arial, Helvetica, sans-serif"};
-      color: #0f172a;
-      background: #fff;
-      font-size: ${isAr ? "11.5px" : "11px"};
-      line-height: ${isAr ? "1.6" : "1.45"};
+      padding: 0;
+      font-family: ${isPdfAr ? "'Tahoma', 'Segoe UI', Arial, sans-serif" : "Arial, Helvetica, sans-serif"};
+      color: #0f172a !important;
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      font-size: ${isPdfAr ? "11.5px" : "11px"};
+      line-height: ${isPdfAr ? "1.6" : "1.45"};
     }
     .top-banner { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 3px solid ${accentColor}; padding-bottom: 12px; margin-bottom: 14px; }
     .agency-name { margin: 0; font-size: 20px; font-weight: 900; text-transform: uppercase; color: #0f172a; }
     .muted { color: #64748b; margin: 2px 0 0 0; font-size: 10.5px; }
     .doc-title { margin: 0; font-size: 14px; font-weight: 900; text-transform: uppercase; color: ${accentColor}; }
-    .ref-pill { display: inline-block; margin-top: 4px; padding: 3px 8px; border-radius: 5px; background: #f1f5f9; border: 1px solid #cbd5e1; font-family: "Courier New", monospace; font-weight: 800; font-size: 11px; }
-    .qr-wrap { display: flex; align-items: center; gap: 10px; text-align: ${isAr ? "left" : "right"}; }
-    .qr-img { width: 78px; height: 78px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px; background: #fff; }
-    .section-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; page-break-inside: avoid; break-inside: avoid; }
-    .section-title { font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: ${isAr ? "0" : "0.06em"}; color: ${accentColor}; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-bottom: 8px; }
+    .ref-pill { display: inline-block; margin-top: 4px; padding: 3px 8px; border-radius: 5px; background: #f1f5f9; border: 1px solid #cbd5e1; font-family: "Courier New", monospace; font-weight: 800; font-size: 11px; color: #0f172a; }
+    .qr-wrap { display: flex; align-items: center; gap: 10px; text-align: ${isPdfAr ? "left" : "right"}; }
+    .qr-img { width: 78px; height: 78px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px; background: #ffffff; }
+    .section-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; page-break-inside: avoid; break-inside: avoid; background: #ffffff; }
+    .section-title { font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: ${isPdfAr ? "0" : "0.06em"}; color: ${accentColor}; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-bottom: 8px; }
     .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
     .lbl { font-size: 9.5px; font-weight: 800; text-transform: uppercase; color: #64748b; display: block; }
     .val { font-weight: 700; color: #0f172a; margin-top: 2px; }
@@ -877,12 +919,12 @@ export function DocumentsGeneratorClient({
     .dates-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; margin-top: 10px; text-align: center; }
     .finance-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; margin-top: 10px; text-align: center; }
     table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-    th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: ${isAr ? "right" : "left"}; font-size: 10.5px; }
-    th { background: #f1f5f9; font-weight: 800; font-size: 9.8px; text-transform: uppercase; }
-    tr.alt { background: #f8fafc; }
-    .cert-intro { background: #f8fafc; border-${isAr ? "right" : "left"}: 4px solid ${accentColor}; padding: 10px 12px; margin-bottom: 12px; font-size: 11.5px; }
-    .note-box { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-size: 10.5px; }
-    .notice { font-size: 10px; color: #475569; font-style: ${isAr ? "normal" : "italic"}; margin-top: 8px; }
+    th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: ${isPdfAr ? "right" : "left"}; font-size: 10.5px; color: #0f172a; background: #ffffff; }
+    th { background: #f1f5f9 !important; font-weight: 800; font-size: 9.8px; text-transform: uppercase; }
+    tr.alt td { background: #f8fafc; }
+    .cert-intro { background: #f8fafc; border-${isPdfAr ? "right" : "left"}: 4px solid ${accentColor}; padding: 10px 12px; margin-bottom: 12px; font-size: 11.5px; color: #0f172a; }
+    .note-box { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-size: 10.5px; color: #0f172a; }
+    .notice { font-size: 10px; color: #475569; font-style: ${isPdfAr ? "normal" : "italic"}; margin-top: 8px; }
     .signatures { display: flex; justify-content: space-between; margin-top: 26px; page-break-inside: avoid; break-inside: avoid; }
     .sig-box { width: 44%; text-align: center; }
     .sig-line { margin-top: 48px; border-top: 1px solid #94a3b8; padding-top: 4px; font-size: 9.5px; color: #64748b; }
@@ -928,7 +970,7 @@ export function DocumentsGeneratorClient({
   </div>
 
   <div class="inventra-footer">
-    Édité via <strong>${escapeHtml(INVENTRA_BRAND.fullName)}</strong> • ${escapeHtml(INVENTRA_BRAND.phoneDisplay)} • ${escapeHtml(INVENTRA_BRAND.email)} • IG/TikTok : @${escapeHtml(INVENTRA_BRAND.instagramLabel)}
+    ${escapeHtml(INVENTRA_BRAND.fullName)} • ${escapeHtml(INVENTRA_BRAND.phoneDisplay)} • ${escapeHtml(INVENTRA_BRAND.email)} • IG/TikTok : @${escapeHtml(INVENTRA_BRAND.instagramLabel)}
   </div>
 </body>
 </html>`;
@@ -937,7 +979,7 @@ export function DocumentsGeneratorClient({
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-20 font-sans">
+    <div dir={dir} className="max-w-7xl mx-auto space-y-8 pb-20 font-sans">
       {/* HEADER */}
       <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950 rounded-[2.5rem] p-7 md:p-10 shadow-2xl border border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div className="flex items-start sm:items-center gap-5">
@@ -946,13 +988,25 @@ export function DocumentsGeneratorClient({
           </div>
           <div>
             <p className="text-sky-400 text-xs font-black uppercase tracking-widest mb-1">
-              Documents Officiels • QR Vérifié
+              {tr(
+                "Documents Officiels • QR Vérifié",
+                "وثائق رسمية • برمز QR موثّق",
+                "Official Documents • Verified QR"
+              )}
             </p>
             <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-              Vouchers Hôtel, Attestations &amp; Contrats PDF
+              {tr(
+                "Vouchers Hôtel, Attestations & Contrats PDF",
+                "وصولات الفنادق، شهادات الحجز وعقود السفر PDF",
+                "Hotel Vouchers, Certificates & PDF Contracts"
+              )}
             </h1>
             <p className="text-slate-400 text-sm font-medium mt-1">
-              Génère en 2 secondes des documents officiels en Français, Anglais ou Arabe avec QR Code d&apos;authenticité.
+              {tr(
+                "Génère en 2 secondes des documents officiels en Français, Anglais ou Arabe avec QR Code d'authenticité.",
+                "أنشئ في ثانيتين وثائق رسمية بالفرنسية أو الإنجليزية أو العربية مزودة برمز QR للتحقق من الأصالة.",
+                "Generate official documents in French, English, or Arabic in seconds with an authenticity QR code."
+              )}
             </p>
           </div>
         </div>
@@ -964,7 +1018,11 @@ export function DocumentsGeneratorClient({
             className="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-black text-xs inline-flex items-center justify-center gap-2 transition-colors"
           >
             <Save className="w-4 h-4 text-sky-400" />
-            <span>{saveToast ? "Archivé !" : "Sauvegarder"}</span>
+            <span>
+              {saveToast
+                ? tr("Archivé !", "تم الأرشفة!", "Archived!")
+                : tr("Sauvegarder", "حفظ", "Save")}
+            </span>
           </button>
 
           {whatsappUrl && (
@@ -975,7 +1033,7 @@ export function DocumentsGeneratorClient({
               className="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-2 transition-colors"
             >
               <MessageCircle className="w-4 h-4" />
-              <span>WhatsApp Client</span>
+              <span>{tr("WhatsApp Client", "واتساب الزبون", "Client WhatsApp")}</span>
             </a>
           )}
 
@@ -985,7 +1043,7 @@ export function DocumentsGeneratorClient({
             className="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-2 shadow-lg transition-colors"
           >
             <Printer className="w-4 h-4" />
-            <span>Imprimer / PDF A4</span>
+            <span>{tr("Imprimer / PDF A4", "طباعة / PDF A4", "Print / A4 PDF")}</span>
           </button>
         </div>
       </div>
@@ -997,24 +1055,27 @@ export function DocumentsGeneratorClient({
             [
               {
                 id: "VOUCHER",
-                title: "Bon d'Échange (Voucher)",
-                sub: "Hôtel, chambre & pension",
+                title: tr("Bon d'Échange (Voucher)", "وصل حجز فندقي (Voucher)", "Hotel Voucher"),
+                sub: tr("Hôtel, chambre & pension", "الفندق، الغرفة والإطعام", "Hotel, room & board"),
                 icon: Building2,
-                activeCls: "bg-sky-50 border-sky-500 text-sky-900 dark:bg-sky-500/15 dark:text-sky-300",
+                activeCls:
+                  "bg-sky-50 border-sky-500 text-sky-900 dark:bg-sky-500/15 dark:text-sky-300",
               },
               {
                 id: "ATTESTATION",
-                title: "Attestation Réservation",
-                sub: "Visa, Consulat & Employeur",
+                title: tr("Attestation Réservation", "شهادة تأكيد الحجز", "Booking Certificate"),
+                sub: tr("Visa, Consulat & Employeur", "للتأشيرة، القنصلية أو العمل", "Visa, Consulate & Employer"),
                 icon: Award,
-                activeCls: "bg-emerald-50 border-emerald-500 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300",
+                activeCls:
+                  "bg-emerald-50 border-emerald-500 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300",
               },
               {
                 id: "CONTRAT",
-                title: "Contrat de Voyage / Omra",
-                sub: "Prix, clauses & signatures",
+                title: tr("Contrat de Voyage / Omra", "عقد سفر / عمرة", "Travel / Umrah Contract"),
+                sub: tr("Prix, clauses & signatures", "السعر، الشروط والتوقيعات", "Price, terms & signatures"),
                 icon: ScrollText,
-                activeCls: "bg-amber-50 border-amber-500 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300",
+                activeCls:
+                  "bg-amber-50 border-amber-500 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300",
               },
             ] as const
           ).map((item) => {
@@ -1025,7 +1086,7 @@ export function DocumentsGeneratorClient({
                 key={item.id}
                 type="button"
                 onClick={() => handleSwitchKind(item.id)}
-                className={`p-3.5 rounded-2xl border-2 text-left flex items-center gap-3 transition-all ${
+                className={`p-3.5 rounded-2xl border-2 text-start flex items-center gap-3 transition-all ${
                   active
                     ? item.activeCls
                     : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300"
@@ -1033,8 +1094,12 @@ export function DocumentsGeneratorClient({
               >
                 <Icon className="w-5 h-5 flex-shrink-0" />
                 <div className="min-w-0">
-                  <p className="font-black text-xs sm:text-sm truncate">{item.title}</p>
-                  <p className="text-[11px] font-medium opacity-75 truncate">{item.sub}</p>
+                  <p className="font-black text-xs sm:text-sm truncate">
+                    {item.title}
+                  </p>
+                  <p className="text-[11px] font-medium opacity-75 truncate">
+                    {item.sub}
+                  </p>
                 </div>
               </button>
             );
@@ -1044,7 +1109,7 @@ export function DocumentsGeneratorClient({
         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 pt-2 xl:pt-0 border-t xl:border-t-0 border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-1.5 text-xs font-black text-slate-500">
             <Globe className="w-4 h-4 text-sky-500" />
-            <span>Langue PDF :</span>
+            <span>{tr("Langue PDF :", "لغة ملف PDF :", "PDF Language:")}</span>
           </div>
           <div className="flex bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-black">
             {(
@@ -1078,22 +1143,30 @@ export function DocumentsGeneratorClient({
           {/* PRÉ-REMPLISSAGE RAPIDE BDD */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
             <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-amber-500" /> Pré-remplissage Rapide depuis Safar
+              <Sparkles className="w-5 h-5 text-amber-500" />{" "}
+              {tr(
+                "Pré-remplissage Rapide depuis Safar",
+                "ملء سريع تلقائي من قاعدة بيانات سفر",
+                "Quick Auto-Fill from Safar"
+              )}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Client existant
+                  {tr("Client existant", "زبون مسجل", "Existing client")}
                 </label>
                 <select
                   value={selectedClientId}
                   onChange={(e) => handleSelectClient(e.target.value)}
                   className="w-full mt-1.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-800 dark:text-white outline-none focus:border-sky-500"
                 >
-                  <option value="">Choisir un client...</option>
+                  <option value="">
+                    {tr("Choisir un client...", "اختر زبوناً...", "Choose a client...")}
+                  </option>
                   {clients.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.lastName} {c.firstName} ({c.phone || "Sans tél"})
+                      {c.lastName} {c.firstName} (
+                      {c.phone || tr("Sans tél", "بدون هاتف", "No phone")})
                     </option>
                   ))}
                 </select>
@@ -1101,17 +1174,28 @@ export function DocumentsGeneratorClient({
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Voyage ou Programme Omra
+                  {tr(
+                    "Voyage ou Programme Omra",
+                    "رحلة أو برنامج عمرة",
+                    "Trip or Umrah Program"
+                  )}
                 </label>
                 <select
                   value={selectedProgramId}
                   onChange={(e) => handleSelectProgram(e.target.value)}
                   className="w-full mt-1.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-800 dark:text-white outline-none focus:border-sky-500"
                 >
-                  <option value="">Choisir un séjour / Omra (optionnel)...</option>
+                  <option value="">
+                    {tr(
+                      "Choisir un séjour / Omra (optionnel)...",
+                      "اختر رحلة أو عمرة (اختياري)...",
+                      "Choose a trip / Umrah (optional)..."
+                    )}
+                  </option>
                   {programs.map((p) => (
                     <option key={p.id} value={p.id}>
-                      [{p.kind}] {p.title} {p.price > 0 ? `— ${fmtDA(p.price, "fr")}` : ""}
+                      [{p.kind}] {p.title}{" "}
+                      {p.price > 0 ? `— ${fmtDA(p.price, uiLang)}` : ""}
                     </option>
                   ))}
                 </select>
@@ -1123,16 +1207,28 @@ export function DocumentsGeneratorClient({
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <User className="w-5 h-5 text-sky-500" /> Voyageur Principal &amp; Accompagnants
+                <User className="w-5 h-5 text-sky-500" />{" "}
+                {tr(
+                  "Voyageur Principal & Accompagnants",
+                  "المسافر الرئيسي والمرافقون",
+                  "Lead Traveler & Companions"
+                )}
               </h2>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-xs font-black px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-400">
+                <span
+                  dir="ltr"
+                  className="font-mono text-xs font-black px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-400"
+                >
                   {reference}
                 </span>
                 <button
                   type="button"
                   onClick={() => setReference(generateReference(docKind))}
-                  title="Générer une nouvelle référence"
+                  title={tr(
+                    "Générer une nouvelle référence",
+                    "إنشاء مرجع جديد",
+                    "Generate new reference"
+                  )}
                   className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-sky-600"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -1143,23 +1239,24 @@ export function DocumentsGeneratorClient({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Nom &amp; Prénom *
+                  {tr("Nom & Prénom *", "الاسم واللقب *", "Full Name *")}
                 </label>
                 <input
                   type="text"
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
-                  placeholder="Ex: BENALI Mohamed"
+                  placeholder={tr("Ex: BENALI Mohamed", "مثال: بن علي محمد", "e.g. BENALI Mohamed")}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-sky-500"
                 />
               </div>
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Téléphone (pour WhatsApp)
+                  {tr("Téléphone (pour WhatsApp)", "الهاتف (للواتساب)", "Phone (for WhatsApp)")}
                 </label>
                 <input
                   type="text"
+                  dir="ltr"
                   value={clientPhone}
                   onChange={(e) => setClientPhone(e.target.value)}
                   placeholder="0550..."
@@ -1169,10 +1266,11 @@ export function DocumentsGeneratorClient({
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  N° de Passeport
+                  {tr("N° de Passeport", "رقم جواز السفر", "Passport Number")}
                 </label>
                 <input
                   type="text"
+                  dir="ltr"
                   value={clientPassport}
                   onChange={(e) => setClientPassport(e.target.value.toUpperCase())}
                   placeholder="Ex: 194520148"
@@ -1183,7 +1281,7 @@ export function DocumentsGeneratorClient({
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Nationalité
+                    {tr("Nationalité", "الجنسية", "Nationality")}
                   </label>
                   <input
                     type="text"
@@ -1194,7 +1292,7 @@ export function DocumentsGeneratorClient({
                 </div>
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Date naissance
+                    {tr("Date naissance", "تاريخ الميلاد", "Birth date")}
                   </label>
                   <input
                     type="date"
@@ -1210,14 +1308,16 @@ export function DocumentsGeneratorClient({
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black uppercase text-slate-500">
-                  Accompagnants / Famille ({companions.length})
+                  {tr("Accompagnants / Famille", "المرافقون / العائلة", "Companions / Family")} (
+                  {companions.length})
                 </span>
                 <button
                   type="button"
                   onClick={addCompanion}
                   className="text-xs font-black text-sky-600 hover:underline inline-flex items-center gap-1"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Ajouter un voyageur
+                  <Plus className="w-3.5 h-3.5" />{" "}
+                  {tr("Ajouter un voyageur", "إضافة مرافق", "Add traveler")}
                 </button>
               </div>
 
@@ -1225,17 +1325,28 @@ export function DocumentsGeneratorClient({
                 <div key={cp.id} className="grid grid-cols-12 gap-2 items-center">
                   <input
                     type="text"
-                    placeholder="Nom & Prénom de l'accompagnant"
+                    placeholder={tr(
+                      "Nom & Prénom de l'accompagnant",
+                      "الاسم واللقب للمرافق",
+                      "Companion full name"
+                    )}
                     value={cp.fullName}
-                    onChange={(e) => updateCompanion(cp.id, "fullName", e.target.value)}
+                    onChange={(e) =>
+                      updateCompanion(cp.id, "fullName", e.target.value)
+                    }
                     className="col-span-6 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-bold"
                   />
                   <input
                     type="text"
-                    placeholder="N° Passeport"
+                    dir="ltr"
+                    placeholder={tr("N° Passeport", "رقم الجواز", "Passport No.")}
                     value={cp.passport}
                     onChange={(e) =>
-                      updateCompanion(cp.id, "passport", e.target.value.toUpperCase())
+                      updateCompanion(
+                        cp.id,
+                        "passport",
+                        e.target.value.toUpperCase()
+                      )
                     }
                     className="col-span-5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-mono font-bold uppercase"
                   />
@@ -1254,65 +1365,86 @@ export function DocumentsGeneratorClient({
           {/* DÉTAILS HÔTEL / SÉJOUR / VOL */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
             <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-emerald-500" /> Détails Hôtel, Séjour &amp; Vol
+              <Calendar className="w-5 h-5 text-emerald-500" />{" "}
+              {tr(
+                "Détails Hôtel, Séjour & Vol",
+                "تفاصيل الفندق، الإقامة والرحلة",
+                "Hotel, Stay & Flight Details"
+              )}
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Intitulé Programme / Séjour
+                  {tr("Intitulé Programme / Séjour", "اسم البرنامج / الإقامة", "Program / Stay Title")}
                 </label>
                 <input
                   type="text"
                   value={programTitle}
                   onChange={(e) => setProgramTitle(e.target.value)}
-                  placeholder="Ex: Séjour Istanbul 8 Jours / Omra Ramadan"
+                  placeholder={tr(
+                    "Ex: Séjour Istanbul 8 Jours / Omra Ramadan",
+                    "مثال: رحلة إسطنبول 8 أيام / عمرة رمضان",
+                    "e.g. 8-Day Istanbul Stay / Ramadan Umrah"
+                  )}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-sky-500"
                 />
               </div>
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Destination (Ville / Pays)
+                  {tr("Destination (Ville / Pays)", "الوجهة (المدينة / البلد)", "Destination (City / Country)")}
                 </label>
                 <input
                   type="text"
                   value={destination}
                   onChange={(e) => setDestination(e.target.value)}
-                  placeholder="Ex: Istanbul, Turquie / Makkah"
+                  placeholder={tr(
+                    "Ex: Istanbul, Turquie / Makkah",
+                    "مثال: إسطنبول، تركيا / مكة المكرمة",
+                    "e.g. Istanbul, Turkey / Makkah"
+                  )}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-sky-500"
                 />
               </div>
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Nom de l&apos;Hôtel
+                  {tr("Nom de l'Hôtel", "اسم الفندق", "Hotel Name")}
                 </label>
                 <input
                   type="text"
                   value={hotelName}
                   onChange={(e) => setHotelName(e.target.value)}
-                  placeholder="Ex: Swissotel Al Maqam / Pullman Istanbul"
+                  placeholder={tr(
+                    "Ex: Swissotel Al Maqam / Pullman Istanbul",
+                    "مثال: سويس أوتيل المقام / بولمان إسطنبول",
+                    "e.g. Swissotel Al Maqam / Pullman Istanbul"
+                  )}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-sky-500"
                 />
               </div>
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Adresse de l&apos;Hôtel / Quartier
+                  {tr("Adresse de l'Hôtel / Quartier", "عنوان الفندق / الحي", "Hotel Address / District")}
                 </label>
                 <input
                   type="text"
                   value={hotelAddress}
                   onChange={(e) => setHotelAddress(e.target.value)}
-                  placeholder="Ex: Ibrahim Al Khalil St, Makkah / Taksim"
+                  placeholder={tr(
+                    "Ex: Ibrahim Al Khalil St, Makkah / Taksim",
+                    "مثال: شارع إبراهيم الخليل، مكة / تقسيم",
+                    "e.g. Ibrahim Al Khalil St, Makkah / Taksim"
+                  )}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-sky-500"
                 />
               </div>
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Check-in / Départ
+                  {tr("Check-in / Départ", "تاريخ الدخول / الذهاب", "Check-in / Departure")}
                 </label>
                 <input
                   type="date"
@@ -1324,7 +1456,10 @@ export function DocumentsGeneratorClient({
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Check-out / Retour {nights > 0 ? `(${nights} nuits)` : ""}
+                  {tr("Check-out / Retour", "تاريخ الخروج / العودة", "Check-out / Return")}{" "}
+                  {nights > 0
+                    ? `(${nights} ${tr("nuits", "ليالي", "nights")})`
+                    : ""}
                 </label>
                 <input
                   type="date"
@@ -1337,25 +1472,27 @@ export function DocumentsGeneratorClient({
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="col-span-2">
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Type Chambre
+                    {tr("Type Chambre", "نوع الغرفة", "Room Type")}
                   </label>
                   <input
                     type="text"
                     value={roomType}
                     onChange={(e) => setRoomType(e.target.value)}
-                    placeholder="Double / Triple / Quad"
+                    placeholder={tr("Double / Triple / Quad", "ثنائية / ثلاثية / رباعية", "Double / Triple / Quad")}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-sky-500"
                   />
                 </div>
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Nb. Ch.
+                    {tr("Nb. Ch.", "عدد الغرف", "Rooms")}
                   </label>
                   <input
                     type="number"
                     min={1}
                     value={roomCount}
-                    onChange={(e) => setRoomCount(Math.max(1, Number(e.target.value) || 1))}
+                    onChange={(e) =>
+                      setRoomCount(Math.max(1, Number(e.target.value) || 1))
+                    }
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-black text-center text-slate-900 dark:text-white outline-none"
                   />
                 </div>
@@ -1363,27 +1500,38 @@ export function DocumentsGeneratorClient({
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Pension / Formule
+                  {tr("Pension / Formule", "نظام الإقامة / الإطعام", "Board / Meal Plan")}
                 </label>
                 <select
                   value={boardBasis}
                   onChange={(e) => setBoardBasis(e.target.value)}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-sky-500"
                 >
-                  <option value="Logement Seul (RO)">Logement Seul (RO)</option>
-                  <option value="Petit-Déjeuner (BB)">Petit-Déjeuner (BB)</option>
-                  <option value="Demi-Pension (HB)">Demi-Pension (HB)</option>
-                  <option value="Pension Complète (FB)">Pension Complète (FB)</option>
-                  <option value="All Inclusive (AI)">All Inclusive (AI)</option>
+                  <option value="Logement Seul (RO)">
+                    {translateBoardBasis("Logement Seul (RO)", uiLang)}
+                  </option>
+                  <option value="Petit-Déjeuner (BB)">
+                    {translateBoardBasis("Petit-Déjeuner (BB)", uiLang)}
+                  </option>
+                  <option value="Demi-Pension (HB)">
+                    {translateBoardBasis("Demi-Pension (HB)", uiLang)}
+                  </option>
+                  <option value="Pension Complète (FB)">
+                    {translateBoardBasis("Pension Complète (FB)", uiLang)}
+                  </option>
+                  <option value="All Inclusive (AI)">
+                    {translateBoardBasis("All Inclusive (AI)", uiLang)}
+                  </option>
                 </select>
               </div>
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  N° Confirmation Hôtel / PNR
+                  {tr("N° Confirmation Hôtel / PNR", "رقم تأكيد الفندق / PNR", "Hotel Confirmation / PNR")}
                 </label>
                 <input
                   type="text"
+                  dir="ltr"
                   value={confirmationNo}
                   onChange={(e) => setConfirmationNo(e.target.value.toUpperCase())}
                   placeholder="Ex: CONF-849201"
@@ -1393,13 +1541,17 @@ export function DocumentsGeneratorClient({
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Infos Vol / Compagnie (Optionnel)
+                  {tr("Infos Vol / Compagnie (Optionnel)", "معلومات الرحلة / الشركة (اختياري)", "Flight / Airline Info (Optional)")}
                 </label>
                 <input
                   type="text"
                   value={flightInfo}
                   onChange={(e) => setFlightInfo(e.target.value)}
-                  placeholder="Ex: Air Algérie AH3018 • Alger → Istanbul"
+                  placeholder={tr(
+                    "Ex: Air Algérie AH3018 • Alger → Istanbul",
+                    "مثال: الخطوط الجزائرية AH3018 • الجزائر ← إسطنبول",
+                    "e.g. Air Algérie AH3018 • Algiers → Istanbul"
+                  )}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-sky-500"
                 />
               </div>
@@ -1411,45 +1563,49 @@ export function DocumentsGeneratorClient({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="text-xs font-black uppercase text-slate-500">
-                      Montant Total (DA)
+                      {tr("Montant Total (DA)", "المبلغ الإجمالي (دج)", "Total Amount (DA)")}
                     </label>
                     <input
                       type="number"
                       min={0}
                       value={totalAmount}
-                      onChange={(e) => setTotalAmount(Math.max(0, Number(e.target.value) || 0))}
+                      onChange={(e) =>
+                        setTotalAmount(Math.max(0, Number(e.target.value) || 0))
+                      }
                       className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-black"
                     />
                   </div>
                   <div>
                     <label className="text-xs font-black uppercase text-slate-500">
-                      Acompte Versé (DA)
+                      {tr("Acompte Versé (DA)", "التسبيق المدفوع (دج)", "Deposit Paid (DA)")}
                     </label>
                     <input
                       type="number"
                       min={0}
                       value={paidAmount}
-                      onChange={(e) => setPaidAmount(Math.max(0, Number(e.target.value) || 0))}
+                      onChange={(e) =>
+                        setPaidAmount(Math.max(0, Number(e.target.value) || 0))
+                      }
                       className="w-full mt-1 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-sm font-black text-emerald-700 dark:text-emerald-400"
                     />
                   </div>
                   <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 flex flex-col justify-center">
                     <span className="text-[10px] font-black uppercase text-slate-500">
-                      Reste à payer
+                      {tr("Reste à payer", "المبلغ المتبقي", "Balance due")}
                     </span>
                     <span
                       className={`text-base font-black ${
                         remainingAmount > 0 ? "text-rose-600" : "text-emerald-600"
                       }`}
                     >
-                      {fmtDA(remainingAmount, "fr")}
+                      {fmtDA(remainingAmount, uiLang)}
                     </span>
                   </div>
                 </div>
 
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Prestations Incluses
+                    {tr("Prestations Incluses", "الخدمات المشمولة", "Included Services")}
                   </label>
                   <textarea
                     rows={4}
@@ -1462,7 +1618,11 @@ export function DocumentsGeneratorClient({
 
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Conditions Générales &amp; Politique d&apos;Annulation
+                    {tr(
+                      "Conditions Générales & Politique d'Annulation",
+                      "الشروط العامة وسياسة الإلغاء",
+                      "General Terms & Cancellation Policy"
+                    )}
                   </label>
                   <textarea
                     rows={5}
@@ -1478,14 +1638,22 @@ export function DocumentsGeneratorClient({
             {docKind !== "CONTRAT" && (
               <div>
                 <label className="text-xs font-black uppercase text-slate-500">
-                  Remarques / Demandes Spéciales (Optionnel)
+                  {tr(
+                    "Remarques / Demandes Spéciales (Optionnel)",
+                    "ملاحظات / طلبات خاصة (اختياري)",
+                    "Remarks / Special Requests (Optional)"
+                  )}
                 </label>
                 <textarea
                   rows={2}
                   dir={pdfLang === "ar" ? "rtl" : "ltr"}
                   value={specialNotes}
                   onChange={(e) => setSpecialNotes(e.target.value)}
-                  placeholder="Ex: Transfert privé inclus, chambre non-fumeur, arrivée tardive..."
+                  placeholder={tr(
+                    "Ex: Transfert privé inclus, chambre non-fumeur, arrivée tardive...",
+                    "مثال: نقل خاص مشمول، غرفة لغير المدخنين، وصول متأخر...",
+                    "e.g. Private transfer included, non-smoking room, late check-in..."
+                  )}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-medium outline-none focus:border-sky-500"
                 />
               </div>
@@ -1499,7 +1667,8 @@ export function DocumentsGeneratorClient({
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <QrCode className="w-5 h-5 text-sky-500" /> Sceau d&apos;Authenticité QR
+                <QrCode className="w-5 h-5 text-sky-500" />{" "}
+                {tr("Sceau d'Authenticité QR", "ختم الأصالة QR", "QR Authenticity Seal")}
               </h3>
               <span className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[10px] font-black inline-flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" /> {pdfLang.toUpperCase()} • A4
@@ -1509,21 +1678,28 @@ export function DocumentsGeneratorClient({
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-4">
               <img
                 src={qrCodeUrl}
-                alt="QR Vérification"
+                alt={tr("QR Vérification", "رمز التحقق QR", "Verification QR")}
                 className="w-24 h-24 rounded-xl border border-slate-200 bg-white p-1.5 flex-shrink-0"
               />
               <div className="min-w-0 space-y-1 text-xs">
-                <p className="font-mono font-black text-sky-600 dark:text-sky-400">
+                <p
+                  dir="ltr"
+                  className="font-mono font-black text-sky-600 dark:text-sky-400"
+                >
                   {reference}
                 </p>
                 <p className="font-black text-slate-900 dark:text-white truncate">
-                  {clientName || "Nom du client..."}
+                  {clientName || tr("Nom du client...", "اسم الزبون...", "Client name...")}
                 </p>
                 <p className="font-bold text-slate-500 truncate">
-                  {hotelName || destination || "Hôtel / Destination"}
+                  {hotelName ||
+                    destination ||
+                    tr("Hôtel / Destination", "الفندق / الوجهة", "Hotel / Destination")}
                 </p>
-                <p className="text-[11px] font-bold text-slate-400">
-                  {checkIn ? `${fmtDate(checkIn)} → ${fmtDate(checkOut)}` : "Dates à renseigner"}
+                <p className="text-[11px] font-bold text-slate-400" dir="ltr">
+                  {checkIn
+                    ? `${fmtDate(checkIn)} → ${fmtDate(checkOut)}`
+                    : tr("Dates à renseigner", "حدد التواريخ", "Set dates")}
                 </p>
               </div>
             </div>
@@ -1535,7 +1711,9 @@ export function DocumentsGeneratorClient({
                 className="w-full py-3.5 rounded-2xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 font-black text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity shadow-md"
               >
                 <Printer className="w-4 h-4" />
-                <span>Générer / Imprimer PDF A4</span>
+                <span>
+                  {tr("Générer / Imprimer PDF A4", "إنشاء / طباعة PDF A4", "Generate / Print A4 PDF")}
+                </span>
               </button>
 
               {whatsappUrl && (
@@ -1546,7 +1724,13 @@ export function DocumentsGeneratorClient({
                   className="w-full py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 font-black text-xs flex items-center justify-center gap-2 transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  <span>Envoyer le récapitulatif WhatsApp</span>
+                  <span>
+                    {tr(
+                      "Envoyer le récapitulatif WhatsApp",
+                      "إرسال الملخص عبر واتساب",
+                      "Send summary via WhatsApp"
+                    )}
+                  </span>
                 </a>
               )}
             </div>
@@ -1555,15 +1739,21 @@ export function DocumentsGeneratorClient({
           {/* ARCHIVES LOCALES */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
             <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <FolderOpen className="w-5 h-5 text-amber-500" /> Documents Archivés ({savedDocs.length})
+              <FolderOpen className="w-5 h-5 text-amber-500" />{" "}
+              {tr("Documents Archivés", "الوثائق المؤرشفة", "Archived Documents")} (
+              {savedDocs.length})
             </h3>
 
             {savedDocs.length === 0 ? (
               <p className="text-xs font-medium text-slate-400 text-center py-5">
-                Clique sur « Sauvegarder » pour conserver un Voucher, une Attestation ou un Contrat.
+                {tr(
+                  "Clique sur « Sauvegarder » pour conserver un Voucher, une Attestation ou un Contrat.",
+                  "اضغط على « حفظ » لأرشفة وصل فندقي أو شهادة حجز أو عقد سفر.",
+                  "Click 'Save' to archive a Voucher, Certificate, or Contract."
+                )}
               </p>
             ) : (
-              <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-80 overflow-y-auto pe-1">
                 {savedDocs.map((doc) => (
                   <div
                     key={doc.id}
@@ -1572,14 +1762,17 @@ export function DocumentsGeneratorClient({
                     <button
                       type="button"
                       onClick={() => handleLoadDoc(doc)}
-                      className="text-left min-w-0 flex-1 group"
+                      className="text-start min-w-0 flex-1 group"
                     >
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span
+                          dir="ltr"
+                          className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        >
                           {doc.reference}
                         </span>
                         <span className="text-[10px] font-black uppercase text-sky-600">
-                          {doc.docKind}
+                          {docKindBadgeLabel(doc.docKind)}
                         </span>
                         <span className="text-[10px] font-bold uppercase text-slate-400">
                           • {(doc.pdfLang || "fr").toUpperCase()}
@@ -1589,7 +1782,9 @@ export function DocumentsGeneratorClient({
                         {doc.clientName}
                       </p>
                       <p className="text-[11px] font-bold text-slate-400 truncate">
-                        {doc.hotelName || doc.destination || "Sans détail"}
+                        {doc.hotelName ||
+                          doc.destination ||
+                          tr("Sans détail", "بدون تفاصيل", "No details")}
                       </p>
                     </button>
 
