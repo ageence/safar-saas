@@ -1,31 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 import { AlertTriangle, Lock, Phone, LogOut, RefreshCw } from "lucide-react";
-
-type LangCode = "fr" | "ar" | "en";
-
-function useDetectedLang(): LangCode {
-  const [lang, setLang] = useState<LangCode>("fr");
-
-  useEffect(() => {
-    const readLang = () => {
-      const saved =
-        (typeof window !== "undefined" && localStorage.getItem("safar_lang")) ||
-        (typeof document !== "undefined" && document.documentElement.lang) ||
-        "fr";
-      if (saved === "ar" || saved === "en" || saved === "fr") {
-        setLang(saved);
-      }
-    };
-    readLang();
-    const interval = setInterval(readLang, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  return lang;
-}
+import { useLanguage, type Lang } from "@/components/language-provider";
 
 export function SubscriptionBlockedScreen({
   reason,
@@ -36,7 +13,7 @@ export function SubscriptionBlockedScreen({
   agencyName?: string;
   endDate?: string | null;
 }) {
-  const lang = useDetectedLang();
+  const { lang, setLang } = useLanguage();
   const isRtl = lang === "ar";
 
   const copy = {
@@ -49,7 +26,9 @@ export function SubscriptionBlockedScreen({
         reason === "SUSPENDED"
           ? "L'accès à votre espace logiciel est temporairement bloqué par l'administrateur."
           : `Votre période d'abonnement est terminée${
-              endDate ? ` (expiré le ${new Date(endDate).toLocaleDateString("fr-FR")})` : ""
+              endDate
+                ? ` (expiré le ${new Date(endDate).toLocaleDateString("fr-FR")})`
+                : ""
             }. Vos données restent sauvegardées en toute sécurité.`,
       cta: "Pour renouveler ou réactiver votre abonnement immédiatement, contactez le responsable :",
       recheck: "Vérifier le renouvellement",
@@ -64,9 +43,11 @@ export function SubscriptionBlockedScreen({
         reason === "SUSPENDED"
           ? "تم تعليق الدخول إلى حساب وكالتك من طرف المسؤول."
           : `انتهت مدة اشتراكك${
-              endDate ? ` (بتاريخ ${new Date(endDate).toLocaleDateString("ar-DZ")})` : ""
+              endDate
+                ? ` (بتاريخ ${new Date(endDate).toLocaleDateString("fr-FR")})`
+                : ""
             }. جميع بياناتك محفوظة ولن تضيع عند التجديد.`,
-      cta: "لتجديد أو إعادة تفعيل اشتراكك فوراً، يرجى الاتصال بالمسؤول على الرقم:",
+      cta: "لتجديد أو إعادة تفعيل اشتراكك فوراً، يرجى الاتصال بالمسؤول على الرقم :",
       recheck: "التحقق من التجديد",
       logout: "تسجيل الخروج",
     },
@@ -79,7 +60,9 @@ export function SubscriptionBlockedScreen({
         reason === "SUSPENDED"
           ? "Access to your agency workspace has been temporarily paused by the administrator."
           : `Your subscription period has ended${
-              endDate ? ` (expired on ${new Date(endDate).toLocaleDateString("en-GB")})` : ""
+              endDate
+                ? ` (expired on ${new Date(endDate).toLocaleDateString("en-GB")})`
+                : ""
             }. All your data is safely preserved.`,
       cta: "To renew or reactivate your subscription immediately, please contact the administrator:",
       recheck: "Check renewal status",
@@ -93,6 +76,25 @@ export function SubscriptionBlockedScreen({
       className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4"
     >
       <div className="w-full max-w-lg bg-slate-900 border border-rose-500/40 rounded-[2.5rem] p-8 md:p-10 shadow-2xl text-center space-y-6">
+        <div className="flex justify-end">
+          <div className="flex bg-slate-950 border border-slate-800 p-1 rounded-xl text-xs font-black">
+            {(["fr", "ar", "en"] as Lang[]).map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setLang(code)}
+                className={`px-2.5 py-1 rounded-lg uppercase transition-colors ${
+                  lang === code
+                    ? "bg-amber-400 text-slate-950"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                {code === "ar" ? "عربي" : code}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="w-20 h-20 rounded-3xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center mx-auto">
           <Lock className="w-10 h-10 text-rose-400" />
         </div>
@@ -104,8 +106,12 @@ export function SubscriptionBlockedScreen({
         )}
 
         <div className="space-y-2">
-          <h1 className="text-2xl md:text-3xl font-black text-white">{copy.title}</h1>
-          <p className="text-sm text-slate-300 font-medium leading-relaxed">{copy.desc}</p>
+          <h1 className="text-2xl md:text-3xl font-black text-white">
+            {copy.title}
+          </h1>
+          <p className="text-sm text-slate-300 font-medium leading-relaxed">
+            {copy.desc}
+          </p>
         </div>
 
         <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
@@ -147,37 +153,53 @@ export function SubscriptionWarningBanner({
   daysLeft: number;
   endDate?: string | null;
 }) {
-  const lang = useDetectedLang();
+  const { lang } = useLanguage();
   const isRtl = lang === "ar";
   const isUrgent = daysLeft <= 3;
 
+  const formattedDate = endDate
+    ? new Date(endDate).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")
+    : "";
+
   const message = {
     fr:
-      daysLeft <= 1
-        ? `URGENT : Votre abonnement expire demain (${daysLeft} jour restant) ! Veuillez contacter le responsable au 0676346622 pour éviter toute coupure.`
+      daysLeft <= 0
+        ? "URGENT : Votre abonnement expire aujourd'hui ! Veuillez contacter le responsable au 0676346622 pour éviter toute coupure."
+        : daysLeft === 1
+        ? "URGENT : Votre abonnement expire demain (1 jour restant) ! Veuillez contacter le responsable au 0676346622 pour éviter toute coupure."
         : `Votre abonnement expire dans ${daysLeft} jours${
-            endDate ? ` (le ${new Date(endDate).toLocaleDateString("fr-FR")})` : ""
+            formattedDate ? ` (le ${formattedDate})` : ""
           }. Veuillez contacter le responsable au 0676346622 pour renouveler.`,
     ar:
-      daysLeft <= 1
-        ? `عاجل: سينتهي اشتراكك خلال يوم واحد! يرجى الاتصال بالمسؤول على الرقم 0676346622 لتجنب توقف الخدمة.`
-        : `تنبيه: تبقى ${daysLeft} أيام على انتهاء اشتراكك. يرجى الاتصال بالمسؤول على الرقم 0676346622 للتجديد.`,
+      daysLeft <= 0
+        ? "عاجل : سينتهي اشتراكك اليوم! يرجى الاتصال بالمسؤول على الرقم 0676346622 لتجنب توقف الخدمة."
+        : daysLeft === 1
+        ? "عاجل : سينتهي اشتراكك غداً (تبقى يوم واحد)! يرجى الاتصال بالمسؤول على الرقم 0676346622 لتجنب توقف الخدمة."
+        : `تنبيه : تبقى ${daysLeft} أيام على انتهاء اشتراكك${
+            formattedDate ? ` (بتاريخ ${formattedDate})` : ""
+          }. يرجى الاتصال بالمسؤول على الرقم 0676346622 للتجديد.`,
     en:
-      daysLeft <= 1
-        ? `URGENT: Your subscription expires in 1 day! Contact the administrator at 0676346622 to avoid service interruption.`
-        : `Your subscription expires in ${daysLeft} days. Please contact the administrator at 0676346622 to renew.`,
+      daysLeft <= 0
+        ? "URGENT: Your subscription expires today! Contact the administrator at 0676346622 to avoid service interruption."
+        : daysLeft === 1
+        ? "URGENT: Your subscription expires tomorrow (1 day left)! Contact the administrator at 0676346622 to avoid service interruption."
+        : `Your subscription expires in ${daysLeft} days${
+            formattedDate ? ` (on ${formattedDate})` : ""
+          }. Please contact the administrator at 0676346622 to renew.`,
   }[lang];
 
   return (
     <div
       dir={isRtl ? "rtl" : "ltr"}
-      className={`w-full px-4 py-3 text-white font-black text-xs md:text-sm flex flex-wrap items-center justify-center gap-3 shadow-lg z-50 ${
+      className={`print:hidden w-full px-4 py-3 text-white font-black text-xs md:text-sm flex flex-wrap items-center justify-center gap-3 shadow-lg z-50 ${
         isUrgent
           ? "bg-rose-600 border-b border-rose-400"
           : "bg-amber-600 border-b border-amber-400"
       }`}
     >
-      <AlertTriangle className={`w-4 h-4 flex-shrink-0 ${isUrgent ? "animate-pulse" : ""}`} />
+      <AlertTriangle
+        className={`w-4 h-4 flex-shrink-0 ${isUrgent ? "animate-pulse" : ""}`}
+      />
       <span className="text-center">{message}</span>
       <a
         href="tel:0676346622"

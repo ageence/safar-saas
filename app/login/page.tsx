@@ -91,7 +91,8 @@ function LoginFormContent() {
 
   useEffect(() => {
     const saved =
-      (typeof window !== "undefined" && localStorage.getItem("safar_lang")) ||
+      (typeof window !== "undefined" &&
+        (localStorage.getItem("safar_lang") || localStorage.getItem("lang"))) ||
       langCtx?.lang;
     if (saved === "fr" || saved === "ar" || saved === "en") {
       setLocalLang(saved);
@@ -104,6 +105,7 @@ function LoginFormContent() {
     setLocalLang(code);
     if (typeof window !== "undefined") {
       localStorage.setItem("safar_lang", code);
+      localStorage.setItem("lang", code);
       document.documentElement.lang = code;
       document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
     }
@@ -169,13 +171,13 @@ function LoginFormContent() {
                 key={code}
                 type="button"
                 onClick={() => handleSelectLang(code)}
-                className={`px-2.5 py-1 rounded-lg uppercase ${
+                className={`px-2.5 py-1 rounded-lg uppercase transition-colors ${
                   lang === code
                     ? "bg-amber-400 text-slate-950"
                     : "text-slate-400 hover:text-white"
                 }`}
               >
-                {code}
+                {code === "ar" ? "عربي" : code}
               </button>
             ))}
           </div>
@@ -191,7 +193,9 @@ function LoginFormContent() {
           <p className="text-[11px] font-black uppercase tracking-[0.22em] text-amber-400/90">
             by Inventra Tech
           </p>
-          <p className="text-slate-400 text-sm font-medium pt-1">{copy.title}</p>
+          <p className="text-slate-400 text-sm font-medium pt-1">
+            {copy.title}
+          </p>
         </div>
 
         {errorMsg && (
@@ -211,10 +215,13 @@ function LoginFormContent() {
               <input
                 required
                 type="text"
+                dir="ltr"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@safar.dz"
-                className="w-full ps-10 pe-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm focus:border-amber-400 outline-none"
+                className={`w-full ps-10 pe-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm focus:border-amber-400 outline-none ${
+                  lang === "ar" ? "text-right" : "text-left"
+                }`}
               />
             </div>
           </div>
@@ -248,7 +255,7 @@ function LoginFormContent() {
       </div>
 
       <div className="w-full mt-6">
-        <InventraFooter variant="compact" />
+        <InventraFooter variant="compact" lang={lang} />
       </div>
     </div>
   );
