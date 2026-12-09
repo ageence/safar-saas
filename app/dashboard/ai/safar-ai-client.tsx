@@ -3,23 +3,47 @@
 
 import { useRef, useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Sparkles, BrainCircuit, TrendingUp, Clock, AlertTriangle, Zap, CreditCard, Users, PieChart, Send, Bot, User, Mic, Trash2, Copy } from "lucide-react";
+import {
+  Sparkles,
+  BrainCircuit,
+  TrendingUp,
+  Clock,
+  AlertTriangle,
+  Zap,
+  CreditCard,
+  Users,
+  PieChart,
+  Send,
+  Bot,
+  User,
+  Mic,
+  Trash2,
+  Copy,
+} from "lucide-react";
 
 const getIcon = (type: string) => {
   switch (type) {
-    case "SUCCESS": return <TrendingUp className="w-6 h-6" />;
-    case "WARNING": return <Clock className="w-6 h-6" />;
-    case "ALERT": return <AlertTriangle className="w-6 h-6" />;
-    case "ACTION": return <Zap className="w-6 h-6" />;
-    case "DEBT": return <CreditCard className="w-6 h-6" />;
-    case "VIP": return <Users className="w-6 h-6" />;
-    case "INFO": default: return <BrainCircuit className="w-6 h-6" />;
+    case "SUCCESS":
+      return <TrendingUp className="w-6 h-6" />;
+    case "WARNING":
+      return <Clock className="w-6 h-6" />;
+    case "ALERT":
+      return <AlertTriangle className="w-6 h-6" />;
+    case "ACTION":
+      return <Zap className="w-6 h-6" />;
+    case "DEBT":
+      return <CreditCard className="w-6 h-6" />;
+    case "VIP":
+      return <Users className="w-6 h-6" />;
+    case "INFO":
+    default:
+      return <BrainCircuit className="w-6 h-6" />;
   }
 };
 
 const formatSafeText = (text: string) => {
   if (!text) return { __html: "" };
-  let html = text.replace(
+  const html = text.replace(
     /\*\*(.*?)\*\*/g,
     '<strong class="font-extrabold text-indigo-700 dark:text-indigo-400 tracking-tight">$1</strong>'
   );
@@ -58,21 +82,26 @@ export function SafarAIClient({
   metrics?: any;
   chatStorageKey?: string;
 }) {
-  const { t, lang } = useLanguage();
+  const { t, tr, lang, dir } = useLanguage();
   const isAr = lang === "ar";
+  const currency = isAr ? "دج" : "DA";
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const storageKey = chatStorageKey || "safar_ai_history_default";
 
-  const initialMessage = {
+  const buildGreeting = () => ({
     role: "assistant",
     content:
       t("aiHello") ||
-      "Bonjour ! Je suis Safar AI. Mes systèmes sont en ligne. Que voulez-vous savoir ?",
+      tr(
+        "Bonjour ! Je suis Safar AI. Mes systèmes sont en ligne. Que voulez-vous savoir ?",
+        "مرحباً! أنا ذكاء سفر. الأنظمة متصلة الآن. كيف يمكنني مساعدتك اليوم؟",
+        "Hello! I am Safar AI. All systems are online. How can I help you today?"
+      ),
     isNew: false,
-  };
+  });
 
-  const [messages, setMessages] = useState([initialMessage]);
+  const [messages, setMessages] = useState([buildGreeting()]);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -87,17 +116,29 @@ export function SafarAIClient({
           ...msg,
           isNew: false,
         }));
-        setMessages(parsedHistory.length > 0 ? parsedHistory : [initialMessage]);
+        setMessages(
+          parsedHistory.length > 0 ? parsedHistory : [buildGreeting()]
+        );
       } catch (e) {
         console.error("Erreur historique", e);
-        setMessages([initialMessage]);
+        setMessages([buildGreeting()]);
       }
     } else {
-      setMessages([initialMessage]);
+      setMessages([buildGreeting()]);
     }
     setErrorMsg(null);
     setLoadedKey(storageKey);
   }, [storageKey]);
+
+  // Met à jour le message d'accueil si aucune conversation n'a encore commencé
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0].role === "assistant") {
+        return [buildGreeting()];
+      }
+      return prev;
+    });
+  }, [lang]);
 
   useEffect(() => {
     if (loadedKey === storageKey) {
@@ -135,7 +176,10 @@ export function SafarAIClient({
 
       if (!response.ok) {
         const errText = await response.text();
-        throw new Error(errText || "Erreur de connexion.");
+        throw new Error(
+          errText ||
+            tr("Erreur de connexion.", "خطأ في الاتصال.", "Connection error.")
+        );
       }
 
       const data = await response.json();
@@ -158,13 +202,14 @@ export function SafarAIClient({
   };
 
   const clearChat = () => {
-    setMessages([initialMessage]);
+    setMessages([buildGreeting()]);
     setErrorMsg(null);
     localStorage.removeItem(storageKey);
   };
 
   return (
     <div
+      dir={dir}
       className={`space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700 w-full pb-10 ${
         isAr ? "text-right" : "text-left"
       }`}
@@ -181,10 +226,14 @@ export function SafarAIClient({
           </div>
           <div>
             <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight flex items-center gap-4">
-              Safar AI Copilot
+              {tr("Safar AI Copilot", "مساعد ذكاء سفر", "Safar AI Copilot")}
             </h1>
             <p className="text-slate-300 font-medium mt-2 text-lg">
-              Votre assistant intelligent avec analyse en temps réel.
+              {tr(
+                "Votre assistant intelligent avec analyse en temps réel.",
+                "مساعدك الذكي مع تحليل فوري لبيانات وكالتك.",
+                "Your intelligent assistant with real-time agency analytics."
+              )}
             </p>
           </div>
         </div>
@@ -197,21 +246,21 @@ export function SafarAIClient({
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center relative">
                 <Bot className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
-                <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 border-[3px] border-white rounded-full"></div>
+                <div className="absolute -bottom-1 -end-1 w-4 h-4 bg-emerald-500 border-[3px] border-white rounded-full"></div>
               </div>
               <div>
                 <h3 className="text-lg font-black text-slate-800 dark:text-white leading-tight">
-                  Safar AI
+                  {t("safarAI")}
                 </h3>
                 <p className="text-xs font-bold text-emerald-600 animate-pulse">
-                  En ligne
+                  {tr("En ligne", "متصل الآن", "Online")}
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={clearChat}
-              title="Effacer l'historique"
+              title={tr("Effacer l'historique", "مسح المحادثة", "Clear history")}
               className="p-3 bg-slate-100 dark:bg-[#172542] text-slate-500 rounded-xl hover:text-rose-500 transition-colors"
             >
               <Trash2 className="w-5 h-5" />
@@ -220,7 +269,7 @@ export function SafarAIClient({
 
           <div
             className="flex-1 overflow-y-auto p-6 space-y-6 no-scrollbar"
-            dir={isAr ? "rtl" : "ltr"}
+            dir={dir}
           >
             {messages.map((msg, idx) => (
               <div
@@ -263,7 +312,10 @@ export function SafarAIClient({
                     <button
                       type="button"
                       onClick={() => navigator.clipboard.writeText(msg.content)}
-                      className="absolute -right-12 top-2 p-2 text-slate-400 hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                      title={tr("Copier", "نسخ", "Copy")}
+                      className={`absolute top-2 p-2 text-slate-400 hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity ${
+                        isAr ? "-left-12" : "-right-12"
+                      }`}
                     >
                       <Copy className="w-4 h-4" />
                     </button>
@@ -274,7 +326,8 @@ export function SafarAIClient({
 
             {errorMsg && (
               <div className="p-5 bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400 rounded-2xl font-bold border border-rose-200">
-                🚨 Erreur Système : {errorMsg}
+                🚨 {tr("Erreur Système", "خطأ في النظام", "System Error")} :{" "}
+                {errorMsg}
               </div>
             )}
 
@@ -284,7 +337,7 @@ export function SafarAIClient({
                   <Sparkles className="w-5 h-5 animate-spin-slow" />
                 </div>
                 <div className="px-5 py-4 rounded-3xl bg-white dark:bg-[#0a1120] border border-slate-100 dark:border-[#172542] rounded-tl-none text-slate-500 font-medium">
-                  Analyse en cours...
+                  {tr("Analyse en cours...", "جاري التحليل...", "Analyzing...")}
                 </div>
               </div>
             )}
@@ -296,29 +349,33 @@ export function SafarAIClient({
               type="button"
               onClick={() =>
                 sendMessage(
-                  isAr
-                    ? "📊 قدم لي تقريراً مالياً مفصلاً عن وكالتي."
-                    : "📊 Fais-moi un rapport financier."
+                  tr(
+                    "📊 Fais-moi un rapport financier détaillé de mon agence.",
+                    "📊 قدم لي تقريراً مالياً مفصلاً عن وكالتي.",
+                    "📊 Give me a detailed financial report for my agency."
+                  )
                 )
               }
               disabled={isLoading}
               className="text-xs font-bold bg-white dark:bg-[#13213c] hover:bg-indigo-50 border border-slate-200 dark:border-[#1e335b] text-slate-700 dark:text-slate-300 px-4 py-2 rounded-full shadow-sm"
             >
-              📊 Rapport Financier
+              📊 {tr("Rapport Financier", "تقرير مالي", "Financial Report")}
             </button>
             <button
               type="button"
               onClick={() =>
                 sendMessage(
-                  isAr
-                    ? "💬 أكتب رسالة واتساب قوية لتحصيل الديون."
-                    : "💬 Génère un message WhatsApp pro pour relancer les impayés."
+                  tr(
+                    "💬 Génère un message WhatsApp pro pour relancer les impayés.",
+                    "💬 أكتب رسالة واتساب احترافية لتحصيل الديون والمستحقات.",
+                    "💬 Write a professional WhatsApp message to follow up on unpaid balances."
+                  )
                 )
               }
               disabled={isLoading}
               className="text-xs font-bold bg-white dark:bg-[#13213c] hover:bg-indigo-50 border border-slate-200 dark:border-[#1e335b] text-slate-700 dark:text-slate-300 px-4 py-2 rounded-full shadow-sm"
             >
-              💬 Relance WhatsApp
+              💬 {tr("Relance WhatsApp", "رسالة تحصيل واتساب", "WhatsApp Follow-up")}
             </button>
           </div>
 
@@ -326,7 +383,7 @@ export function SafarAIClient({
             <form
               onSubmit={handleFormSubmit}
               className="flex items-center gap-3 bg-slate-50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#1e335b] p-2 rounded-[1.25rem] shadow-inner"
-              dir={isAr ? "rtl" : "ltr"}
+              dir={dir}
             >
               <button
                 type="button"
@@ -339,7 +396,11 @@ export function SafarAIClient({
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 disabled={isLoading}
-                placeholder="Discutez avec l'IA..."
+                placeholder={tr(
+                  "Discutez avec l'IA...",
+                  "تحدث مع الذكاء الاصطناعي...",
+                  "Chat with Safar AI..."
+                )}
                 className="flex-1 bg-transparent border-none outline-none text-slate-800 dark:text-white font-medium placeholder-slate-400 disabled:opacity-50"
               />
               <button
@@ -358,30 +419,31 @@ export function SafarAIClient({
           <div className="glass-promax dark:bg-[#0a1120] dark:border-[#172542] p-8 rounded-3xl">
             <h2 className="text-xl font-extrabold text-slate-800 dark:text-white flex items-center gap-3 mb-6">
               <PieChart className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />{" "}
-              Données Temps Réel
+              {tr("Données Temps Réel", "بيانات فورية", "Real-Time Data")}
             </h2>
 
             <div className="space-y-4">
               <div className="p-4 bg-slate-50 dark:bg-[#040b16] rounded-2xl border border-slate-100 dark:border-[#172542] flex justify-between items-center">
                 <span className="font-bold text-slate-700 dark:text-slate-300">
-                  Revenus Encaissés
+                  {tr("Revenus Encaissés", "المداخيل المحصّلة", "Collected Revenue")}
                 </span>
                 <span className="font-black text-indigo-600 dark:text-indigo-400">
                   {new Intl.NumberFormat("fr-DZ").format(
                     metrics?.totalCollected || 0
                   )}{" "}
-                  DA
+                  {currency}
                 </span>
               </div>
 
               <div className="p-4 bg-slate-50 dark:bg-[#040b16] rounded-2xl border border-slate-100 dark:border-[#172542] flex justify-between items-center">
                 <div>
                   <span className="font-bold text-slate-700 dark:text-slate-300 block">
-                    Dettes Clients
+                    {tr("Dettes Clients", "ديون الزبائن", "Client Debts")}
                   </span>
                   {metrics?.unpaidItemsCount > 0 && (
                     <span className="text-[11px] font-bold text-slate-400">
-                      {metrics.unpaidItemsCount} dossier(s) en attente
+                      {metrics.unpaidItemsCount}{" "}
+                      {tr("dossier(s) en attente", "ملف قيد الانتظار", "pending file(s)")}
                     </span>
                   )}
                 </div>
@@ -389,14 +451,14 @@ export function SafarAIClient({
                   {new Intl.NumberFormat("fr-DZ").format(
                     metrics?.unpaidDebt || 0
                   )}{" "}
-                  DA
+                  {currency}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-4 mt-4">
                 <div className="p-4 bg-slate-50 dark:bg-[#040b16] rounded-2xl border border-slate-100 dark:border-[#172542] text-center shadow-sm">
                   <div className="text-xs font-bold text-slate-500 mb-1">
-                    Taux Visas
+                    {tr("Taux Visas", "نجاح التأشيرات", "Visa Rate")}
                   </div>
                   <div className="text-2xl font-black text-emerald-600">
                     {metrics?.closedVisas > 0
@@ -405,19 +467,23 @@ export function SafarAIClient({
                   </div>
                   <div className="text-[10px] font-bold text-slate-400 mt-0.5">
                     {metrics?.closedVisas > 0
-                      ? `${metrics.approvedVisas}/${metrics.closedVisas} clôturés`
-                      : "Aucun clôturé"}
+                      ? `${metrics.approvedVisas}/${metrics.closedVisas} ${tr(
+                          "clôturés",
+                          "مغلق",
+                          "closed"
+                        )}`
+                      : tr("Aucun clôturé", "لا يوجد مغلق", "None closed")}
                   </div>
                 </div>
                 <div className="p-4 bg-slate-50 dark:bg-[#040b16] rounded-2xl border border-slate-100 dark:border-[#172542] text-center shadow-sm">
                   <div className="text-xs font-bold text-slate-500 mb-1">
-                    Clients Fidèles
+                    {tr("Clients Fidèles", "زبائن أوفياء", "Loyal Clients")}
                   </div>
                   <div className="text-2xl font-black text-purple-600">
                     {metrics?.returningClients || 0}
                   </div>
                   <div className="text-[10px] font-bold text-slate-400 mt-0.5">
-                    2+ dossiers
+                    {tr("2+ dossiers", "ملفان أو أكثر", "2+ files")}
                   </div>
                 </div>
               </div>
@@ -425,7 +491,7 @@ export function SafarAIClient({
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-4 bg-slate-50 dark:bg-[#040b16] rounded-2xl border border-slate-100 dark:border-[#172542] text-center shadow-sm">
                   <div className="text-xs font-bold text-slate-500 mb-1">
-                    Total Clients
+                    {tr("Total Clients", "إجمالي الزبائن", "Total Clients")}
                   </div>
                   <div className="text-xl font-black text-slate-700 dark:text-slate-300">
                     {metrics?.clientsCount || 0}
@@ -433,7 +499,7 @@ export function SafarAIClient({
                 </div>
                 <div className="p-4 bg-slate-50 dark:bg-[#040b16] rounded-2xl border border-slate-100 dark:border-[#172542] text-center shadow-sm">
                   <div className="text-xs font-bold text-slate-500 mb-1">
-                    Dossiers Visas
+                    {tr("Dossiers Visas", "ملفات التأشيرات", "Visa Files")}
                   </div>
                   <div className="text-xl font-black text-slate-700 dark:text-slate-300">
                     {metrics?.visasCount || 0}
@@ -447,7 +513,7 @@ export function SafarAIClient({
             <div className="glass-promax dark:bg-[#0a1120] dark:border-[#172542] p-8 rounded-3xl">
               <h2 className="text-xl font-extrabold text-slate-800 dark:text-white flex items-center gap-3 mb-6">
                 <BrainCircuit className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />{" "}
-                Analyse IA
+                {tr("Analyse IA", "تحليل الذكاء الاصطناعي", "AI Insights")}
               </h2>
               <div className="space-y-3">
                 {insights.map((insight: any, i: number) => (
@@ -458,10 +524,18 @@ export function SafarAIClient({
                     <div className="mt-0.5">{getIcon(insight.type)}</div>
                     <div>
                       <div className="font-bold text-sm uppercase tracking-wider">
-                        {insight.titleKey}
+                        {tr(
+                          insight.titleFr || insight.titleKey,
+                          insight.titleAr || insight.titleKey,
+                          insight.titleEn || insight.titleKey
+                        )}
                       </div>
                       <div className="text-sm font-medium mt-1 opacity-90">
-                        {insight.text}
+                        {tr(
+                          insight.textFr || insight.text,
+                          insight.textAr || insight.text,
+                          insight.textEn || insight.text
+                        )}
                       </div>
                     </div>
                   </div>

@@ -39,19 +39,27 @@ import {
   deleteEmployeeAction,
 } from "@/app/actions/team";
 
-function formatRelativeTime(iso: string | null, isAr: boolean): string {
-  if (!iso) return isAr ? "لم يتصل بعد" : "Jamais connecté";
+function formatRelativeTime(
+  iso: string | null,
+  tr: (fr: string, ar: string, en: string) => string
+): string {
+  if (!iso) return tr("Jamais connecté", "لم يتصل بعد", "Never connected");
   const diffMin = Math.max(
     0,
     Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
   );
-  if (diffMin < 2) return isAr ? "الآن" : "À l'instant";
+  if (diffMin < 2) return tr("À l'instant", "الآن", "Just now");
   if (diffMin < 60)
-    return isAr ? `منذ ${diffMin} دقيقة` : `Il y a ${diffMin} min`;
+    return tr(
+      `Il y a ${diffMin} min`,
+      `منذ ${diffMin} دقيقة`,
+      `${diffMin} min ago`
+    );
   const diffH = Math.floor(diffMin / 60);
-  if (diffH < 24) return isAr ? `منذ ${diffH} ساعة` : `Il y a ${diffH} h`;
+  if (diffH < 24)
+    return tr(`Il y a ${diffH} h`, `منذ ${diffH} ساعة`, `${diffH} h ago`);
   const diffD = Math.floor(diffH / 24);
-  return isAr ? `منذ ${diffD} يوم` : `Il y a ${diffD} j`;
+  return tr(`Il y a ${diffD} j`, `منذ ${diffD} يوم`, `${diffD} d ago`);
 }
 
 export function TeamClient({
@@ -62,9 +70,10 @@ export function TeamClient({
   auditLogs: AuditLogRecord[];
 }) {
   const router = useRouter();
-  const { lang } = useLanguage();
+  const { lang, dir, tr } = useLanguage();
   const isAr = String(lang) === "ar";
   const isEn = String(lang) === "en";
+  const dateLocale = isEn ? "en-US" : "fr-FR";
 
   const [tab, setTab] = useState<"team" | "ranking" | "activity">("team");
   const [createOpen, setCreateOpen] = useState(false);
@@ -77,10 +86,9 @@ export function TeamClient({
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
 
   // Accordéon modules dans les modales permissions
-  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(
-    () =>
-      Object.fromEntries(APP_MODULES.map((m) => [m.key, true]))
-  );
+  const [expandedModules, setExpandedModules] = useState<
+    Record<string, boolean>
+  >(() => Object.fromEntries(APP_MODULES.map((m) => [m.key, true])));
 
   // Création
   const [name, setName] = useState("");
@@ -108,8 +116,11 @@ export function TeamClient({
   const getModuleLabel = (m: AppModule) =>
     isAr ? m.labelAr : isEn ? m.labelEn : m.labelFr;
 
-  const getSubLabel = (s: { labelFr: string; labelAr: string; labelEn: string }) =>
-    isAr ? s.labelAr : isEn ? s.labelEn : s.labelFr;
+  const getSubLabel = (s: {
+    labelFr: string;
+    labelAr: string;
+    labelEn: string;
+  }) => (isAr ? s.labelAr : isEn ? s.labelEn : s.labelFr);
 
   const generateQuickPassword = (setter: (val: string) => void) => {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
@@ -215,7 +226,16 @@ export function TeamClient({
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Supprimer définitivement ce compte employé ?")) return;
+    if (
+      !confirm(
+        tr(
+          "Supprimer définitivement ce compte employé ?",
+          "هل تريد حذف حساب هذا الموظف نهائياً؟",
+          "Permanently delete this employee account?"
+        )
+      )
+    )
+      return;
     await deleteEmployeeAction(id);
     router.refresh();
   };
@@ -276,8 +296,10 @@ export function TeamClient({
   const filteredLogs = useMemo(() => {
     const q = logSearch.trim().toLowerCase();
     return auditLogs.filter((l) => {
-      if (logActorFilter !== "ALL" && l.actorId !== logActorFilter) return false;
-      if (logActionFilter !== "ALL" && l.action !== logActionFilter) return false;
+      if (logActorFilter !== "ALL" && l.actorId !== logActorFilter)
+        return false;
+      if (logActionFilter !== "ALL" && l.action !== logActionFilter)
+        return false;
       if (!q) return true;
       return (
         l.actorName.toLowerCase().includes(q) ||
@@ -291,13 +313,34 @@ export function TeamClient({
 
   const renderActionBadge = (action: string) => {
     const map: Record<string, { label: string; cls: string }> = {
-      CREATE: { label: "AJOUT", cls: "bg-emerald-500/15 text-emerald-500" },
-      UPDATE: { label: "MODIFICATION", cls: "bg-amber-500/15 text-amber-500" },
-      DELETE: { label: "SUPPRESSION", cls: "bg-rose-500/15 text-rose-500" },
-      PAYMENT: { label: "PAIEMENT", cls: "bg-cyan-500/15 text-cyan-400" },
-      APPROVE: { label: "VALIDATION", cls: "bg-indigo-500/15 text-indigo-400" },
-      REJECT: { label: "REFUS", cls: "bg-rose-500/15 text-rose-400" },
-      LOGIN: { label: "CONNEXION", cls: "bg-slate-500/20 text-slate-400" },
+      CREATE: {
+        label: tr("AJOUT", "إضافة", "CREATE"),
+        cls: "bg-emerald-500/15 text-emerald-500",
+      },
+      UPDATE: {
+        label: tr("MODIFICATION", "تعديل", "UPDATE"),
+        cls: "bg-amber-500/15 text-amber-500",
+      },
+      DELETE: {
+        label: tr("SUPPRESSION", "حذف", "DELETE"),
+        cls: "bg-rose-500/15 text-rose-500",
+      },
+      PAYMENT: {
+        label: tr("PAIEMENT", "دفع", "PAYMENT"),
+        cls: "bg-cyan-500/15 text-cyan-400",
+      },
+      APPROVE: {
+        label: tr("VALIDATION", "مصادقة", "APPROVAL"),
+        cls: "bg-indigo-500/15 text-indigo-400",
+      },
+      REJECT: {
+        label: tr("REFUS", "رفض", "REJECT"),
+        cls: "bg-rose-500/15 text-rose-400",
+      },
+      LOGIN: {
+        label: tr("CONNEXION", "تسجيل دخول", "LOGIN"),
+        cls: "bg-slate-500/20 text-slate-400",
+      },
     };
     const item = map[action] || {
       label: action,
@@ -319,8 +362,13 @@ export function TeamClient({
     <div className="space-y-3">
       <div className="flex flex-wrap justify-between items-center gap-2">
         <label className="text-xs font-black uppercase text-amber-500 flex items-center gap-1.5">
-          <Shield className="w-4 h-4" /> Accès Modules, Sous-sections & Actions (
-          {list.length} / {ALL_PERMISSION_KEYS.length})
+          <Shield className="w-4 h-4" />{" "}
+          {tr(
+            "Accès Modules, Sous-sections & Actions",
+            "صلاحيات الأقسام والفروع والإجراءات",
+            "Modules, Sub-sections & Actions Access"
+          )}{" "}
+          ({list.length} / {ALL_PERMISSION_KEYS.length})
         </label>
         <div className="flex gap-2">
           <button
@@ -328,7 +376,7 @@ export function TeamClient({
             onClick={() => setList(ALL_PERMISSION_KEYS)}
             className="text-xs font-black text-emerald-500 hover:underline"
           >
-            Tout cocher
+            {tr("Tout cocher", "تحديد الكل", "Select all")}
           </button>
           <span className="text-slate-500">•</span>
           <button
@@ -336,12 +384,12 @@ export function TeamClient({
             onClick={() => setList([])}
             className="text-xs font-black text-rose-500 hover:underline"
           >
-            Tout décocher
+            {tr("Tout décocher", "إلغاء الكل", "Clear all")}
           </button>
         </div>
       </div>
 
-      <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
+      <div className="space-y-2.5 max-h-[360px] overflow-y-auto pe-1">
         {APP_MODULES.map((mod) => {
           const modKeys = [mod.key, ...mod.subPermissions.map((s) => s.key)];
           const checkedCount = mod.subPermissions.filter((s) =>
@@ -394,7 +442,9 @@ export function TeamClient({
                   {isOpen ? (
                     <ChevronDown className="w-4 h-4" />
                   ) : (
-                    <ChevronRight className="w-4 h-4" />
+                    <ChevronRight
+                      className={`w-4 h-4 ${isAr ? "rotate-180" : ""}`}
+                    />
                   )}
                 </button>
               </div>
@@ -407,7 +457,9 @@ export function TeamClient({
                       <button
                         key={sub.key}
                         type="button"
-                        onClick={() => toggleSubPerm(mod, sub.key, list, setList)}
+                        onClick={() =>
+                          toggleSubPerm(mod, sub.key, list, setList)
+                        }
                         className={`px-2.5 py-2 rounded-xl border text-start text-[11px] font-bold flex items-center gap-2 transition-all ${
                           checked
                             ? "bg-amber-400/15 border-amber-500/50 text-amber-800 dark:text-amber-300"
@@ -419,7 +471,9 @@ export function TeamClient({
                         ) : (
                           <Square className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
                         )}
-                        <span className="leading-tight">{getSubLabel(sub)}</span>
+                        <span className="leading-tight">
+                          {getSubLabel(sub)}
+                        </span>
                       </button>
                     );
                   })}
@@ -433,20 +487,30 @@ export function TeamClient({
   );
 
   return (
-    <div dir={isAr ? "rtl" : "ltr"} className="max-w-7xl mx-auto space-y-8 pb-20">
+    <div dir={dir} className="max-w-7xl mx-auto space-y-8 pb-20">
       {/* HEADER ADMIN */}
       <div className="bg-slate-900 rounded-[2.5rem] p-8 md:p-10 shadow-2xl border border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
           <p className="text-amber-400 text-xs font-black uppercase tracking-widest mb-1">
-            Espace Réservé Admin • Contrôle, Présence & Audit
+            {tr(
+              "Espace Réservé Admin • Contrôle, Présence & Audit",
+              "مساحة مخصصة للمدير • المراقبة، الحضور والتدقيق",
+              "Admin Workspace • Access Control, Presence & Audit"
+            )}
           </p>
           <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
-            {isAr
-              ? "إدارة الفريق، الصلاحيات وسجل النشاط"
-              : "Équipe, Accès, Classement & Traçabilité"}
+            {tr(
+              "Équipe, Accès, Classement & Traçabilité",
+              "إدارة الفريق، الصلاحيات، الترتيب وسجل النشاط",
+              "Team, Permissions, Ranking & Activity Log"
+            )}
           </h1>
           <p className="text-slate-400 text-sm font-medium mt-1">
-            Crée des employés avec accès sur-mesure, consulte leurs mots de passe, surveille qui est en ligne et qui fait quoi dans le logiciel.
+            {tr(
+              "Crée des employés avec accès sur-mesure, consulte leurs mots de passe, surveille qui est en ligne et qui fait quoi dans le logiciel.",
+              "أنشئ حسابات للموظفين بصلاحيات مخصصة، اطلع على كلمات المرور، وتابع المتصلين حالياً وكل عملية تتم في النظام.",
+              "Create employees with tailored permissions, view their passwords, track who is online, and audit every action."
+            )}
           </p>
         </div>
 
@@ -456,13 +520,16 @@ export function TeamClient({
             onClick={() => router.refresh()}
             className="px-4 py-3.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-2xl text-sm flex items-center gap-2"
           >
-            <RefreshCw className="w-4 h-4" /> Actualiser
+            <RefreshCw className="w-4 h-4" />{" "}
+            {tr("Actualiser", "تحديث", "Refresh")}
           </button>
           <button
+            type="button"
             onClick={() => setCreateOpen(true)}
             className="px-6 py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-2xl text-sm flex items-center gap-2 shadow-lg"
           >
-            <UserPlus className="w-5 h-5" /> Nouvel Employé
+            <UserPlus className="w-5 h-5" />{" "}
+            {tr("Nouvel Employé", "موظف جديد", "New Employee")}
           </button>
         </div>
       </div>
@@ -471,49 +538,55 @@ export function TeamClient({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5">
           <p className="text-xs font-black uppercase text-slate-400">
-            Total Équipe
+            {tr("Total Équipe", "إجمالي الفريق", "Total Team")}
           </p>
           <p className="text-3xl font-black text-slate-900 dark:text-white mt-1">
             {members.length}
           </p>
           <p className="text-[11px] font-bold text-slate-400 mt-0.5">
-            {employeesOnly.length} employé(s)
+            {employeesOnly.length} {tr("employé(s)", "موظف", "employee(s)")}
           </p>
         </div>
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5">
           <p className="text-xs font-black uppercase text-emerald-500">
-            En ligne maintenant
+            {tr("En ligne maintenant", "متصل الآن", "Online Now")}
           </p>
           <p className="text-3xl font-black text-emerald-500 mt-1">
             {onlineCount}
           </p>
           <p className="text-[11px] font-bold text-slate-400 mt-0.5">
-            {members.length - onlineCount} hors ligne
+            {members.length - onlineCount}{" "}
+            {tr("hors ligne", "غير متصل", "offline")}
           </p>
         </div>
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5">
           <p className="text-xs font-black uppercase text-amber-500">
-            Top Actif (30j)
+            {tr("Top Actif (30j)", "الأكثر نشاطاً (30 يوم)", "Most Active (30d)")}
           </p>
           <p className="text-xl font-black text-slate-900 dark:text-white mt-1 truncate">
             {ranking[0]?.name || "—"}
           </p>
           <p className="text-[11px] font-bold text-amber-500 mt-0.5">
-            {ranking[0]?.workActions || 0} action(s) métier
+            {ranking[0]?.workActions || 0}{" "}
+            {tr("action(s) métier", "عملية منجزة", "work action(s)")}
           </p>
         </div>
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5">
           <p className="text-xs font-black uppercase text-cyan-500">
-            Actions Tracées
+            {tr("Actions Tracées", "العمليات المسجلة", "Tracked Actions")}
           </p>
           <p className="text-3xl font-black text-cyan-500 mt-1">
             {auditLogs.length}
           </p>
           <p className="text-[11px] font-bold text-slate-400 mt-0.5">
-            Ajouts, modifs, suppressions
+            {tr(
+              "Ajouts, modifs, suppressions",
+              "إضافات، تعديلات، حذف",
+              "Creates, updates, deletes"
+            )}
           </p>
         </div>
       </div>
@@ -521,6 +594,7 @@ export function TeamClient({
       {/* ONGLETS */}
       <div className="flex flex-wrap gap-2">
         <button
+          type="button"
           onClick={() => setTab("team")}
           className={`px-5 py-2.5 rounded-xl font-black text-sm inline-flex items-center gap-2 ${
             tab === "team"
@@ -528,10 +602,13 @@ export function TeamClient({
               : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800"
           }`}
         >
-          <Users className="w-4 h-4" /> Équipe & Mots de passe ({members.length})
+          <Users className="w-4 h-4" />{" "}
+          {tr("Équipe & Mots de passe", "الفريق وكلمات المرور", "Team & Passwords")}{" "}
+          ({members.length})
         </button>
 
         <button
+          type="button"
           onClick={() => setTab("ranking")}
           className={`px-5 py-2.5 rounded-xl font-black text-sm inline-flex items-center gap-2 ${
             tab === "ranking"
@@ -539,10 +616,12 @@ export function TeamClient({
               : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800"
           }`}
         >
-          <Trophy className="w-4 h-4" /> Classement d&apos;activité
+          <Trophy className="w-4 h-4" />{" "}
+          {tr("Classement d'activité", "ترتيب النشاط", "Activity Ranking")}
         </button>
 
         <button
+          type="button"
           onClick={() => setTab("activity")}
           className={`px-5 py-2.5 rounded-xl font-black text-sm inline-flex items-center gap-2 ${
             tab === "activity"
@@ -550,14 +629,17 @@ export function TeamClient({
               : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800"
           }`}
         >
-          <Activity className="w-4 h-4" /> Journal Global (Qui a fait quoi) (
-          {auditLogs.length})
+          <Activity className="w-4 h-4" />{" "}
+          {tr(
+            "Journal Global (Qui a fait quoi)",
+            "السجل العام (من قام بماذا)",
+            "Global Audit Log"
+          )}{" "}
+          ({auditLogs.length})
         </button>
       </div>
 
-      {/* ====================================================== */}
-      {/* ONGLET 1 : ÉQUIPE, MOTS DE PASSE VISIBLES & PRÉSENCE   */}
-      {/* ====================================================== */}
+      {/* ONGLET 1 : ÉQUIPE, MOTS DE PASSE VISIBLES & PRÉSENCE */}
       {tab === "team" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {members.map((m) => {
@@ -584,7 +666,9 @@ export function TeamClient({
                               : "bg-slate-400"
                           }`}
                         />
-                        {m.isOnline ? "En ligne" : "Hors ligne"}
+                        {m.isOnline
+                          ? tr("En ligne", "متصل الآن", "Online")
+                          : tr("Hors ligne", "غير متصل", "Offline")}
                       </span>
 
                       <span
@@ -594,7 +678,9 @@ export function TeamClient({
                             : "bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400"
                         }`}
                       >
-                        {m.isActive ? "Compte Actif" : "Désactivé"}
+                        {m.isActive
+                          ? tr("Compte Actif", "حساب نشط", "Active Account")
+                          : tr("Désactivé", "معطّل", "Disabled")}
                       </span>
                     </div>
 
@@ -602,39 +688,58 @@ export function TeamClient({
                       {m.name}
                     </h3>
                     <p className="text-xs font-bold text-slate-500">
-                      Identifiant :{" "}
-                      <span className="text-slate-900 dark:text-slate-200">
+                      {tr("Identifiant", "المعرّف", "Login")} :{" "}
+                      <span
+                        dir="ltr"
+                        className="text-slate-900 dark:text-slate-200"
+                      >
                         {m.email}
                       </span>
                     </p>
                     <p className="text-[11px] font-bold text-slate-400 mt-0.5 flex items-center gap-1">
-                      <Clock className="w-3 h-3" /> Dernière activité :{" "}
-                      {formatRelativeTime(m.lastSeenAt, isAr)}
+                      <Clock className="w-3 h-3" />{" "}
+                      {tr("Dernière activité", "آخر نشاط", "Last activity")} :{" "}
+                      {formatRelativeTime(m.lastSeenAt, tr)}
                     </p>
                   </div>
 
                   {!m.isAdmin && (
                     <div className="flex items-center gap-1.5">
                       <button
+                        type="button"
                         onClick={() => setEditMember(m)}
-                        title="Modifier l'employé et ses accès"
+                        title={tr(
+                          "Modifier l'employé et ses accès",
+                          "تعديل الموظف وصلاحياته",
+                          "Edit employee and permissions"
+                        )}
                         className="p-2 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 rounded-xl hover:bg-indigo-100"
                       >
                         <Edit3 className="w-4 h-4" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           setNewPwd(m.visiblePassword || "");
                           setResetMember(m);
                         }}
-                        title="Modifier le mot de passe"
+                        title={tr(
+                          "Modifier le mot de passe",
+                          "تغيير كلمة المرور",
+                          "Change password"
+                        )}
                         className="p-2 bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 rounded-xl hover:bg-amber-100"
                       >
                         <KeyRound className="w-4 h-4" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleDelete(m.id)}
-                        title="Supprimer le compte"
+                        title={tr(
+                          "Supprimer le compte",
+                          "حذف الحساب",
+                          "Delete account"
+                        )}
                         className="p-2 bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 rounded-xl hover:bg-rose-100"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -647,11 +752,14 @@ export function TeamClient({
                 {!m.isAdmin && (
                   <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
                     <span className="font-bold text-slate-500">
-                      Mot de passe :
+                      {tr("Mot de passe :", "كلمة المرور :", "Password:")}
                     </span>
                     {m.visiblePassword ? (
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-black text-amber-600 dark:text-amber-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-1 rounded-lg">
+                        <span
+                          dir="ltr"
+                          className="font-mono font-black text-amber-600 dark:text-amber-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-1 rounded-lg"
+                        >
                           {isPwdHidden ? "••••••••" : m.visiblePassword}
                         </span>
                         <button
@@ -693,7 +801,11 @@ export function TeamClient({
                         }}
                         className="text-[11px] font-black text-amber-500 hover:underline"
                       >
-                        Définir pour l&apos;afficher ici
+                        {tr(
+                          "Définir pour l'afficher ici",
+                          "تعيين كلمة مرور لعرضها هنا",
+                          "Set password to display here"
+                        )}
                       </button>
                     )}
                   </div>
@@ -702,15 +814,24 @@ export function TeamClient({
                 {/* RÉSUMÉ DES PERMISSIONS */}
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
                   <p className="text-[11px] font-black uppercase text-slate-400 mb-2 flex items-center gap-1">
-                    <Shield className="w-3.5 h-3.5" /> Accès accordés
+                    <Shield className="w-3.5 h-3.5" />{" "}
+                    {tr("Accès accordés", "الصلاحيات الممنوحة", "Granted Access")}
                   </p>
                   {m.isAdmin || m.permissions.includes("*") ? (
                     <span className="text-xs font-black text-emerald-500">
-                      Administrateur Principal — Accès total à tout le logiciel
+                      {tr(
+                        "Administrateur Principal — Accès total à tout le logiciel",
+                        "المدير الرئيسي — صلاحية كاملة لكل أقسام النظام",
+                        "Main Administrator — Full access to all modules"
+                      )}
                     </span>
                   ) : m.permissions.length === 0 ? (
                     <span className="text-xs font-bold text-rose-500">
-                      Aucun accès accordé
+                      {tr(
+                        "Aucun accès accordé",
+                        "لم تُمنح أي صلاحية",
+                        "No access granted"
+                      )}
                     </span>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
@@ -747,23 +868,25 @@ export function TeamClient({
         </div>
       )}
 
-      {/* ====================================================== */}
-      {/* ONGLET 2 : CLASSEMENT DES EMPLOYÉS LES PLUS ACTIFS     */}
-      {/* ====================================================== */}
+      {/* ONGLET 2 : CLASSEMENT DES EMPLOYÉS LES PLUS ACTIFS */}
       {tab === "ranking" && (
         <div className="space-y-6">
           <div className="flex flex-wrap justify-between items-center gap-3">
             <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-amber-500" /> Classement
-              d&apos;activité de l&apos;équipe
+              <Trophy className="w-5 h-5 text-amber-500" />{" "}
+              {tr(
+                "Classement d'activité de l'équipe",
+                "ترتيب نشاط أعضاء الفريق",
+                "Team Activity Ranking"
+              )}
             </h2>
             <div className="flex gap-1.5 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
               {(
                 [
-                  { id: "TODAY", label: "Aujourd'hui" },
-                  { id: "7D", label: "7 jours" },
-                  { id: "30D", label: "30 jours" },
-                  { id: "ALL", label: "Tout" },
+                  { id: "TODAY", label: tr("Aujourd'hui", "اليوم", "Today") },
+                  { id: "7D", label: tr("7 jours", "7 أيام", "7 days") },
+                  { id: "30D", label: tr("30 jours", "30 يوماً", "30 days") },
+                  { id: "ALL", label: tr("Tout", "الكل", "All") },
                 ] as const
               ).map((p) => (
                 <button
@@ -785,15 +908,31 @@ export function TeamClient({
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-400 text-left">
-                  <th className="p-4">Rang</th>
-                  <th className="p-4">Membre</th>
-                  <th className="p-4">Présence</th>
-                  <th className="p-4 text-center">Ajouts</th>
-                  <th className="p-4 text-center">Modifications</th>
-                  <th className="p-4 text-center">Paiements / Valid.</th>
-                  <th className="p-4 text-center">Suppressions</th>
-                  <th className="p-4 text-right">Score Activité</th>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-400 text-start">
+                  <th className="p-4 text-start">
+                    {tr("Rang", "الرتبة", "Rank")}
+                  </th>
+                  <th className="p-4 text-start">
+                    {tr("Membre", "العضو", "Member")}
+                  </th>
+                  <th className="p-4 text-start">
+                    {tr("Présence", "الحضور", "Presence")}
+                  </th>
+                  <th className="p-4 text-center">
+                    {tr("Ajouts", "الإضافات", "Creates")}
+                  </th>
+                  <th className="p-4 text-center">
+                    {tr("Modifications", "التعديلات", "Updates")}
+                  </th>
+                  <th className="p-4 text-center">
+                    {tr("Paiements / Valid.", "المدفوعات / المصادقات", "Payments / Approv.")}
+                  </th>
+                  <th className="p-4 text-center">
+                    {tr("Suppressions", "الحذف", "Deletes")}
+                  </th>
+                  <th className="p-4 text-end">
+                    {tr("Score Activité", "نقاط النشاط", "Activity Score")}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
@@ -821,7 +960,7 @@ export function TeamClient({
                       <p className="font-black text-slate-900 dark:text-white">
                         {m.name}
                       </p>
-                      <p className="text-xs text-slate-400 font-bold">
+                      <p className="text-xs text-slate-400 font-bold" dir="ltr">
                         {m.email}
                       </p>
                     </td>
@@ -837,8 +976,8 @@ export function TeamClient({
                           }`}
                         />
                         {m.isOnline
-                          ? "En ligne"
-                          : formatRelativeTime(m.lastSeenAt, isAr)}
+                          ? tr("En ligne", "متصل الآن", "Online")
+                          : formatRelativeTime(m.lastSeenAt, tr)}
                       </span>
                     </td>
                     <td className="p-4 text-center font-black text-emerald-500">
@@ -853,9 +992,9 @@ export function TeamClient({
                     <td className="p-4 text-center font-black text-rose-500">
                       {m.deletes}
                     </td>
-                    <td className="p-4 text-right">
+                    <td className="p-4 text-end">
                       <span className="px-3 py-1 rounded-xl bg-amber-400/15 text-amber-600 dark:text-amber-300 font-black">
-                        {m.score} pts
+                        {m.score} {tr("pts", "نقطة", "pts")}
                       </span>
                     </td>
                   </tr>
@@ -866,19 +1005,21 @@ export function TeamClient({
         </div>
       )}
 
-      {/* ====================================================== */}
-      {/* ONGLET 3 : JOURNAL GLOBAL D'ACTIVITÉ (AUDIT TRAIL)     */}
-      {/* ====================================================== */}
+      {/* ONGLET 3 : JOURNAL GLOBAL D'ACTIVITÉ (AUDIT TRAIL) */}
       {tab === "activity" && (
         <div className="space-y-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-3xl flex flex-col lg:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+              <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-3.5" />
               <input
                 value={logSearch}
                 onChange={(e) => setLogSearch(e.target.value)}
-                placeholder="Rechercher par employé, module, client, visa, facture..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold"
+                placeholder={tr(
+                  "Rechercher par employé, module, client, visa, facture...",
+                  "ابحث بالموظف، القسم، الزبون، التأشيرة، الفاتورة...",
+                  "Search by employee, module, client, visa, invoice..."
+                )}
+                className="w-full ps-10 pe-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold"
               />
             </div>
 
@@ -887,7 +1028,9 @@ export function TeamClient({
               onChange={(e) => setLogActorFilter(e.target.value)}
               className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black"
             >
-              <option value="ALL">Tous les membres</option>
+              <option value="ALL">
+                {tr("Tous les membres", "كل الأعضاء", "All members")}
+              </option>
               {members.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
@@ -900,20 +1043,36 @@ export function TeamClient({
               onChange={(e) => setLogActionFilter(e.target.value)}
               className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-black"
             >
-              <option value="ALL">Toutes les actions</option>
-              <option value="CREATE">Ajouts</option>
-              <option value="UPDATE">Modifications</option>
-              <option value="DELETE">Suppressions</option>
-              <option value="PAYMENT">Paiements</option>
-              <option value="APPROVE">Validations B2B</option>
-              <option value="LOGIN">Connexions</option>
+              <option value="ALL">
+                {tr("Toutes les actions", "كل العمليات", "All actions")}
+              </option>
+              <option value="CREATE">{tr("Ajouts", "الإضافات", "Creates")}</option>
+              <option value="UPDATE">
+                {tr("Modifications", "التعديلات", "Updates")}
+              </option>
+              <option value="DELETE">
+                {tr("Suppressions", "الحذف", "Deletes")}
+              </option>
+              <option value="PAYMENT">
+                {tr("Paiements", "المدفوعات", "Payments")}
+              </option>
+              <option value="APPROVE">
+                {tr("Validations B2B", "مصادقات B2B", "B2B Approvals")}
+              </option>
+              <option value="LOGIN">
+                {tr("Connexions", "تسجيلات الدخول", "Logins")}
+              </option>
             </select>
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-3">
             {filteredLogs.length === 0 ? (
               <p className="text-center py-10 text-slate-400 font-bold text-sm">
-                Aucune activité enregistrée pour ce filtre.
+                {tr(
+                  "Aucune activité enregistrée pour ce filtre.",
+                  "لا يوجد نشاط مسجل لهذا التصفية.",
+                  "No activity recorded for this filter."
+                )}
               </p>
             ) : (
               filteredLogs.map((log) => (
@@ -928,7 +1087,7 @@ export function TeamClient({
                         {log.module}
                       </span>
                       <span className="text-xs font-black text-amber-600 dark:text-amber-400">
-                        par {log.actorName}
+                        {tr("par", "بواسطة", "by")} {log.actorName}
                       </span>
                     </div>
                     <p className="text-sm font-black text-slate-900 dark:text-white">
@@ -940,8 +1099,11 @@ export function TeamClient({
                       </p>
                     )}
                   </div>
-                  <span className="text-xs font-bold text-slate-400 whitespace-nowrap">
-                    {new Date(log.createdAt).toLocaleString("fr-FR", {
+                  <span
+                    dir="ltr"
+                    className="text-xs font-bold text-slate-400 whitespace-nowrap"
+                  >
+                    {new Date(log.createdAt).toLocaleString(dateLocale, {
                       dateStyle: "short",
                       timeStyle: "short",
                     })}
@@ -953,17 +1115,20 @@ export function TeamClient({
         </div>
       )}
 
-      {/* ====================================================== */}
-      {/* MODAL CRÉATION EMPLOYÉ + PERMISSIONS COMPLÈTES         */}
-      {/* ====================================================== */}
+      {/* MODAL CRÉATION EMPLOYÉ + PERMISSIONS COMPLÈTES */}
       {createOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-7 w-full max-w-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] overflow-y-auto space-y-5">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-slate-900 dark:text-white">
-                Créer un Compte Employé
+                {tr(
+                  "Créer un Compte Employé",
+                  "إنشاء حساب موظف جديد",
+                  "Create Employee Account"
+                )}
               </h3>
               <button
+                type="button"
                 onClick={() => setCreateOpen(false)}
                 className="p-2 rounded-full bg-slate-100 dark:bg-slate-800"
               >
@@ -975,22 +1140,31 @@ export function TeamClient({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Nom complet *
+                    {tr("Nom complet *", "الاسم الكامل *", "Full name *")}
                   </label>
                   <input
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Ex: Amine Mansouri"
+                    placeholder={tr(
+                      "Ex: Amine Mansouri",
+                      "مثال: أمين منصوري",
+                      "e.g. Amine Mansouri"
+                    )}
                     className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-bold text-sm"
                   />
                 </div>
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Nom d&apos;utilisateur / Email *
+                    {tr(
+                      "Nom d'utilisateur / Email *",
+                      "اسم المستخدم / البريد *",
+                      "Username / Email *"
+                    )}
                   </label>
                   <input
                     required
+                    dir="ltr"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Ex: amine@agence.dz"
@@ -1002,23 +1176,33 @@ export function TeamClient({
               <div>
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Mot de passe (visible pour l&apos;Admin) *
+                    {tr(
+                      "Mot de passe (visible pour l'Admin) *",
+                      "كلمة المرور (مرئية للمدير) *",
+                      "Password (visible to Admin) *"
+                    )}
                   </label>
                   <button
                     type="button"
                     onClick={() => generateQuickPassword(setPassword)}
                     className="text-xs font-black text-amber-500 hover:underline inline-flex items-center gap-1"
                   >
-                    <Sparkles className="w-3.5 h-3.5" /> Générer
+                    <Sparkles className="w-3.5 h-3.5" />{" "}
+                    {tr("Générer", "توليد تلقائي", "Generate")}
                   </button>
                 </div>
                 <input
                   required
                   type="text"
+                  dir="ltr"
                   minLength={4}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Mot de passe initial"
+                  placeholder={tr(
+                    "Mot de passe initial",
+                    "كلمة المرور الأولية",
+                    "Initial password"
+                  )}
                   className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono font-bold text-sm text-amber-600 dark:text-amber-300"
                 />
               </div>
@@ -1031,25 +1215,28 @@ export function TeamClient({
                 className="w-full py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-sm"
               >
                 {submitting
-                  ? "Création en cours..."
-                  : "Créer l'Employé & Enregistrer ses Accès"}
+                  ? tr("Création en cours...", "جاري الإنشاء...", "Creating...")
+                  : tr(
+                      "Créer l'Employé & Enregistrer ses Accès",
+                      "إنشاء حساب الموظف وحفظ الصلاحيات",
+                      "Create Employee & Save Permissions"
+                    )}
               </button>
             </form>
           </div>
         </div>
       )}
 
-      {/* ====================================================== */}
-      {/* MODAL MODIFICATION EMPLOYÉ & PERMISSIONS               */}
-      {/* ====================================================== */}
+      {/* MODAL MODIFICATION EMPLOYÉ & PERMISSIONS */}
       {editMember && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-7 w-full max-w-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] overflow-y-auto space-y-5">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-slate-900 dark:text-white">
-                Modifier — {editMember.name}
+                {tr("Modifier", "تعديل", "Edit")} — {editMember.name}
               </h3>
               <button
+                type="button"
                 onClick={() => setEditMember(null)}
                 className="p-2 rounded-full bg-slate-100 dark:bg-slate-800"
               >
@@ -1061,7 +1248,7 @@ export function TeamClient({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Nom complet
+                    {tr("Nom complet", "الاسم الكامل", "Full name")}
                   </label>
                   <input
                     required
@@ -1074,10 +1261,11 @@ export function TeamClient({
                 </div>
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Identifiant / Email
+                    {tr("Identifiant / Email", "المعرّف / البريد", "Username / Email")}
                   </label>
                   <input
                     required
+                    dir="ltr"
                     value={editMember.email}
                     onChange={(e) =>
                       setEditMember({ ...editMember, email: e.target.value })
@@ -1096,7 +1284,11 @@ export function TeamClient({
                   }
                   className="w-4 h-4 accent-emerald-500"
                 />
-                Compte actif (décocher pour bloquer la connexion de cet employé)
+                {tr(
+                  "Compte actif (décocher pour bloquer la connexion de cet employé)",
+                  "حساب نشط (قم بإلغاء التحديد لإيقاف دخول هذا الموظف)",
+                  "Active account (uncheck to block employee login)"
+                )}
               </label>
 
               {renderPermissionsMatrix(editMember.permissions, (next) =>
@@ -1109,25 +1301,29 @@ export function TeamClient({
                 className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl text-sm"
               >
                 {submitting
-                  ? "Enregistrement..."
-                  : "Enregistrer les Modifications"}
+                  ? tr("Enregistrement...", "جاري الحفظ...", "Saving...")
+                  : tr(
+                      "Enregistrer les Modifications",
+                      "حفظ التعديلات",
+                      "Save Changes"
+                    )}
               </button>
             </form>
           </div>
         </div>
       )}
 
-      {/* ====================================================== */}
-      {/* MODAL MOT DE PASSE EMPLOYÉ (VISIBLE)                   */}
-      {/* ====================================================== */}
+      {/* MODAL MOT DE PASSE EMPLOYÉ (VISIBLE) */}
       {resetMember && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-7 w-full max-w-md border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
               <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                Mot de passe — {resetMember.name}
+                {tr("Mot de passe", "كلمة المرور", "Password")} —{" "}
+                {resetMember.name}
               </h3>
               <button
+                type="button"
                 onClick={() => setResetMember(null)}
                 className="p-2 rounded-full bg-slate-100 dark:bg-slate-800"
               >
@@ -1138,19 +1334,24 @@ export function TeamClient({
               <div>
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-black uppercase text-slate-500">
-                    Nouveau mot de passe (min 4 caractères)
+                    {tr(
+                      "Nouveau mot de passe (min 4 caractères)",
+                      "كلمة المرور الجديدة (4 أحرف على الأقل)",
+                      "New password (min 4 characters)"
+                    )}
                   </label>
                   <button
                     type="button"
                     onClick={() => generateQuickPassword(setNewPwd)}
                     className="text-xs font-black text-amber-500 hover:underline"
                   >
-                    Générer
+                    {tr("Générer", "توليد", "Generate")}
                   </button>
                 </div>
                 <input
                   required
                   type="text"
+                  dir="ltr"
                   minLength={4}
                   value={newPwd}
                   onChange={(e) => setNewPwd(e.target.value)}
@@ -1163,8 +1364,12 @@ export function TeamClient({
                 className="w-full py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-sm"
               >
                 {submitting
-                  ? "Enregistrement..."
-                  : "Enregistrer & Afficher dans Équipe"}
+                  ? tr("Enregistrement...", "جاري الحفظ...", "Saving...")
+                  : tr(
+                      "Enregistrer & Afficher dans Équipe",
+                      "حفظ وعرض في صفحة الفريق",
+                      "Save & Display in Team"
+                    )}
               </button>
             </form>
           </div>

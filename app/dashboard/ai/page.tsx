@@ -38,7 +38,6 @@ export default async function SafarAIPage() {
       }),
     ]);
 
-    // 1. Revenus réellement encaissés & dépenses (table Payment / Expense)
     const totalCollected = financials.payments.reduce(
       (sum: number, p: any) => sum + (Number(p.amount) || 0),
       0
@@ -48,7 +47,6 @@ export default async function SafarAIPage() {
       0
     );
 
-    // 2. Dettes exactes synchronisées avec /dashboard/dettes
     const clientDirectDebts = financials.debts.filter(
       (d: any) => d.direction === "CLIENT_OWES" && d.remaining > 0
     );
@@ -68,14 +66,12 @@ export default async function SafarAIPage() {
       .filter((d: any) => d.direction === "AGENCY_OWES" && d.remaining > 0)
       .reduce((sum: number, d: any) => sum + (Number(d.remaining) || 0), 0);
 
-    // 3. Taux de réussite Visas (sur les dossiers clôturés : Approuvé ou Refusé)
     const approvedVisas = visas.filter((v) => v.status === "APPROUVE").length;
     const refusedVisas = visas.filter((v) => v.status === "REFUSE").length;
     const closedVisas = approvedVisas + refusedVisas;
     const visaSuccessRate =
       closedVisas > 0 ? Math.round((approvedVisas / closedVisas) * 100) : 0;
 
-    // 4. Clients fidèles (clients ayant 2 dossiers ou plus : Voyages + Visas + Omra)
     const dossiersByClient = new Map<string, number>();
     for (const o of offers) {
       for (const b of o.bookings) {
@@ -142,7 +138,13 @@ export default async function SafarAIPage() {
       color: string;
       bg: string;
       titleKey: string;
+      titleFr: string;
+      titleAr: string;
+      titleEn: string;
       text: string;
+      textFr: string;
+      textAr: string;
+      textEn: string;
     }[] = [];
 
     if (unpaidDebt > 0) {
@@ -151,7 +153,13 @@ export default async function SafarAIPage() {
         color: "text-rose-500",
         bg: "bg-rose-50",
         titleKey: "Dettes Clients",
+        titleFr: "Dettes Clients",
+        titleAr: "ديون الزبائن",
+        titleEn: "Client Debts",
         text: `${fmt(unpaidDebt)} DA à encaisser sur ${unpaidItemsCount} dossier(s) / dette(s) en cours.`,
+        textFr: `${fmt(unpaidDebt)} DA à encaisser sur ${unpaidItemsCount} dossier(s) / dette(s) en cours.`,
+        textAr: `${fmt(unpaidDebt)} دج مستحقة للتحصيل على ${unpaidItemsCount} ملف / دين قيد المتابعة.`,
+        textEn: `${fmt(unpaidDebt)} DA to collect across ${unpaidItemsCount} open file(s) / debt(s).`,
       });
     }
 
@@ -161,7 +169,13 @@ export default async function SafarAIPage() {
         color: "text-amber-600",
         bg: "bg-amber-50",
         titleKey: "Dettes Fournisseurs",
+        titleFr: "Dettes Fournisseurs",
+        titleAr: "ديون الموردين",
+        titleEn: "Supplier Debts",
         text: `L'agence doit encore ${fmt(agencyDebtsRemaining)} DA à ses fournisseurs.`,
+        textFr: `L'agence doit encore ${fmt(agencyDebtsRemaining)} DA à ses fournisseurs.`,
+        textAr: `لا تزال الوكالة مدينة بمبلغ ${fmt(agencyDebtsRemaining)} دج للموردين.`,
+        textEn: `The agency still owes ${fmt(agencyDebtsRemaining)} DA to suppliers.`,
       });
     }
 
@@ -171,7 +185,13 @@ export default async function SafarAIPage() {
         color: "text-purple-500",
         bg: "bg-purple-50",
         titleKey: "Clients Fidèles",
+        titleFr: "Clients Fidèles",
+        titleAr: "الزبائن الأوفياء",
+        titleEn: "Loyal Clients",
         text: `${returningClients} client(s) ont déjà réservé 2 dossiers ou plus (Voyages, Visas ou Omra).`,
+        textFr: `${returningClients} client(s) ont déjà réservé 2 dossiers ou plus (Voyages, Visas ou Omra).`,
+        textAr: `${returningClients} زبون حجزوا ملفين أو أكثر (رحلات، تأشيرات أو عمرة).`,
+        textEn: `${returningClients} client(s) have already booked 2 or more files (Trips, Visas, or Umrah).`,
       });
     }
 
@@ -181,7 +201,13 @@ export default async function SafarAIPage() {
         color: "text-emerald-500",
         bg: "bg-emerald-50",
         titleKey: "Top Offre",
+        titleFr: "Top Offre",
+        titleAr: "أفضل عرض",
+        titleEn: "Top Offer",
         text: `L'offre '${topOffer.title}' est en tête avec ${topOffer.bookingsCount} réservation(s).`,
+        textFr: `L'offre '${topOffer.title}' est en tête avec ${topOffer.bookingsCount} réservation(s).`,
+        textAr: `العرض '${topOffer.title}' يتصدر المبيعات بـ ${topOffer.bookingsCount} حجز.`,
+        textEn: `Offer '${topOffer.title}' leads with ${topOffer.bookingsCount} booking(s).`,
       });
     }
 
@@ -191,7 +217,13 @@ export default async function SafarAIPage() {
         color: "text-cyan-500",
         bg: "bg-cyan-50",
         titleKey: "Info",
+        titleFr: "Info",
+        titleAr: "معلومة",
+        titleEn: "Info",
         text: "Aucune alerte en cours. Vos dossiers sont à jour.",
+        textFr: "Aucune alerte en cours. Vos dossiers sont à jour.",
+        textAr: "لا توجد تنبيهات حالياً. جميع ملفاتك محدثة.",
+        textEn: "No active alerts. All your files are up to date.",
       });
     }
 
