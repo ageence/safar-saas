@@ -23,6 +23,8 @@ const dict = {
     step2: "Profil",
     step3: "Documents",
     step4: "Confirmation",
+    step4Desc:
+      "Vos informations, votre profil et vos documents sont prêts à être transmis de manière sécurisée à notre équipe.",
     fname: "Prénom",
     lname: "Nom",
     phone: "Téléphone",
@@ -57,6 +59,8 @@ const dict = {
     step2: "Profile",
     step3: "Documents",
     step4: "Confirmation",
+    step4Desc:
+      "Your details, profile, and documents are ready to be securely submitted to our team.",
     fname: "First Name",
     lname: "Last Name",
     phone: "Phone",
@@ -90,7 +94,9 @@ const dict = {
     step1: "الهوية",
     step2: "الملف الشخصي",
     step3: "الوثائق",
-    step4: "تأكيد",
+    step4: "تأكيد الإرسال",
+    step4Desc:
+      "معلوماتك وملفك الشخصي والوثائق المرفقة جاهزة للإرسال الآمن إلى فريقنا المختص.",
     fname: "الاسم",
     lname: "اللقب",
     phone: "الهاتف",
@@ -116,7 +122,7 @@ const dict = {
     submit: "إرسال الملف",
     loading: "جاري الإرسال...",
     success: "تم إرسال الملف!",
-    successSub: "مرجع التتبع:",
+    successSub: "مرجع التتبع :",
   },
 };
 
@@ -231,7 +237,7 @@ export default function VisaFormClient({
     if (step === 2 && (!occupation || !visaHistory)) {
       return alert(
         isAr
-          ? "يرجى اختيار المهنة والتاريخ"
+          ? "يرجى اختيار المهنة وتاريخ التأشيرات"
           : "Veuillez sélectionner votre situation et historique."
       );
     }
@@ -282,21 +288,23 @@ export default function VisaFormClient({
 
   return (
     <div
-      className="force-light max-w-4xl mx-auto px-4 pb-10"
+      className="force-light max-w-4xl mx-auto px-3 sm:px-6 pb-10 w-full"
       dir={isAr ? "rtl" : "ltr"}
     >
-      <div className="flex justify-between items-center mb-10 mt-6">
-        <div className="bg-white px-6 py-3 rounded-full shadow-lg border border-slate-200 font-black text-indigo-900 text-xl flex items-center gap-3">
-          <Globe2 className="w-6 h-6 text-indigo-500" /> {agency.name}
+      {/* BARRE AGENCE + LANGUE RESPONSIVE */}
+      <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 mb-6 sm:mb-10 mt-2 sm:mt-6">
+        <div className="bg-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl sm:rounded-full shadow-lg border border-slate-200 font-black text-indigo-900 text-base sm:text-xl flex items-center justify-center sm:justify-start gap-2.5 min-w-0">
+          <Globe2 className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-500 flex-shrink-0" />
+          <span className="truncate">{agency.name}</span>
         </div>
 
-        <div className="flex bg-slate-200 p-1 rounded-full shadow-inner border border-slate-300">
+        <div className="flex self-center sm:self-auto bg-slate-200 p-1 rounded-full shadow-inner border border-slate-300 flex-shrink-0">
           {(["fr", "en", "ar"] as const).map((l) => (
             <button
               key={l}
               type="button"
               onClick={() => setLang(l)}
-              className={`px-4 py-1.5 rounded-full text-sm font-bold transition-all duration-300 ${
+              className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all duration-300 ${
                 lang === l
                   ? "bg-white text-indigo-900 shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
@@ -308,45 +316,52 @@ export default function VisaFormClient({
         </div>
       </div>
 
-      <div className="bg-white rounded-[3rem] p-8 md:p-14 shadow-[0_20px_60px_rgba(0,0,0,0.05)] border border-slate-100 relative overflow-hidden">
+      {/* CARTE FORMULAIRE */}
+      <div className="bg-white rounded-[1.75rem] sm:rounded-[3rem] p-5 sm:p-8 md:p-14 shadow-[0_20px_60px_rgba(0,0,0,0.05)] border border-slate-100 relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-cyan-400 to-indigo-600"></div>
 
         {result?.success ? (
-          <div className="text-center py-16 animate-in zoom-in">
-            <div className="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl shadow-emerald-500/20">
-              <CheckCircle2 className="w-12 h-12 text-emerald-500" />
+          <div className="text-center py-10 sm:py-16 animate-in zoom-in">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl shadow-emerald-500/20">
+              <CheckCircle2 className="w-10 h-10 sm:w-12 sm:h-12 text-emerald-500" />
             </div>
-            <h2 className="text-4xl font-black text-slate-800 mb-2">
+            <h2 className="text-2xl sm:text-4xl font-black text-slate-800 mb-3">
               {t.success}
             </h2>
-            <p className="text-slate-500 font-bold mb-6">
-              {t.successSub}{" "}
-              <span className="text-indigo-600 bg-indigo-50 px-4 py-2 rounded-xl text-xl ml-2">
+            <p className="text-slate-500 font-bold mb-6 flex flex-wrap items-center justify-center gap-2">
+              <span>{t.successSub}</span>
+              <span
+                dir="ltr"
+                className="text-indigo-600 bg-indigo-50 px-4 py-1.5 rounded-xl text-lg sm:text-xl font-mono"
+              >
                 {result.ref}
               </span>
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-10">
-            <div className="text-center mb-12">
-              <h2 className="text-4xl font-black text-slate-900 tracking-tight">
+          <form onSubmit={handleSubmit} className="space-y-7 sm:space-y-10">
+            <div className="text-center mb-6 sm:mb-10">
+              <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
                 {t.title}
               </h2>
-              <p className="text-slate-500 mt-2 font-medium">{t.subtitle}</p>
+              <p className="text-slate-500 mt-1.5 text-sm sm:text-base font-medium">
+                {t.subtitle}
+              </p>
             </div>
 
-            <div className="flex justify-between relative mb-12 max-w-lg mx-auto">
+            {/* ÉTAPES */}
+            <div className="flex justify-between relative mb-8 sm:mb-12 max-w-lg mx-auto px-1">
               <div className="absolute top-1/2 left-0 w-full h-1 bg-slate-100 -translate-y-1/2"></div>
               <div
-                className="absolute top-1/2 left-0 h-1 bg-indigo-600 -translate-y-1/2 transition-all duration-500"
+                className="absolute top-1/2 start-0 h-1 bg-indigo-600 -translate-y-1/2 transition-all duration-500"
                 style={{ width: `${((step - 1) / 3) * 100}%` }}
               ></div>
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center font-black text-lg transition-all ${
+                  className={`relative z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center font-black text-sm sm:text-lg transition-all ${
                     step >= i
-                      ? "bg-indigo-600 text-white shadow-xl scale-110"
+                      ? "bg-indigo-600 text-white shadow-lg sm:scale-110"
                       : "bg-white border-[3px] border-slate-200 text-slate-400"
                   }`}
                 >
@@ -355,42 +370,45 @@ export default function VisaFormClient({
               ))}
             </div>
 
+            {/* ÉTAPE 1 */}
             <div
-              className={`space-y-6 animate-in fade-in duration-500 ${
+              className={`space-y-4 sm:space-y-6 animate-in fade-in duration-500 ${
                 step === 1 ? "block" : "hidden"
               }`}
             >
-              <div className="grid md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                 <input
                   required={step === 1}
                   name="firstName"
-                  className="w-full bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 rounded-2xl p-5 font-bold outline-none shadow-inner"
+                  className="w-full bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 rounded-2xl p-4 sm:p-5 font-bold outline-none shadow-inner"
                   placeholder={t.fname}
                 />
                 <input
                   required={step === 1}
                   name="lastName"
-                  className="w-full bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 rounded-2xl p-5 font-bold outline-none shadow-inner"
+                  className="w-full bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 rounded-2xl p-4 sm:p-5 font-bold outline-none shadow-inner"
                   placeholder={t.lname}
                 />
                 <input
                   required={step === 1}
                   name="phone"
-                  className="w-full bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 rounded-2xl p-5 font-bold outline-none shadow-inner"
+                  className={`w-full bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 rounded-2xl p-4 sm:p-5 font-bold outline-none shadow-inner ${
+                    isAr ? "text-right" : "text-left"
+                  }`}
                   placeholder={t.phone}
                   dir="ltr"
                 />
                 <input
                   required={step === 1}
                   name="passport"
-                  className="w-full bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 rounded-2xl p-5 font-bold outline-none shadow-inner uppercase"
+                  className="w-full bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 rounded-2xl p-4 sm:p-5 font-bold outline-none shadow-inner uppercase"
                   placeholder={t.pass}
                 />
-                <div className="md:col-span-2 relative mt-2">
+                <div className="md:col-span-2 relative mt-1">
                   <textarea
                     name="notes"
                     rows={3}
-                    className={`w-full bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 rounded-2xl p-5 font-bold outline-none resize-none transition-colors ${
+                    className={`w-full bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 rounded-2xl p-4 sm:p-5 font-bold outline-none resize-none transition-colors ${
                       isAr ? "text-right" : "text-left"
                     }`}
                     placeholder={t.notes}
@@ -399,22 +417,24 @@ export default function VisaFormClient({
               </div>
             </div>
 
+            {/* ÉTAPE 2 */}
             <div
-              className={`space-y-10 animate-in fade-in duration-500 ${
+              className={`space-y-7 sm:space-y-10 animate-in fade-in duration-500 ${
                 step === 2 ? "block" : "hidden"
               }`}
             >
               <div>
-                <h3 className="text-xl font-black text-slate-800 mb-4 flex items-center gap-2">
-                  <Briefcase className="w-6 h-6 text-indigo-500" /> {t.prof}
+                <h3 className="text-lg sm:text-xl font-black text-slate-800 mb-4 flex items-center gap-2">
+                  <Briefcase className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-500 flex-shrink-0" />{" "}
+                  {t.prof}
                 </h3>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
                   {t.profList.map((prof) => (
                     <button
                       type="button"
                       key={prof}
                       onClick={() => setOccupation(prof)}
-                      className={`p-4 rounded-2xl border-2 font-bold transition-all text-sm ${
+                      className={`p-3.5 sm:p-4 rounded-2xl border-2 font-bold transition-all text-sm ${
                         occupation === prof
                           ? "border-indigo-600 bg-indigo-50 text-indigo-700 shadow-md"
                           : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300"
@@ -426,8 +446,9 @@ export default function VisaFormClient({
                 </div>
               </div>
               <div>
-                <h3 className="text-xl font-black text-slate-800 mb-4 flex items-center gap-2">
-                  <Globe2 className="w-6 h-6 text-indigo-500" /> {t.history}
+                <h3 className="text-lg sm:text-xl font-black text-slate-800 mb-4 flex items-center gap-2">
+                  <Globe2 className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-500 flex-shrink-0" />{" "}
+                  {t.history}
                 </h3>
                 <div className="flex flex-col gap-3">
                   {t.histList.map((hist, idx) => (
@@ -435,16 +456,14 @@ export default function VisaFormClient({
                       type="button"
                       key={idx}
                       onClick={() => setVisaHistory(hist)}
-                      className={`p-5 rounded-2xl border-2 font-bold transition-all text-left flex items-center gap-4 ${
-                        isAr ? "text-right" : ""
-                      } ${
+                      className={`p-4 sm:p-5 rounded-2xl border-2 font-bold transition-all text-start flex items-center gap-3.5 text-sm sm:text-base ${
                         visaHistory === hist
                           ? "border-indigo-600 bg-indigo-50 text-indigo-700 shadow-md"
                           : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300"
                       }`}
                     >
                       <div
-                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
                           visaHistory === hist
                             ? "border-indigo-600"
                             : "border-slate-300"
@@ -454,20 +473,21 @@ export default function VisaFormClient({
                           <div className="w-2.5 h-2.5 bg-indigo-600 rounded-full"></div>
                         )}
                       </div>
-                      {hist}
+                      <span>{hist}</span>
                     </button>
                   ))}
                 </div>
               </div>
             </div>
 
+            {/* ÉTAPE 3 */}
             <div
               className={`space-y-6 animate-in fade-in duration-500 ${
                 step === 3 ? "block" : "hidden"
               }`}
             >
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="relative overflow-hidden bg-slate-50 border-2 border-dashed border-slate-300 rounded-[2rem] p-8 text-center hover:border-indigo-500 transition-colors group">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                <div className="relative overflow-hidden bg-slate-50 border-2 border-dashed border-slate-300 rounded-[1.5rem] sm:rounded-[2rem] p-6 sm:p-8 text-center hover:border-indigo-500 transition-colors group">
                   <input
                     type="file"
                     ref={photoRef}
@@ -479,7 +499,7 @@ export default function VisaFormClient({
                     <div className="relative z-10 flex flex-col items-center">
                       <img
                         src={photo.preview}
-                        className="w-32 h-32 object-cover rounded-2xl shadow-xl border-4 border-white mb-4"
+                        className="w-28 h-28 sm:w-32 sm:h-32 object-cover rounded-2xl shadow-xl border-4 border-white mb-4"
                         alt="preview"
                       />
                       <button
@@ -495,18 +515,18 @@ export default function VisaFormClient({
                     </div>
                   ) : (
                     <div className="relative z-10 pointer-events-none">
-                      <UploadCloud className="w-12 h-12 text-indigo-400 mx-auto mb-4 group-hover:scale-110 transition-transform" />
-                      <h3 className="text-lg font-black text-slate-700">
+                      <UploadCloud className="w-10 h-10 sm:w-12 sm:h-12 text-indigo-400 mx-auto mb-3 group-hover:scale-110 transition-transform" />
+                      <h3 className="text-base sm:text-lg font-black text-slate-700">
                         {t.uploadPhoto}
                       </h3>
-                      <p className="text-slate-400 text-sm mt-1">
+                      <p className="text-slate-400 text-xs sm:text-sm mt-1">
                         {t.dragDrop} ({t.sizeRule})
                       </p>
                     </div>
                   )}
                 </div>
 
-                <div className="relative overflow-hidden bg-slate-50 border-2 border-dashed border-slate-300 rounded-[2rem] p-8 text-center hover:border-indigo-500 transition-colors group">
+                <div className="relative overflow-hidden bg-slate-50 border-2 border-dashed border-slate-300 rounded-[1.5rem] sm:rounded-[2rem] p-6 sm:p-8 text-center hover:border-indigo-500 transition-colors group">
                   <input
                     type="file"
                     ref={passRef}
@@ -517,7 +537,7 @@ export default function VisaFormClient({
                   {passportDoc ? (
                     <div className="relative z-10 flex flex-col items-center">
                       {passportDoc.file.type === "application/pdf" ? (
-                        <div className="w-48 h-32 rounded-2xl bg-indigo-50 border-4 border-white shadow-xl mb-4 flex flex-col items-center justify-center p-3">
+                        <div className="w-full max-w-[12rem] h-28 sm:h-32 rounded-2xl bg-indigo-50 border-4 border-white shadow-xl mb-4 flex flex-col items-center justify-center p-3">
                           <FileImage className="w-8 h-8 text-indigo-600 mb-1" />
                           <span className="text-xs font-bold text-indigo-900 truncate max-w-full">
                             {passportDoc.file.name}
@@ -526,7 +546,7 @@ export default function VisaFormClient({
                       ) : (
                         <img
                           src={passportDoc.preview}
-                          className="w-48 h-32 object-cover rounded-2xl shadow-xl border-4 border-white mb-4"
+                          className="w-full max-w-[12rem] h-28 sm:h-32 object-cover rounded-2xl shadow-xl border-4 border-white mb-4"
                           alt="preview"
                         />
                       )}
@@ -543,11 +563,11 @@ export default function VisaFormClient({
                     </div>
                   ) : (
                     <div className="relative z-10 pointer-events-none">
-                      <FileImage className="w-12 h-12 text-indigo-400 mx-auto mb-4 group-hover:scale-110 transition-transform" />
-                      <h3 className="text-lg font-black text-slate-700">
+                      <FileImage className="w-10 h-10 sm:w-12 sm:h-12 text-indigo-400 mx-auto mb-3 group-hover:scale-110 transition-transform" />
+                      <h3 className="text-base sm:text-lg font-black text-slate-700">
                         {t.uploadPass}
                       </h3>
-                      <p className="text-slate-400 text-sm mt-1">
+                      <p className="text-slate-400 text-xs sm:text-sm mt-1">
                         {t.dragDrop} ({t.sizeRule})
                       </p>
                     </div>
@@ -556,19 +576,19 @@ export default function VisaFormClient({
               </div>
             </div>
 
+            {/* ÉTAPE 4 */}
             <div
               className={`animate-in fade-in duration-500 ${
                 step === 4 ? "block" : "hidden"
               }`}
             >
-              <div className="bg-indigo-50 border-2 border-indigo-100 p-8 rounded-[2rem] text-center">
-                <ShieldCheck className="w-20 h-20 text-indigo-500 mx-auto mb-6" />
-                <h3 className="text-2xl font-black text-slate-800 mb-2">
+              <div className="bg-indigo-50 border-2 border-indigo-100 p-6 sm:p-8 rounded-[1.5rem] sm:rounded-[2rem] text-center">
+                <ShieldCheck className="w-16 h-16 sm:w-20 sm:h-20 text-indigo-500 mx-auto mb-4 sm:mb-6" />
+                <h3 className="text-xl sm:text-2xl font-black text-slate-800 mb-2">
                   {t.step4}
                 </h3>
-                <p className="text-slate-600 font-medium">
-                  Vos informations, votre profil et vos documents sont prêts à
-                  être transmis de manière sécurisée à notre équipe.
+                <p className="text-slate-600 text-sm sm:text-base font-medium">
+                  {t.step4Desc}
                 </p>
                 <input
                   type="hidden"
@@ -578,12 +598,13 @@ export default function VisaFormClient({
               </div>
             </div>
 
-            <div className="flex gap-4 pt-6 border-t border-slate-100 mt-10">
+            {/* NAVIGATION ÉTAPES */}
+            <div className="flex gap-3 sm:gap-4 pt-5 sm:pt-6 border-t border-slate-100 mt-6 sm:mt-10">
               {step > 1 && (
                 <button
                   type="button"
                   onClick={() => setStep(step - 1)}
-                  className="px-8 py-5 rounded-2xl bg-slate-100 font-black text-slate-600 hover:bg-slate-200 transition-colors flex items-center gap-2"
+                  className="px-5 sm:px-8 py-4 sm:py-5 rounded-2xl bg-slate-100 font-black text-slate-600 hover:bg-slate-200 transition-colors flex items-center justify-center gap-2 flex-shrink-0"
                 >
                   <ArrowLeft
                     className={`w-5 h-5 ${isAr ? "rotate-180" : ""}`}
@@ -593,17 +614,23 @@ export default function VisaFormClient({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex-1 bg-slate-900 hover:bg-indigo-600 text-white font-black text-lg py-5 rounded-2xl flex items-center justify-center gap-3 shadow-xl shadow-slate-900/20 transition-all hover:-translate-y-1"
+                className="flex-1 bg-slate-900 hover:bg-indigo-600 text-white font-black text-base sm:text-lg py-4 sm:py-5 px-4 rounded-2xl flex items-center justify-center gap-2.5 sm:gap-3 shadow-xl shadow-slate-900/20 transition-all hover:-translate-y-0.5"
               >
-                {isSubmitting ? t.loading : step < 4 ? t.next : t.submit}
+                <span className="truncate">
+                  {isSubmitting ? t.loading : step < 4 ? t.next : t.submit}
+                </span>
                 {!isSubmitting &&
                   (step < 4 ? (
                     <ArrowRight
-                      className={`w-5 h-5 ${isAr ? "rotate-180" : ""}`}
+                      className={`w-5 h-5 flex-shrink-0 ${
+                        isAr ? "rotate-180" : ""
+                      }`}
                     />
                   ) : (
                     <Send
-                      className={`w-5 h-5 ${isAr ? "rotate-180" : ""}`}
+                      className={`w-5 h-5 flex-shrink-0 ${
+                        isAr ? "rotate-180" : ""
+                      }`}
                     />
                   ))}
               </button>
@@ -612,7 +639,7 @@ export default function VisaFormClient({
         )}
       </div>
 
-      <InventraFooter variant="light" />
+      <InventraFooter variant="light" lang={lang} />
     </div>
   );
 }

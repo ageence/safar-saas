@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard,
   Users,
@@ -68,6 +68,7 @@ export default function LayoutClient({
   const pathname = usePathname();
   const currentLang = String(lang);
   const isAr = currentLang === "ar";
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const userRole = (session?.user as any)?.role as string | undefined;
   const isAdmin = isAdminRole(userRole);
@@ -75,6 +76,11 @@ export default function LayoutClient({
     () => extractCleanPermissions((session?.user as any)?.permissions),
     [session]
   );
+
+  // Ferme automatiquement le menu mobile lors d'un changement de page
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -318,24 +324,24 @@ export default function LayoutClient({
 
       <div
         dir={isAr ? "rtl" : "ltr"}
-        className="flex h-screen print:h-auto w-full overflow-hidden print:overflow-visible text-slate-800 dark:text-slate-100 selection:bg-cyan-100 dark:selection:bg-cyan-900/50 relative"
+        className="flex h-[100dvh] print:h-auto w-full max-w-[100vw] overflow-hidden print:overflow-visible text-slate-800 dark:text-slate-100 selection:bg-cyan-100 dark:selection:bg-cyan-900/50 relative"
       >
-        {/* SIDEBAR PC ÉLARGIE ET AÉRÉE */}
-        <aside className="hidden md:flex print:hidden flex-col w-[328px] flex-shrink-0 h-full py-5 px-4">
+        {/* SIDEBAR DESKTOP (lg: 1024px+ pour laisser toute la largeur sur mobile & tablette) */}
+        <aside className="hidden lg:flex print:hidden flex-col lg:w-[276px] xl:w-[316px] flex-shrink-0 h-full py-4 xl:py-5 px-3 xl:px-4">
           <div className="glass-promax dark:bg-[#040b16]/95 dark:border-[#0a1628] flex-1 flex flex-col relative z-20 transition-colors duration-500 shadow-2xl overflow-hidden">
             <div className="absolute top-0 left-0 w-full h-40 bg-gradient-to-br from-amber-100/40 dark:from-amber-900/10 to-transparent rounded-t-[1.75rem] pointer-events-none"></div>
 
             {/* LOGO SAFAR BY INVENTRA TECH */}
-            <div className="h-24 flex items-center px-7 relative z-10 flex-shrink-0">
-              <div className="flex items-center gap-3.5">
-                <div className="p-2.5 bg-white dark:bg-[#0a1628] rounded-2xl shadow-[0_8px_15px_rgba(245,158,11,0.18)] dark:shadow-none border border-amber-200/60 dark:border-amber-500/30">
-                  <Compass className="h-7 w-7 text-amber-500 animate-[spin_12s_linear_infinite]" />
+            <div className="h-20 xl:h-24 flex items-center px-5 xl:px-7 relative z-10 flex-shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2.5 bg-white dark:bg-[#0a1628] rounded-2xl shadow-[0_8px_15px_rgba(245,158,11,0.18)] dark:shadow-none border border-amber-200/60 dark:border-amber-500/30 flex-shrink-0">
+                  <Compass className="h-6 w-6 xl:h-7 xl:w-7 text-amber-500 animate-[spin_12s_linear_infinite]" />
                 </div>
-                <div className="flex flex-col leading-none">
-                  <span className="font-extrabold text-2xl tracking-tighter text-slate-800 dark:text-white">
+                <div className="flex flex-col leading-none min-w-0">
+                  <span className="font-extrabold text-xl xl:text-2xl tracking-tighter text-slate-800 dark:text-white truncate">
                     SAFAR<span className="text-amber-500 font-light">.PRO</span>
                   </span>
-                  <span className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400 mt-1">
+                  <span className="text-[10px] font-black uppercase tracking-[0.16em] text-amber-600 dark:text-amber-400 mt-1 truncate">
                     by Inventra Tech
                   </span>
                 </div>
@@ -343,39 +349,39 @@ export default function LayoutClient({
             </div>
 
             {/* NAVIGATION GROUPÉE */}
-            <nav className="flex-1 px-4 pb-5 space-y-6 relative z-10 overflow-y-auto no-scrollbar">
+            <nav className="flex-1 px-3 xl:px-4 pb-5 space-y-5 relative z-10 overflow-y-auto no-scrollbar">
               {visibleGroups.map((group) => (
-                <div key={group.id} className="space-y-2">
-                  <p className="px-4 text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 dark:text-amber-400/80">
+                <div key={group.id} className="space-y-1.5">
+                  <p className="px-3.5 text-[10px] xl:text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 dark:text-amber-400/80">
                     {group.title}
                   </p>
-                  <div className="space-y-1.5">
+                  <div className="space-y-1">
                     {group.items.map((link) => {
                       const isActive = checkLinkActive(link);
                       return (
                         <Link
                           key={link.href}
                           href={link.href}
-                          className={`flex items-center gap-4 px-4 py-3.5 text-[15px] font-bold rounded-2xl transition-all duration-300 group border ${
+                          className={`flex items-center gap-3 xl:gap-4 px-3 xl:px-4 py-3 text-sm xl:text-[15px] font-bold rounded-2xl transition-all duration-300 group border ${
                             isActive
                               ? "bg-white dark:bg-[#0a1628] text-slate-900 dark:text-white shadow-[0_8px_20px_rgba(0,0,0,0.04)] dark:shadow-none border-white dark:border-amber-500/40"
                               : "text-slate-500 dark:text-slate-400 border-transparent hover:border-white dark:hover:border-[#0a1628] hover:bg-white/50 dark:hover:bg-[#0a1628]/50 hover:text-slate-900 dark:hover:text-white"
                           }`}
                         >
                           <div
-                            className={`p-2.5 rounded-xl flex-shrink-0 ${
+                            className={`p-2 xl:p-2.5 rounded-xl flex-shrink-0 ${
                               isActive
                                 ? "bg-cyan-500 text-white shadow-md"
                                 : link.bg
                             } group-hover:scale-110 transition-transform duration-300 shadow-sm`}
                           >
                             <link.icon
-                              className={`h-5 w-5 ${
+                              className={`h-4 w-4 xl:h-5 xl:w-5 ${
                                 isActive ? "text-white" : link.color
                               }`}
                             />
                           </div>
-                          <span className="whitespace-nowrap">{link.name}</span>
+                          <span className="truncate">{link.name}</span>
                           {link.href === "/dashboard/ai" && !isActive && (
                             <span
                               className={`flex h-2 w-2 rounded-full bg-indigo-500 animate-pulse flex-shrink-0 ${
@@ -392,18 +398,18 @@ export default function LayoutClient({
             </nav>
 
             {/* SITE VITRINE & SUPPORT INVENTRA TECH */}
-            <div className="px-4 pt-2 space-y-2 relative z-10 flex-shrink-0">
+            <div className="px-3 xl:px-4 pt-2 space-y-2 relative z-10 flex-shrink-0">
               <ShareStorefrontButton agencyId={(session?.user as any)?.agencyId} />
               <InventraSidebarBadge />
             </div>
 
             {/* USER BOX */}
-            <div className="p-4 m-4 mt-3 bg-white/60 dark:bg-cyan-950/20 rounded-2xl border border-white dark:border-cyan-900/30 shadow-sm relative z-10 flex-shrink-0">
-              <div className="flex items-center gap-3.5 mb-3.5">
-                <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-amber-500/20 flex-shrink-0">
+            <div className="p-3.5 m-3 xl:m-4 mt-2.5 bg-white/60 dark:bg-cyan-950/20 rounded-2xl border border-white dark:border-cyan-900/30 shadow-sm relative z-10 flex-shrink-0">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-amber-500/20 flex-shrink-0">
                   {session?.user?.name?.charAt(0) || "U"}
                 </div>
-                <div className="flex flex-col overflow-hidden">
+                <div className="flex flex-col overflow-hidden min-w-0">
                   <span className="text-sm font-extrabold text-slate-800 dark:text-white truncate">
                     {session?.user?.name}
                   </span>
@@ -429,29 +435,35 @@ export default function LayoutClient({
         </aside>
 
         {/* CONTENU PRINCIPAL */}
-        <main className="flex-1 flex flex-col h-full print:h-auto overflow-hidden print:overflow-visible relative">
-          {/* HEADER MOBILE */}
-          <header className="md:hidden print:hidden flex h-20 items-center justify-between px-6 glass-promax dark:bg-[#040b16]/90 dark:border-[#0a1628] m-4 relative z-50">
-            <div className="flex items-center gap-2.5">
-              <Compass className="h-6 w-6 text-amber-500" />
-              <div className="flex flex-col leading-none">
-                <span className="font-extrabold text-lg text-slate-800 dark:text-white">
+        <main className="flex-1 flex flex-col h-full print:h-auto min-w-0 overflow-hidden print:overflow-visible relative">
+          {/* HEADER MOBILE & TABLETTE (< 1024px) */}
+          <header className="lg:hidden print:hidden flex h-16 sm:h-[72px] items-center justify-between px-4 sm:px-6 glass-promax dark:bg-[#040b16]/90 dark:border-[#0a1628] m-3 sm:m-4 mb-0 flex-shrink-0 relative z-40">
+            <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
+              <div className="p-2 bg-white dark:bg-[#0a1628] rounded-xl border border-amber-200/60 dark:border-amber-500/30 flex-shrink-0">
+                <Compass className="h-5 w-5 text-amber-500" />
+              </div>
+              <div className="flex flex-col leading-none min-w-0">
+                <span className="font-extrabold text-base sm:text-lg text-slate-800 dark:text-white truncate">
                   SAFAR<span className="text-amber-500 font-light">.PRO</span>
                 </span>
-                <span className="text-[9px] font-black uppercase tracking-[0.16em] text-amber-600 dark:text-amber-400 mt-0.5">
+                <span className="text-[9px] font-black uppercase tracking-[0.16em] text-amber-600 dark:text-amber-400 mt-0.5 truncate">
                   by Inventra Tech
                 </span>
               </div>
-            </div>
-            <Sheet>
-              <SheetTrigger className="p-2.5 bg-white dark:bg-[#0a1628] border border-transparent dark:border-[#172542] text-slate-800 dark:text-white rounded-xl shadow-sm">
-                <Menu className="h-6 w-6" />
+            </Link>
+
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SheetTrigger
+                aria-label={t("menu")}
+                className="p-2.5 bg-white dark:bg-[#0a1628] border border-slate-200/80 dark:border-[#172542] text-slate-800 dark:text-white rounded-xl shadow-sm active:scale-95 transition-transform"
+              >
+                <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
               </SheetTrigger>
               <SheetContent
                 side={isAr ? "right" : "left"}
-                className="w-[85vw] bg-white/95 dark:bg-[#040b16] backdrop-blur-3xl border-none p-0 text-slate-800 dark:text-white m-2 h-[calc(100vh-16px)] rounded-3xl shadow-2xl overflow-y-auto no-scrollbar"
+                className="w-[88vw] max-w-[340px] bg-white/95 dark:bg-[#040b16] backdrop-blur-3xl border-none p-0 text-slate-800 dark:text-white m-2 h-[calc(100dvh-16px)] rounded-3xl shadow-2xl flex flex-col overflow-hidden"
               >
-                <div className="p-7 pb-4">
+                <div className="p-6 pb-4 border-b border-slate-100 dark:border-slate-800/80 flex-shrink-0">
                   <span className="text-2xl font-extrabold text-slate-900 dark:text-white block">
                     SAFAR<span className="text-amber-500 font-light">.PRO</span>
                   </span>
@@ -459,37 +471,39 @@ export default function LayoutClient({
                     by Inventra Tech
                   </span>
                 </div>
-                <nav className="px-4 pb-6 space-y-6">
+
+                <nav className="flex-1 px-4 py-4 space-y-5 overflow-y-auto no-scrollbar">
                   {visibleGroups.map((group) => (
-                    <div key={group.id} className="space-y-2">
+                    <div key={group.id} className="space-y-1.5">
                       <p className="px-3 text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 dark:text-amber-400/80">
                         {group.title}
                       </p>
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         {group.items.map((link) => {
                           const isActive = checkLinkActive(link);
                           return (
                             <Link
                               key={link.href}
                               href={link.href}
-                              className={`flex items-center gap-4 p-4 rounded-2xl font-bold text-[15px] transition-all ${
+                              onClick={() => setMobileMenuOpen(false)}
+                              className={`flex items-center gap-3.5 p-3.5 rounded-2xl font-bold text-sm transition-all ${
                                 isActive
                                   ? "bg-cyan-50 dark:bg-cyan-900/20 text-cyan-700 dark:text-cyan-400 shadow-sm border border-cyan-100 dark:border-cyan-800/30"
                                   : "text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-[#0a1628] border border-transparent dark:hover:border-[#172542]"
                               }`}
                             >
                               <div
-                                className={`p-2.5 rounded-xl flex-shrink-0 ${
+                                className={`p-2 rounded-xl flex-shrink-0 ${
                                   isActive ? "bg-cyan-500 text-white" : link.bg
                                 }`}
                               >
                                 <link.icon
-                                  className={`h-5 w-5 ${
+                                  className={`h-4 w-4 ${
                                     isActive ? "text-white" : link.color
                                   }`}
                                 />
                               </div>
-                              {link.name}
+                              <span className="truncate">{link.name}</span>
                             </Link>
                           );
                         })}
@@ -504,17 +518,46 @@ export default function LayoutClient({
                     <InventraSidebarBadge />
                   </div>
                 </nav>
+
+                {/* PROFIL & DÉCONNEXION DANS LE MENU MOBILE/TABLETTE */}
+                <div className="p-4 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#071123] flex-shrink-0 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black flex-shrink-0">
+                      {session?.user?.name?.charAt(0) || "U"}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-extrabold text-slate-800 dark:text-white truncate">
+                        {session?.user?.name}
+                      </p>
+                      <p className="text-[11px] font-bold text-cyan-600 dark:text-amber-400 uppercase truncate">
+                        {isAdmin
+                          ? tr("Gérant / Admin", "المدير العام", "CEO / Admin")
+                          : tr("Employé", "موظف الوكالة", "Employee")}
+                      </p>
+                    </div>
+                  </div>
+                  <form action={signOutAction}>
+                    <Button
+                      variant="ghost"
+                      type="submit"
+                      className="w-full text-rose-500 dark:text-rose-400 hover:text-white hover:bg-rose-500 rounded-xl font-bold h-10 bg-white dark:bg-[#040b16] border border-slate-200 dark:border-rose-900/30"
+                    >
+                      <LogOut className={`h-4 w-4 ${isAr ? "ml-2" : "mr-2"}`} />{" "}
+                      {t("logout")}
+                    </Button>
+                  </form>
+                </div>
               </SheetContent>
             </Sheet>
           </header>
 
-          <div className="flex-1 overflow-y-auto print:overflow-visible p-4 md:p-6 xl:p-8 print:p-0 w-full">
-            <div className="max-w-[1600px] mx-auto w-full h-full">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden print:overflow-visible p-3 sm:p-5 lg:p-6 xl:p-8 print:p-0 w-full">
+            <div className="max-w-[1600px] mx-auto w-full min-h-full">
               {isRouteAllowed ? (
                 children
               ) : (
                 <div className="min-h-[60vh] flex items-center justify-center p-4">
-                  <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-rose-500/30 rounded-[2rem] p-8 text-center space-y-4 shadow-2xl">
+                  <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-rose-500/30 rounded-[2rem] p-6 sm:p-8 text-center space-y-4 shadow-2xl">
                     <div className="w-16 h-16 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto">
                       <Lock className="w-8 h-8" />
                     </div>
