@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   Compass,
   Lock,
@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
 import { InventraFooter } from "@/components/inventra-brand";
-import { INVENTRA_BRAND, getInventraWhatsAppUrl } from "@/lib/brand";
+import { getInventraWhatsAppUrl } from "@/lib/brand";
 
 type LangCode = "fr" | "ar" | "en";
 type LoginErrorCode = "SUSPENDED" | "EXPIRED" | "DISABLED" | "INVALID";
@@ -120,7 +120,6 @@ const LOGIN_COPY: Record<
 };
 
 function LoginFormContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const langCtx = useLanguage() as { lang?: string; setLang?: (l: any) => void };
 
@@ -171,36 +170,51 @@ function LoginFormContent() {
   const isSubscriptionError =
     errorCode === "EXPIRED" || errorCode === "SUSPENDED";
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (loading) return;
+
+    const formData = new FormData(e.currentTarget);
+    const submittedEmail = String(formData.get("email") || email).trim();
+    const submittedPassword = String(formData.get("password") || password);
+
+    if (!submittedEmail || !submittedPassword) {
+      setErrorCode("INVALID");
+      return;
+    }
+
     setErrorCode(null);
     setLoading(true);
 
     try {
       const res = (await signIn("credentials", {
-        email: email.trim(),
-        password,
+        email: submittedEmail,
+        password: submittedPassword,
         redirect: false,
       })) as
-        | { error?: string | null; code?: string | null; url?: string | null }
+        | {
+            ok?: boolean;
+            error?: string | null;
+            code?: string | null;
+            url?: string | null;
+          }
         | undefined;
 
-      setLoading(false);
-
-      // NextAuth v5 met le code d'erreur dans res.error / res.code et met res.url à null
       const detected = detectErrorCode(res?.error, res?.code, res?.url);
       if (detected) {
+        setLoading(false);
         setErrorCode(detected);
         return;
       }
 
-      if (!res || res.error) {
+      if (!res || res.error || res.ok === false) {
+        setLoading(false);
         setErrorCode("INVALID");
         return;
       }
 
-      router.push("/dashboard");
-      router.refresh();
+      // Navigation complète : contourne le cache App Router et envoie directement le nouveau cookie de session
+      window.location.replace("/dashboard");
     } catch (err: any) {
       setLoading(false);
       const detected = detectErrorCode(err?.code, err?.message);
@@ -301,7 +315,9 @@ function LoginFormContent() {
               <Mail className="w-4 h-4 text-slate-500 absolute start-3.5 top-3.5" />
               <input
                 required
+                name="email"
                 type="text"
+                autoComplete="username"
                 dir="ltr"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -321,7 +337,9 @@ function LoginFormContent() {
               <Lock className="w-4 h-4 text-slate-500 absolute start-3.5 top-3.5" />
               <input
                 required
+                name="password"
                 type="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -333,7 +351,7 @@ function LoginFormContent() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-500/15"
+            className="w-full py-3.5 bg-amber-400 hover:bg-amber-300 disabled:opacity-70 text-slate-950 font-black rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-500/15"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             {loading ? copy.loading : copy.submit}
