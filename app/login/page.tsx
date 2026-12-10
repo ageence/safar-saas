@@ -3,12 +3,32 @@
 import { useState, useEffect, Suspense } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Compass, Lock, Mail, Loader2, AlertCircle } from "lucide-react";
+import {
+  Compass,
+  Lock,
+  Mail,
+  Loader2,
+  AlertCircle,
+  Phone,
+  MessageCircle,
+} from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
 import { InventraFooter } from "@/components/inventra-brand";
+import { INVENTRA_BRAND, getInventraWhatsAppUrl } from "@/lib/brand";
 
 type LangCode = "fr" | "ar" | "en";
 type LoginErrorCode = "SUSPENDED" | "EXPIRED" | "DISABLED" | "INVALID";
+
+function detectErrorCode(
+  ...sources: Array<string | null | undefined>
+): LoginErrorCode | null {
+  const raw = sources.filter(Boolean).join(" ").toUpperCase();
+  if (!raw) return null;
+  if (raw.includes("SUSPENDED")) return "SUSPENDED";
+  if (raw.includes("EXPIRED")) return "EXPIRED";
+  if (raw.includes("DISABLED")) return "DISABLED";
+  return null;
+}
 
 const LOGIN_COPY: Record<
   LangCode,
@@ -18,6 +38,9 @@ const LOGIN_COPY: Record<
     password: string;
     submit: string;
     loading: string;
+    whatsappSupport: string;
+    waRenewMsg: string;
+    errorTitles: Record<LoginErrorCode, string>;
     errors: Record<LoginErrorCode, string>;
   }
 > = {
@@ -27,12 +50,22 @@ const LOGIN_COPY: Record<
     password: "Mot de passe",
     submit: "Se connecter",
     loading: "Connexion...",
+    whatsappSupport: "Support WhatsApp",
+    waRenewMsg:
+      "Bonjour Inventra Tech, mon abonnement SAFAR.PRO est expiré / suspendu et je souhaite le renouveler.",
+    errorTitles: {
+      SUSPENDED: "Abonnement suspendu",
+      EXPIRED: "Abonnement expiré",
+      DISABLED: "Compte désactivé",
+      INVALID: "Connexion refusée",
+    },
     errors: {
       SUSPENDED:
-        "Votre abonnement a été suspendu. Veuillez contacter Inventra Tech au +213 676 34 66 22.",
+        "Votre abonnement a été suspendu. Vos données restent sauvegardées en sécurité. Contactez le support Inventra Tech au 0676 34 66 22 (+213 676 34 66 22) pour réactiver votre compte.",
       EXPIRED:
-        "Votre abonnement a expiré. Veuillez contacter Inventra Tech au +213 676 34 66 22 pour renouveler.",
-      DISABLED: "Ce compte a été désactivé par l'administrateur.",
+        "Votre abonnement a expiré. Vos données restent sauvegardées en sécurité. Contactez le support Inventra Tech au 0676 34 66 22 (+213 676 34 66 22) pour renouveler immédiatement.",
+      DISABLED:
+        "Ce compte a été désactivé par l'administrateur de votre agence.",
       INVALID: "Identifiant ou mot de passe incorrect.",
     },
   },
@@ -42,12 +75,21 @@ const LOGIN_COPY: Record<
     password: "كلمة المرور",
     submit: "تسجيل الدخول",
     loading: "جاري الدخول...",
+    whatsappSupport: "الدعم عبر واتساب",
+    waRenewMsg:
+      "مرحباً Inventra Tech، اشتراكي في SAFAR.PRO منتهي أو موقوف وأريد تجديده.",
+    errorTitles: {
+      SUSPENDED: "الاشتراك موقوف مؤقتاً",
+      EXPIRED: "انتهت صلاحية الاشتراك",
+      DISABLED: "الحساب معطّل",
+      INVALID: "فشل تسجيل الدخول",
+    },
     errors: {
       SUSPENDED:
-        "تم إيقاف اشتراكك مؤقتاً. يرجى الاتصال بـ Inventra Tech على الرقم +213 676 34 66 22.",
+        "تم إيقاف اشتراكك مؤقتاً وجميع بياناتك محفوظة بأمان. يرجى الاتصال بالدعم Inventra Tech على الرقم 0676 34 66 22 (+213 676 34 66 22) لإعادة التفعيل.",
       EXPIRED:
-        "انتهت صلاحية اشتراكك. يرجى الاتصال بـ Inventra Tech على الرقم +213 676 34 66 22 للتجديد.",
-      DISABLED: "تم تعطيل هذا الحساب من طرف المدير.",
+        "انتهت صلاحية اشتراكك وجميع بياناتك محفوظة ولن تضيع. يرجى الاتصال بالدعم Inventra Tech على الرقم 0676 34 66 22 (+213 676 34 66 22) للتجديد فوراً.",
+      DISABLED: "تم تعطيل هذا الحساب من طرف مدير الوكالة.",
       INVALID: "اسم المستخدم أو كلمة المرور غير صحيحة.",
     },
   },
@@ -57,12 +99,21 @@ const LOGIN_COPY: Record<
     password: "Password",
     submit: "Sign in",
     loading: "Signing in...",
+    whatsappSupport: "WhatsApp Support",
+    waRenewMsg:
+      "Hello Inventra Tech, my SAFAR.PRO subscription is expired/suspended and I would like to renew it.",
+    errorTitles: {
+      SUSPENDED: "Subscription Suspended",
+      EXPIRED: "Subscription Expired",
+      DISABLED: "Account Disabled",
+      INVALID: "Sign-in Failed",
+    },
     errors: {
       SUSPENDED:
-        "Your subscription has been suspended. Please contact Inventra Tech at +213 676 34 66 22.",
+        "Your subscription has been suspended. Your data is safely preserved. Contact Inventra Tech support at 0676 34 66 22 (+213 676 34 66 22) to reactivate.",
       EXPIRED:
-        "Your subscription has expired. Please contact Inventra Tech at +213 676 34 66 22 to renew.",
-      DISABLED: "This account has been disabled by the administrator.",
+        "Your subscription has expired. Your data remains safe. Contact Inventra Tech support at 0676 34 66 22 (+213 676 34 66 22) to renew immediately.",
+      DISABLED: "This account has been disabled by your agency administrator.",
       INVALID: "Invalid username or password.",
     },
   },
@@ -78,16 +129,17 @@ function LoginFormContent() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const urlError = searchParams.get("error");
-  const [errorCode, setErrorCode] = useState<LoginErrorCode | null>(
-    urlError === "SUSPENDED"
-      ? "SUSPENDED"
-      : urlError === "EXPIRED"
-      ? "EXPIRED"
-      : urlError === "DISABLED"
-      ? "DISABLED"
-      : null
+  const [errorCode, setErrorCode] = useState<LoginErrorCode | null>(() =>
+    detectErrorCode(searchParams.get("error"), searchParams.get("code"))
   );
+
+  useEffect(() => {
+    const detected = detectErrorCode(
+      searchParams.get("error"),
+      searchParams.get("code")
+    );
+    if (detected) setErrorCode(detected);
+  }, [searchParams]);
 
   useEffect(() => {
     const saved =
@@ -116,7 +168,8 @@ function LoginFormContent() {
 
   const copy = LOGIN_COPY[lang];
   const dir = lang === "ar" ? "rtl" : "ltr";
-  const errorMsg = errorCode ? copy.errors[errorCode] : null;
+  const isSubscriptionError =
+    errorCode === "EXPIRED" || errorCode === "SUSPENDED";
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,24 +177,20 @@ function LoginFormContent() {
     setLoading(true);
 
     try {
-      const res = await signIn("credentials", {
+      const res = (await signIn("credentials", {
         email: email.trim(),
         password,
         redirect: false,
-      });
+      })) as
+        | { error?: string | null; code?: string | null; url?: string | null }
+        | undefined;
 
       setLoading(false);
 
-      if (res?.url?.includes("error=SUSPENDED")) {
-        setErrorCode("SUSPENDED");
-        return;
-      }
-      if (res?.url?.includes("error=EXPIRED")) {
-        setErrorCode("EXPIRED");
-        return;
-      }
-      if (res?.url?.includes("error=DISABLED")) {
-        setErrorCode("DISABLED");
+      // NextAuth v5 met le code d'erreur dans res.error / res.code et met res.url à null
+      const detected = detectErrorCode(res?.error, res?.code, res?.url);
+      if (detected) {
+        setErrorCode(detected);
         return;
       }
 
@@ -152,9 +201,10 @@ function LoginFormContent() {
 
       router.push("/dashboard");
       router.refresh();
-    } catch {
+    } catch (err: any) {
       setLoading(false);
-      setErrorCode("INVALID");
+      const detected = detectErrorCode(err?.code, err?.message);
+      setErrorCode(detected || "INVALID");
     }
   };
 
@@ -198,10 +248,47 @@ function LoginFormContent() {
           </p>
         </div>
 
-        {errorMsg && (
-          <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
-            <span>{errorMsg}</span>
+        {errorCode && (
+          <div
+            className={`p-4 rounded-2xl border space-y-3 ${
+              isSubscriptionError
+                ? "bg-rose-500/15 border-rose-500/40 text-rose-200"
+                : "bg-rose-500/10 border-rose-500/30 text-rose-300"
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="w-5 h-5 text-rose-400 flex-shrink-0 mt-0.5" />
+              <div className="space-y-1 text-xs">
+                <p className="font-black text-sm text-white">
+                  {copy.errorTitles[errorCode]}
+                </p>
+                <p className="font-bold leading-relaxed">
+                  {copy.errors[errorCode]}
+                </p>
+              </div>
+            </div>
+
+            {isSubscriptionError && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <a
+                  href="tel:0676346622"
+                  dir="ltr"
+                  className="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  <span>0676 34 66 22</span>
+                </a>
+                <a
+                  href={getInventraWhatsAppUrl(copy.waRenewMsg)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>{copy.whatsappSupport}</span>
+                </a>
+              </div>
+            )}
           </div>
         )}
 

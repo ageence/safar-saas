@@ -41,14 +41,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           if (!user) return null;
 
-          const meta = user.agencyId
-            ? await getUserMeta(user.agencyId, user.id)
-            : null;
-
-          if (meta && meta.isActive === false) {
-            return { id: "ERR_DISABLED", email: "ERR_DISABLED" } as any;
-          }
-
           let isValid = false;
           if (
             user.password.startsWith("$2a$") ||
@@ -60,6 +52,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           }
 
           if (!isValid) return null;
+
+          const meta = user.agencyId
+            ? await getUserMeta(user.agencyId, user.id)
+            : null;
+
+          if (meta && meta.isActive === false) {
+            return { id: "ERR_DISABLED", email: "ERR_DISABLED" } as any;
+          }
 
           // Contrôle automatique de l'abonnement (suspension / expiration)
           if (String(user.role) !== "SUPER_ADMIN" && user.agency) {
@@ -122,9 +122,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   callbacks: {
     async signIn({ user }) {
       const uid = (user as any)?.id;
-      if (uid === "ERR_SUSPENDED") return "/login?error=SUSPENDED";
-      if (uid === "ERR_EXPIRED") return "/login?error=EXPIRED";
-      if (uid === "ERR_DISABLED") return "/login?error=DISABLED";
+      if (uid === "ERR_SUSPENDED") return "/login?error=SUSPENDED&code=SUSPENDED";
+      if (uid === "ERR_EXPIRED") return "/login?error=EXPIRED&code=EXPIRED";
+      if (uid === "ERR_DISABLED") return "/login?error=DISABLED&code=DISABLED";
       return true;
     },
     async jwt({ token, user }) {
