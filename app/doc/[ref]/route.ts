@@ -1,6 +1,5 @@
 import prisma from "@/lib/prisma";
 
-export const dynamic = "force-dynamic";
 
 function escapeAttr(val: string): string {
   return String(val ?? "")
