@@ -473,3 +473,16 @@ model B2bOrder {
 
   createdAt    DateTime   @default(now())
 }
+model OfficialDocument {
+  id          String   @id @default(cuid())
+  reference   String   @unique
+  agencyId    String
+  docKind     String
+  pdfLang     String   @default("fr")
+  clientName  String
+  clientPhone String?
+  htmlContent String
+  createdAt   DateTime @default(now())
+
+  @@index([agencyId])
+}
