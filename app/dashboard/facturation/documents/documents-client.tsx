@@ -19,6 +19,8 @@ import {
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Loader2,
+  CheckCircle2,
 } from "lucide-react";
 import { INVENTRA_BRAND } from "@/lib/brand";
 import { useLanguage } from "@/components/language-provider";
@@ -162,6 +164,113 @@ function translateBoardBasis(board: string, lang: PdfLang): string {
   return map[board]?.[lang] || board;
 }
 
+function buildSafePdfFileName(reference: string, clientName: string): string {
+  const cleanClient = (clientName || "Client")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9-_]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 32);
+  const cleanRef = (reference || "DOC").replace(/[^a-zA-Z0-9-_]+/g, "_");
+  return `${cleanRef}${cleanClient ? `-${cleanClient}` : ""}.pdf`;
+}
+
+function loadHtml2PdfScript(): Promise<any> {
+  return new Promise((resolve, reject) => {
+    const w = window as any;
+    if (w.html2pdf) return resolve(w.html2pdf);
+
+    const existing = document.getElementById(
+      "safar-html2pdf-cdn"
+    ) as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener("load", () => resolve(w.html2pdf));
+      existing.addEventListener("error", () =>
+        reject(new Error("html2pdf load error"))
+      );
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.id = "safar-html2pdf-cdn";
+    script.src =
+      "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+    script.async = true;
+    script.onload = () => {
+      if (w.html2pdf) resolve(w.html2pdf);
+      else reject(new Error("html2pdf unavailable"));
+    };
+    script.onerror = () => reject(new Error("html2pdf network error"));
+    document.head.appendChild(script);
+  });
+}
+
+async function generateBrowserPdfBlob(
+  fullHtml: string,
+  fileName: string
+): Promise<Blob> {
+  const html2pdf = await loadHtml2PdfScript();
+
+  const parser = new DOMParser();
+  const parsed = parser.parseFromString(fullHtml, "text/html");
+  const styleText = parsed.querySelector("style")?.textContent || "";
+  const bodyHtml = parsed.body?.innerHTML || "";
+  const docDir = parsed.documentElement.getAttribute("dir") || "ltr";
+  const docLang = parsed.documentElement.getAttribute("lang") || "fr";
+
+  const host = document.createElement("div");
+  host.className = "force-light";
+  host.setAttribute("dir", docDir);
+  host.setAttribute("lang", docLang);
+  host.style.position = "fixed";
+  host.style.left = "-12000px";
+  host.style.top = "0";
+  host.style.width = "760px";
+  host.style.padding = "20px";
+  host.style.background = "#ffffff";
+  host.style.color = "#0f172a";
+  host.style.zIndex = "-1";
+  host.innerHTML = `<style>${styleText}</style><div class="pdf-capture-root">${bodyHtml}</div>`;
+  document.body.appendChild(host);
+
+  try {
+    // Attendre le chargement du QR Code avant la capture PDF
+    const imgs = Array.from(host.querySelectorAll("img"));
+    await Promise.all(
+      imgs.map((img) => {
+        img.crossOrigin = "anonymous";
+        if (img.complete) return Promise.resolve();
+        return new Promise<void>((res) => {
+          img.onload = () => res();
+          img.onerror = () => res();
+          setTimeout(res, 2500);
+        });
+      })
+    );
+
+    const blob: Blob = await html2pdf()
+      .set({
+        margin: [8, 8, 8, 8],
+        filename: fileName,
+        image: { type: "jpeg", quality: 0.96 },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: "#ffffff",
+          logging: false,
+        },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      })
+      .from(host)
+      .outputPdf("blob");
+
+    return blob;
+  } finally {
+    host.remove();
+  }
+}
+
 function printHtmlDocumentWithImages(html: string) {
   const iframe = document.createElement("iframe");
   iframe.style.position = "fixed";
@@ -274,9 +383,11 @@ export function DocumentsGeneratorClient({
   const [contractTerms, setContractTerms] = useState(DEFAULT_TERMS_BY_LANG.fr);
   const [specialNotes, setSpecialNotes] = useState("");
 
-  // Historique sauvegardé
+  // Historique sauvegardé + état envoi PDF WhatsApp
   const [savedDocs, setSavedDocs] = useState<SavedDocRecord[]>([]);
   const [saveToast, setSaveToast] = useState(false);
+  const [sendingWaPdf, setSendingWaPdf] = useState(false);
+  const [waPdfNotice, setWaPdfNotice] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -371,7 +482,7 @@ export function DocumentsGeneratorClient({
   const totalTravelers =
     1 + companions.filter((c) => c.fullName.trim()).length;
 
-  // QR Code de vérification authentique (scannable hors-ligne)
+  // QR Code de vérification authentique
   const qrCodeUrl = useMemo(() => {
     const docLabel =
       docKind === "VOUCHER"
@@ -487,11 +598,8 @@ export function DocumentsGeneratorClient({
     persistDocs(savedDocs.filter((d) => d.id !== id));
   };
 
-  // Envoi récapitulatif WhatsApp au client (adapté à FR / EN / AR)
-  const whatsappUrl = useMemo(() => {
-    const waPhone = toWhatsAppPhone(clientPhone);
-    if (!waPhone) return null;
-
+  // Texte récapitulatif WhatsApp (FR / EN / AR)
+  const whatsappMessage = useMemo(() => {
     if (pdfLang === "ar") {
       const titleDocAr =
         docKind === "VOUCHER"
@@ -500,9 +608,9 @@ export function DocumentsGeneratorClient({
           ? "شهادة تأكيد الحجز"
           : "عقد السفر والخدمات";
 
-      const linesAr = [
+      return [
         `السلام عليكم ${clientName || ""}،`,
-        `${titleDocAr} الخاص بكم جاهز لدى وكالة *${agency.name}*.`,
+        `${titleDocAr} الخاص بكم جاهز لدى وكالة *${agency.name}* (تجدون ملف PDF مرفقاً).`,
         `• المرجع : *${reference}*`,
         destination ? `• الوجهة : ${destination}` : "",
         hotelName ? `• الفندق : ${hotelName}` : "",
@@ -516,11 +624,9 @@ export function DocumentsGeneratorClient({
             )} / المتبقي : ${fmtDA(remainingAmount, "ar")})`
           : "",
         `شكراً لثقتكم بنا!`,
-      ].filter(Boolean);
-
-      return `https://wa.me/${waPhone}?text=${encodeURIComponent(
-        linesAr.join("\n")
-      )}`;
+      ]
+        .filter(Boolean)
+        .join("\n");
     }
 
     if (pdfLang === "en") {
@@ -531,9 +637,9 @@ export function DocumentsGeneratorClient({
           ? "Your Booking Confirmation Certificate"
           : "Your Travel Service Contract";
 
-      const linesEn = [
+      return [
         `Hello ${clientName || ""},`,
-        `${titleDocEn} is ready at *${agency.name}*.`,
+        `${titleDocEn} is ready at *${agency.name}* (please find the PDF attached).`,
         `• Reference: *${reference}*`,
         destination ? `• Destination: ${destination}` : "",
         hotelName ? `• Hotel: ${hotelName}` : "",
@@ -545,11 +651,9 @@ export function DocumentsGeneratorClient({
             )} / Balance: ${fmtDA(remainingAmount, "en")})`
           : "",
         `Thank you for your trust!`,
-      ].filter(Boolean);
-
-      return `https://wa.me/${waPhone}?text=${encodeURIComponent(
-        linesEn.join("\n")
-      )}`;
+      ]
+        .filter(Boolean)
+        .join("\n");
     }
 
     const titleDoc =
@@ -559,9 +663,9 @@ export function DocumentsGeneratorClient({
         ? "Votre Attestation de Réservation"
         : "Votre Contrat de Voyage";
 
-    const lines = [
+    return [
       `Bonjour ${clientName || ""},`,
-      `${titleDoc} est prêt auprès de *${agency.name}*.`,
+      `${titleDoc} est prêt auprès de *${agency.name}* (vous trouverez le document PDF en pièce jointe).`,
       `• Référence : *${reference}*`,
       destination ? `• Destination : ${destination}` : "",
       hotelName ? `• Hôtel : ${hotelName}` : "",
@@ -573,14 +677,11 @@ export function DocumentsGeneratorClient({
           )} / Reste : ${fmtDA(remainingAmount, "fr")})`
         : "",
       `Merci pour votre confiance !`,
-    ].filter(Boolean);
-
-    return `https://wa.me/${waPhone}?text=${encodeURIComponent(
-      lines.join("\n")
-    )}`;
+    ]
+      .filter(Boolean)
+      .join("\n");
   }, [
     pdfLang,
-    clientPhone,
     clientName,
     docKind,
     agency.name,
@@ -594,8 +695,14 @@ export function DocumentsGeneratorClient({
     remainingAmount,
   ]);
 
-  // GÉNÉRATION PDF A4 ISOLÉE BLANCHE (INSENSIBLE AU MODE SOMBRE) + QR CODE (FR / EN / AR RTL)
-  const handlePrintPdf = () => {
+  const whatsappUrl = useMemo(() => {
+    const waPhone = toWhatsAppPhone(clientPhone);
+    if (!waPhone) return null;
+    return `https://wa.me/${waPhone}?text=${encodeURIComponent(whatsappMessage)}`;
+  }, [clientPhone, whatsappMessage]);
+
+  // Constructeur HTML A4 commun (utilisé pour Imprimer ET pour Envoyer PDF + WhatsApp)
+  const buildDocumentHtml = () => {
     const isPdfAr = pdfLang === "ar";
     const isPdfEn = pdfLang === "en";
     const L = (fr: string, en: string, ar: string) =>
@@ -880,7 +987,7 @@ export function DocumentsGeneratorClient({
       `;
     }
 
-    const html = `<!DOCTYPE html>
+    return `<!DOCTYPE html>
 <html lang="${pdfLang}" dir="${isPdfAr ? "rtl" : "ltr"}">
 <head>
   <meta charset="utf-8" />
@@ -945,7 +1052,7 @@ export function DocumentsGeneratorClient({
         <div class="ref-pill" dir="ltr">${escapeHtml(reference)}</div>
         <div class="muted" style="font-size:9px; margin-top:4px;">${L("QR Code d'authenticité", "Scan QR to verify", "رمز QR للتحقق من الأصالة")}</div>
       </div>
-      <img class="qr-img" src="${escapeHtml(qrCodeUrl)}" alt="QR Verification" />
+      <img class="qr-img" crossorigin="anonymous" src="${escapeHtml(qrCodeUrl)}" alt="QR Verification" />
     </div>
   </div>
 
@@ -974,8 +1081,97 @@ export function DocumentsGeneratorClient({
   </div>
 </body>
 </html>`;
+  };
 
-    printHtmlDocumentWithImages(html);
+  const handlePrintPdf = () => {
+    printHtmlDocumentWithImages(buildDocumentHtml());
+  };
+
+  // ENVOI PDF + RÉCAPITULATIF WHATSAPP (NATIF DANS .EXE, PARTAGE MOBILE, TÉLÉCHARGEMENT + WA SUR NAVIGATEUR PC)
+  const handleSendWhatsAppWithPdf = async () => {
+    if (!whatsappUrl || sendingWaPdf) return;
+    setSendingWaPdf(true);
+    setWaPdfNotice(null);
+
+    const html = buildDocumentHtml();
+    const fileName = buildSafePdfFileName(reference, clientName);
+
+    try {
+      const desktopBridge = (window as any).__safarDesktop;
+
+      // 1. Mode logiciel Windows (.exe Electron) : génère le vrai PDF, le copie pour Ctrl+V et ouvre WhatsApp
+      if (desktopBridge && typeof desktopBridge.sendPdfWhatsApp === "function") {
+        const res = await desktopBridge.sendPdfWhatsApp({
+          html,
+          fileName,
+          whatsappUrl,
+        });
+        if (res?.success) {
+          setWaPdfNotice(
+            res.copiedToClipboard
+              ? tr(
+                  `PDF "${fileName}" enregistré dans Téléchargements et copié ! Dans WhatsApp, faites simplement Ctrl + V pour joindre le PDF puis Envoyer.`,
+                  `تم حفظ ملف PDF "${fileName}" في التنزيلات ونسخه! في واتساب اضغط فقط Ctrl + V لإرفاق الملف ثم إرسال.`,
+                  `PDF "${fileName}" saved to Downloads and copied! In WhatsApp, just press Ctrl + V to attach the PDF and send.`
+                )
+              : tr(
+                  `PDF "${fileName}" enregistré dans Téléchargements et WhatsApp ouvert. Glissez le fichier PDF dans la conversation.`,
+                  `تم حفظ ملف PDF "${fileName}" في التنزيلات وفتح واتساب. اسحب الملف داخل المحادثة.`,
+                  `PDF "${fileName}" saved to Downloads and WhatsApp opened. Drag the PDF file into the chat.`
+                )
+          );
+          return;
+        }
+      }
+
+      // 2. Mode Navigateur Web (Mobile + PC)
+      const pdfBlob = await generateBrowserPdfBlob(html, fileName);
+      const pdfFile = new File([pdfBlob], fileName, {
+        type: "application/pdf",
+      });
+
+      const nav = navigator as any;
+      if (
+        typeof nav.share === "function" &&
+        typeof nav.canShare === "function" &&
+        nav.canShare({ files: [pdfFile] })
+      ) {
+        try {
+          await nav.share({
+            files: [pdfFile],
+            title: reference,
+            text: whatsappMessage,
+          });
+          return;
+        } catch (shareErr: any) {
+          if (shareErr?.name === "AbortError") return;
+        }
+      }
+
+      // Navigateur PC : télécharge le PDF automatiquement + ouvre WhatsApp avec le texte
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
+
+      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+      setWaPdfNotice(
+        tr(
+          `PDF "${fileName}" téléchargé et WhatsApp ouvert ! Glissez-le simplement dans la conversation.`,
+          `تم تحميل ملف PDF "${fileName}" وفتح واتساب! اسحبه مباشرة داخل المحادثة.`,
+          `PDF "${fileName}" downloaded and WhatsApp opened! Simply drop it into the chat.`
+        )
+      );
+    } catch (err) {
+      console.error("Erreur génération PDF WhatsApp:", err);
+      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+    } finally {
+      setSendingWaPdf(false);
+    }
   };
 
   return (
@@ -1026,15 +1222,23 @@ export function DocumentsGeneratorClient({
           </button>
 
           {whatsappUrl && (
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-2 transition-colors"
+            <button
+              type="button"
+              disabled={sendingWaPdf}
+              onClick={handleSendWhatsAppWithPdf}
+              className="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-70 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-2 transition-colors"
             >
-              <MessageCircle className="w-4 h-4" />
-              <span>{tr("WhatsApp Client", "واتساب الزبون", "Client WhatsApp")}</span>
-            </a>
+              {sendingWaPdf ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <MessageCircle className="w-4 h-4" />
+              )}
+              <span>
+                {sendingWaPdf
+                  ? tr("Création PDF...", "جاري إنشاء PDF...", "Building PDF...")
+                  : tr("PDF + WhatsApp", "PDF + واتساب", "PDF + WhatsApp")}
+              </span>
+            </button>
           )}
 
           <button
@@ -1047,6 +1251,23 @@ export function DocumentsGeneratorClient({
           </button>
         </div>
       </div>
+
+      {/* NOTIFICATION CONFIRMATION PDF + WHATSAPP */}
+      {waPdfNotice && (
+        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs sm:text-sm font-bold flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+            <span>{waPdfNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setWaPdfNotice(null)}
+            className="text-xs font-black underline flex-shrink-0"
+          >
+            OK
+          </button>
+        </div>
+      )}
 
       {/* SÉLECTEUR DE TYPE DE DOCUMENT + LANGUE DU PDF (FR / EN / AR) */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4">
@@ -1717,21 +1938,27 @@ export function DocumentsGeneratorClient({
               </button>
 
               {whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 font-black text-xs flex items-center justify-center gap-2 transition-colors"
+                <button
+                  type="button"
+                  disabled={sendingWaPdf}
+                  onClick={handleSendWhatsAppWithPdf}
+                  className="w-full py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 disabled:opacity-70 text-emerald-700 dark:text-emerald-300 font-black text-xs flex items-center justify-center gap-2 transition-colors"
                 >
-                  <MessageCircle className="w-4 h-4" />
+                  {sendingWaPdf ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <MessageCircle className="w-4 h-4" />
+                  )}
                   <span>
-                    {tr(
-                      "Envoyer le récapitulatif WhatsApp",
-                      "إرسال الملخص عبر واتساب",
-                      "Send summary via WhatsApp"
-                    )}
+                    {sendingWaPdf
+                      ? tr("Génération du PDF...", "جاري إنشاء PDF...", "Generating PDF...")
+                      : tr(
+                          "Envoyer le PDF + récapitulatif WhatsApp",
+                          "إرسال ملف PDF + الملخص عبر واتساب",
+                          "Send PDF + summary via WhatsApp"
+                        )}
                   </span>
-                </a>
+                </button>
               )}
             </div>
           </div>
