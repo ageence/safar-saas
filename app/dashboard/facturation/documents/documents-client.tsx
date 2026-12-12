@@ -502,8 +502,12 @@ export function DocumentsGeneratorClient({
     persistDocs(savedDocs.filter((d) => d.id !== id));
   };
 
-  // Construit le message WhatsApp incluant le lien direct vers le PDF officiel
+// Construit le message WhatsApp incluant toutes les infos + le lien direct vers le PDF officiel
   const buildWhatsappMessageWithLink = (pdfLink: string, finalRef: string) => {
+    const destTxt = destination.trim() || "—";
+    const hotelTxt = hotelName.trim() || "—";
+    const hasDates = Boolean(checkIn || checkOut);
+
     if (pdfLang === "ar") {
       const titleDocAr =
         docKind === "VOUCHER"
@@ -512,30 +516,32 @@ export function DocumentsGeneratorClient({
           ? "شهادة تأكيد الحجز"
           : "عقد السفر والخدمات";
 
-      return [
+      const datesTxtAr = hasDates
+        ? `من ${fmtDate(checkIn)} إلى ${fmtDate(checkOut)}`
+        : "—";
+
+      const linesAr = [
         `السلام عليكم ${clientName || ""}،`,
         `${titleDocAr} الخاص بكم جاهز لدى وكالة *${agency.name}*.`,
-        `• المرجع : *${finalRef}*`,
-        destination ? `• الوجهة : ${destination}` : "",
-        hotelName ? `• الفندق : ${hotelName}` : "",
-        checkIn
-          ? `• التواريخ : من ${fmtDate(checkIn)} إلى ${fmtDate(checkOut)}`
-          : "",
+        `- المرجع : *${finalRef}*`,
+        programTitle.trim() ? `- البرنامج : ${programTitle.trim()}` : null,
+        `- الوجهة : ${destTxt}`,
+        `- الفندق : ${hotelTxt}`,
+        `- التواريخ : ${datesTxtAr}`,
         docKind === "CONTRAT" && totalAmount > 0
-          ? `• المبلغ الإجمالي : ${fmtDA(totalAmount, "ar")} (المدفوع : ${fmtDA(
+          ? `- المبلغ الإجمالي : ${fmtDA(totalAmount, "ar")} (المدفوع : ${fmtDA(
               paidAmount,
               "ar"
             )} / المتبقي : ${fmtDA(remainingAmount, "ar")})`
-          : "",
+          : null,
         "",
-        `📄 *تحميل وعرض ملف PDF الرسمي :*`,
+        `تحميل وعرض ملف PDF الرسمي :`,
         pdfLink,
         "",
         `شكراً لثقتكم بنا!`,
-      ]
-        .filter((line) => line !== undefined)
-        .join("\n")
-        .replace(/\n{3,}/g, "\n\n");
+      ];
+
+      return linesAr.filter((l) => l !== null).join("\n");
     }
 
     if (pdfLang === "en") {
@@ -546,28 +552,32 @@ export function DocumentsGeneratorClient({
           ? "Your Booking Confirmation Certificate"
           : "Your Travel Service Contract";
 
-      return [
+      const datesTxtEn = hasDates
+        ? `${fmtDate(checkIn)} to ${fmtDate(checkOut)}`
+        : "—";
+
+      const linesEn = [
         `Hello ${clientName || ""},`,
         `${titleDocEn} is ready at *${agency.name}*.`,
-        `• Reference: *${finalRef}*`,
-        destination ? `• Destination: ${destination}` : "",
-        hotelName ? `• Hotel: ${hotelName}` : "",
-        checkIn ? `• Dates: ${fmtDate(checkIn)} to ${fmtDate(checkOut)}` : "",
+        `- Reference: *${finalRef}*`,
+        programTitle.trim() ? `- Program: ${programTitle.trim()}` : null,
+        `- Destination: ${destTxt}`,
+        `- Hotel: ${hotelTxt}`,
+        `- Dates: ${datesTxtEn}`,
         docKind === "CONTRAT" && totalAmount > 0
-          ? `• Total: ${fmtDA(totalAmount, "en")} (Paid: ${fmtDA(
+          ? `- Total: ${fmtDA(totalAmount, "en")} (Paid: ${fmtDA(
               paidAmount,
               "en"
             )} / Balance: ${fmtDA(remainingAmount, "en")})`
-          : "",
+          : null,
         "",
-        `📄 *View & Download your official PDF document:*`,
+        `View & Download your official PDF document:`,
         pdfLink,
         "",
         `Thank you for your trust!`,
-      ]
-        .filter((line) => line !== undefined)
-        .join("\n")
-        .replace(/\n{3,}/g, "\n\n");
+      ];
+
+      return linesEn.filter((l) => l !== null).join("\n");
     }
 
     const titleDoc =
@@ -577,28 +587,32 @@ export function DocumentsGeneratorClient({
         ? "Votre Attestation de Réservation"
         : "Votre Contrat de Voyage";
 
-    return [
+    const datesTxtFr = hasDates
+      ? `du ${fmtDate(checkIn)} au ${fmtDate(checkOut)}`
+      : "—";
+
+    const linesFr = [
       `Bonjour ${clientName || ""},`,
       `${titleDoc} est prêt auprès de *${agency.name}*.`,
-      `• Référence : *${finalRef}*`,
-      destination ? `• Destination : ${destination}` : "",
-      hotelName ? `• Hôtel : ${hotelName}` : "",
-      checkIn ? `• Dates : du ${fmtDate(checkIn)} au ${fmtDate(checkOut)}` : "",
+      `- Référence : *${finalRef}*`,
+      programTitle.trim() ? `- Programme : ${programTitle.trim()}` : null,
+      `- Destination : ${destTxt}`,
+      `- Hôtel : ${hotelTxt}`,
+      `- Dates : ${datesTxtFr}`,
       docKind === "CONTRAT" && totalAmount > 0
-        ? `• Montant total : ${fmtDA(totalAmount, "fr")} (Versé : ${fmtDA(
+        ? `- Montant total : ${fmtDA(totalAmount, "fr")} (Versé : ${fmtDA(
             paidAmount,
             "fr"
           )} / Reste : ${fmtDA(remainingAmount, "fr")})`
-        : "",
+        : null,
       "",
-      `📄 *Consulter & Télécharger votre document PDF officiel :*`,
+      `Consulter & Télécharger votre document PDF officiel :`,
       pdfLink,
       "",
       `Merci pour votre confiance !`,
-    ]
-      .filter((line) => line !== undefined)
-      .join("\n")
-      .replace(/\n{3,}/g, "\n\n");
+    ];
+
+    return linesFr.filter((l) => l !== null).join("\n");
   };
 
   // Constructeur HTML A4 commun (Imprimer + Lien Public PDF)
