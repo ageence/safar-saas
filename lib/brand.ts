@@ -10,7 +10,7 @@ export const INVENTRA_BRAND = {
   email: "inventratech@outlook.fr",
   emailHref: "mailto:inventratech@outlook.fr",
   facebookLabel: "Inventra Tech",
-  facebookUrl: "https://www.facebook.com/search/top?q=Inventra%20Tech",
+  facebookUrl: "https://www.facebook.com/profile.php?id=61597567439058",
   instagramLabel: "inventra_tech",
   instagramUrl: "https://www.instagram.com/inventra_tech/",
   tiktokLabel: "inventra_tech",
