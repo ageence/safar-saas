@@ -18,6 +18,8 @@ import {
 import { submitVisaApplication } from "./actions";
 import { formatAgencyAddress } from "@/lib/agency-address";
 import { InventraFooter } from "@/components/inventra-brand";
+import { PhoneInput } from "@/components/phone-input";
+import { CountrySelect } from "@/components/country-select";
 
 const dict = {
   fr: {
@@ -40,9 +42,10 @@ const dict = {
     firstName: "Prénom",
     lastName: "Nom",
     phone: "Numéro de téléphone",
+    phoneMissing: "Veuillez saisir votre numéro de téléphone.",
+    countryMissing: "Veuillez sélectionner le pays de destination.",
     passport: "Numéro de Passeport",
     country: "Pays de destination",
-    countryPlaceholder: "Ex: France (Schengen), Turquie, Dubaï, Canada...",
     visaType: "Type de Visa",
     types: [
       "Touristique",
@@ -82,9 +85,10 @@ const dict = {
     firstName: "First Name",
     lastName: "Last Name",
     phone: "Phone Number",
+    phoneMissing: "Please enter your phone number.",
+    countryMissing: "Please select a destination country.",
     passport: "Passport Number",
     country: "Destination Country",
-    countryPlaceholder: "e.g., Schengen, Turkey, Dubai, Canada...",
     visaType: "Visa Type",
     types: ["Tourist", "Business", "Student", "Family Visit", "Medical"],
     notes: "Notes (Optional)",
@@ -116,9 +120,10 @@ const dict = {
     firstName: "الاسم",
     lastName: "اللقب",
     phone: "رقم الهاتف",
+    phoneMissing: "يرجى إدخال رقم الهاتف.",
+    countryMissing: "يرجى اختيار بلد الوجهة.",
     passport: "رقم جواز السفر",
     country: "بلد الوجهة",
-    countryPlaceholder: "مثال: فرنسا (شنغن)، تركيا، دبي، كندا...",
     visaType: "نوع التأشيرة",
     types: ["سياحية", "أعمال", "دراسة", "زيارة عائلية", "علاج"],
     notes: "ملاحظات (اختياري)",
@@ -189,6 +194,8 @@ async function prepareUploadDataUrl(
 
 export default function VisaFormClient({ agency }: { agency: any }) {
   const [lang, setLang] = useState<"fr" | "en" | "ar">("fr");
+  const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [trackingRef, setTrackingRef] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -226,10 +233,22 @@ export default function VisaFormClient({ agency }: { agency: any }) {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg(null);
+
+    if (!phone.trim()) {
+      setErrorMsg(t.phoneMissing);
+      return;
+    }
+    if (!country.trim()) {
+      setErrorMsg(t.countryMissing);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
       const formData = new FormData(e.currentTarget);
+      formData.set("phone", phone.trim());
+      formData.set("country", country.trim());
 
       if (photo) {
         const photoDataUrl = await prepareUploadDataUrl(photo.file, t.pdfTooBig);
@@ -329,7 +348,7 @@ export default function VisaFormClient({ agency }: { agency: any }) {
         </div>
 
         {/* FORMULAIRE CENTRAL */}
-        <div className="bg-white p-5 sm:p-8 md:p-12 rounded-[2rem] sm:rounded-[2.5rem] shadow-xl border border-slate-200/70">
+        <div className="bg-white p-5 sm:p-8 md:p-12 rounded-[2rem] sm:rounded-[2.5rem] shadow-xl border border-slate-200/70 overflow-visible">
           {isSubmitted ? (
             <div className="flex flex-col items-center justify-center py-14 sm:py-16 text-center space-y-5">
               <div className="w-20 h-20 sm:w-24 sm:h-24 bg-emerald-100 rounded-full flex items-center justify-center shadow-lg shadow-emerald-100">
@@ -419,13 +438,15 @@ export default function VisaFormClient({ agency }: { agency: any }) {
                     <label className="text-xs font-black uppercase text-slate-600">
                       {t.phone} *
                     </label>
-                    <input
-                      required
+                    <PhoneInput
                       name="phone"
-                      type="tel"
-                      dir="ltr"
-                      className="w-full bg-white border-2 border-slate-200 focus:border-sky-500 rounded-2xl px-4 py-3.5 outline-none transition-all font-bold text-sm text-slate-800 placeholder-slate-400"
-                      placeholder="0550 XX XX XX"
+                      value={phone}
+                      onChange={setPhone}
+                      required
+                      lang={lang}
+                      variant="light"
+                      placeholder="550 12 34 56"
+                      className="bg-white"
                     />
                   </div>
 
@@ -461,12 +482,13 @@ export default function VisaFormClient({ agency }: { agency: any }) {
                     <label className="text-xs font-black uppercase text-slate-600">
                       {t.country} *
                     </label>
-                    <input
-                      required
+                    <CountrySelect
                       name="country"
-                      type="text"
-                      className="w-full bg-white border-2 border-slate-200 focus:border-sky-500 rounded-2xl px-4 py-3.5 outline-none transition-all font-bold text-sm text-slate-800 placeholder-slate-400"
-                      placeholder={t.countryPlaceholder}
+                      value={country}
+                      onChange={setCountry}
+                      required
+                      lang={lang}
+                      variant="light"
                     />
                   </div>
 
@@ -477,7 +499,7 @@ export default function VisaFormClient({ agency }: { agency: any }) {
                     <select
                       name="type"
                       defaultValue={t.types[0]}
-                      className="w-full bg-white border-2 border-slate-200 focus:border-sky-500 rounded-2xl px-4 py-3.5 outline-none transition-all font-bold text-sm text-slate-800"
+                      className="w-full bg-white border-2 border-slate-200 focus:border-sky-500 rounded-2xl px-4 py-4 sm:py-5 outline-none transition-all font-bold text-sm text-slate-800"
                     >
                       {t.types.map((opt) => (
                         <option key={opt} value={opt}>
@@ -494,7 +516,7 @@ export default function VisaFormClient({ agency }: { agency: any }) {
                     <textarea
                       name="notes"
                       rows={3}
-                      className="w-full bg-white border-2 border-slate-200 focus:border-sky-500 rounded-2xl px-4 py-3 outline-none transition-all font-medium text-sm text-slate-800 placeholder-slate-400 resize-none"
+                      className="w-full bg-white border-2 border-slate-200 focus:border-sky-500 rounded-2xl px-4 py-3.5 outline-none transition-all font-medium text-sm text-slate-800 placeholder-slate-400 resize-none"
                       placeholder={t.notesPlaceholder}
                     />
                   </div>

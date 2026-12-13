@@ -15,10 +15,16 @@ import {
   releaseBusSeatAction,
 } from "@/app/actions/bus-seats";
 import { useLanguage } from "@/components/language-provider";
+import { PhoneInput } from "@/components/phone-input";
 
-function formatAlgeriaWhatsappPhone(rawPhone: string) {
-  const digits = (rawPhone || "").replace(/\D/g, "");
+function formatWhatsappPhone(rawPhone: string) {
+  const trimmed = (rawPhone || "").trim();
+  if (!trimmed) return "";
+  const digits = trimmed.replace(/\D/g, "");
   if (!digits) return "";
+  // Si indicatif international explicite (+33, +213, 0033...), on le conserve tel quel
+  if (trimmed.startsWith("+")) return digits;
+  if (digits.startsWith("00")) return digits.slice(2);
   if (digits.startsWith("213")) return digits;
   if (digits.startsWith("0")) return `213${digits.slice(1)}`;
   return `213${digits}`;
@@ -34,7 +40,9 @@ export function InteractiveToolsClient({
   clients: { id: string; firstName: string; lastName: string; phone: string }[];
 }) {
   const router = useRouter();
-  const { dir, tr } = useLanguage();
+  const { lang, dir, tr } = useLanguage();
+  const uiLang: "fr" | "ar" | "en" =
+    lang === "ar" ? "ar" : lang === "en" ? "en" : "fr";
   const [tab, setTab] = useState<"bus" | "whatsapp">("bus");
 
   // Plan de bus
@@ -121,7 +129,8 @@ export function InteractiveToolsClient({
   const buildWhatsappText = () => {
     if (waCustomMessage.trim()) return waCustomMessage.trim();
     const name =
-      waClientName.trim() || tr("Cher(ère) client(e)", "زبوننا الكريم", "Valued client");
+      waClientName.trim() ||
+      tr("Cher(ère) client(e)", "زبوننا الكريم", "Valued client");
     if (waTemplate === "PAIEMENT") {
       return tr(
         `Bonjour ${name}, nous vous rappelons votre dossier auprès de ${agencyName}. N'hésitez pas à passer à l'agence ou nous contacter pour le suivi de votre règlement. Merci !`,
@@ -144,7 +153,7 @@ export function InteractiveToolsClient({
   };
 
   const handleOpenWhatsapp = () => {
-    const formattedPhone = formatAlgeriaWhatsappPhone(waPhone);
+    const formattedPhone = formatWhatsappPhone(waPhone);
     const text = encodeURIComponent(buildWhatsappText());
     const url = formattedPhone
       ? `https://wa.me/${formattedPhone}?text=${text}`
@@ -408,12 +417,13 @@ export function InteractiveToolsClient({
               <label className="text-xs font-black uppercase text-slate-500">
                 {tr("Téléphone WhatsApp", "رقم هاتف واتساب", "WhatsApp phone")}
               </label>
-              <input
-                dir="ltr"
+              <PhoneInput
                 value={waPhone}
-                onChange={(e) => setWaPhone(e.target.value)}
-                placeholder="0550 12 34 56"
-                className="w-full mt-1 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                onChange={setWaPhone}
+                lang={uiLang}
+                variant="default"
+                placeholder="550 12 34 56"
+                className="mt-1 rounded-xl"
               />
             </div>
           </div>

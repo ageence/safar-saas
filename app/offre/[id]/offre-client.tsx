@@ -14,6 +14,7 @@ import {
 import { submitBooking } from "./actions";
 import { formatAgencyAddress } from "@/lib/agency-address";
 import { InventraFooter } from "@/components/inventra-brand";
+import { PhoneInput } from "@/components/phone-input";
 
 const dict = {
   fr: {
@@ -31,7 +32,7 @@ const dict = {
     ref: "Référence :",
     fname: "Prénom",
     lname: "Nom",
-    phone: "Numéro de téléphone",
+    phone: "550 12 34 56",
     notes: "Demandes spéciales ou allergies...",
     submit: "Confirmer ma place",
     loading: "Sécurisation...",
@@ -53,7 +54,7 @@ const dict = {
     ref: "Reference:",
     fname: "First Name",
     lname: "Last Name",
-    phone: "Phone Number",
+    phone: "550 12 34 56",
     notes: "Special requests or allergies...",
     submit: "Confirm my seat",
     loading: "Securing...",
@@ -75,7 +76,7 @@ const dict = {
     ref: "المرجع :",
     fname: "الاسم",
     lname: "اللقب",
-    phone: "رقم الهاتف",
+    phone: "550 12 34 56",
     notes: "طلبات خاصة أو ملاحظات...",
     submit: "تأكيد مكاني",
     loading: "جاري التأمين...",
@@ -92,6 +93,7 @@ export default function OffreClient({
   agency: any;
 }) {
   const [lang, setLang] = useState<"fr" | "en" | "ar">("fr");
+  const [phone, setPhone] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{
@@ -121,11 +123,9 @@ export default function OffreClient({
     setError(null);
     setIsSubmitting(true);
     try {
-      const res = await submitBooking(
-        agency.id,
-        offer.id,
-        new FormData(e.currentTarget)
-      );
+      const formData = new FormData(e.currentTarget);
+      formData.set("phone", phone.trim());
+      const res = await submitBooking(agency.id, offer.id, formData);
       if (res?.success) {
         setResult({ success: true, ref: res.ref });
       } else {
@@ -308,14 +308,15 @@ export default function OffreClient({
                       }`}
                       placeholder={t.lname}
                     />
-                    <input
-                      required
+                    <PhoneInput
                       name="phone"
-                      className={`w-full bg-slate-900/50 border border-slate-700 rounded-2xl p-5 font-bold text-white outline-none focus:border-emerald-500 focus:bg-slate-900 transition-all placeholder-slate-500 ${
-                        isAr ? "text-right" : "text-left"
-                      }`}
+                      value={phone}
+                      onChange={setPhone}
+                      required
+                      lang={lang}
+                      variant="dark"
                       placeholder={t.phone}
-                      dir="ltr"
+                      className="min-h-[64px]"
                     />
                     <textarea
                       name="notes"

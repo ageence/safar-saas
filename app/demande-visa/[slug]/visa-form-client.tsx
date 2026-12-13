@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { submitVisaApplication } from "./actions";
 import { InventraFooter } from "@/components/inventra-brand";
+import { PhoneInput } from "@/components/phone-input";
+import { CountrySelect } from "@/components/country-select";
 
 const GENERIC_COUNTRY_VALUES = new Set([
   "",
@@ -45,10 +47,9 @@ const dict = {
       "Vos informations, votre profil et vos documents sont prêts à être transmis de manière sécurisée à notre équipe.",
     fname: "Prénom",
     lname: "Nom",
-    phone: "Téléphone",
+    phone: "550 12 34 56",
     pass: "N° Passeport",
     country: "Pays de destination souhaité",
-    countryPlaceholder: "Ex: France (Schengen), Espagne, Turquie, Dubaï, Canada...",
     notes: "Vos remarques (Optionnel)",
     prof: "Votre Situation Professionnelle",
     profList: ["Étudiant", "Employé", "Indépendant", "Retraité", "Sans emploi"],
@@ -82,10 +83,9 @@ const dict = {
       "Your details, profile, and documents are ready to be securely submitted to our team.",
     fname: "First Name",
     lname: "Last Name",
-    phone: "Phone",
+    phone: "550 12 34 56",
     pass: "Passport No.",
     country: "Desired Destination Country",
-    countryPlaceholder: "e.g. France (Schengen), Spain, Turkey, Dubai, Canada...",
     notes: "Your remarks (Optional)",
     prof: "Current Professional Status",
     profList: ["Student", "Employed", "Freelance", "Retired", "Unemployed"],
@@ -119,10 +119,9 @@ const dict = {
       "معلوماتك وملفك الشخصي والوثائق المرفقة جاهزة للإرسال الآمن إلى فريقنا المختص.",
     fname: "الاسم",
     lname: "اللقب",
-    phone: "الهاتف",
+    phone: "550 12 34 56",
     pass: "رقم الجواز",
     country: "بلد الوجهة المطلوب",
-    countryPlaceholder: "مثال: فرنسا (شنغن)، إسبانيا، تركيا، دبي، كندا...",
     notes: "ملاحظات (اختياري)",
     prof: "الوضع المهني الحالي",
     profList: ["طالب", "موظف", "عمل حر", "متقاعد", "بدون عمل"],
@@ -221,6 +220,7 @@ export default function VisaFormClient({
     rawOfferCountry.toLowerCase()
   );
 
+  const [phone, setPhone] = useState("");
   const [clientCountry, setClientCountry] = useState("");
   const [occupation, setOccupation] = useState("");
   const [visaHistory, setVisaHistory] = useState("");
@@ -252,11 +252,8 @@ export default function VisaFormClient({
       return;
     }
     const preview = URL.createObjectURL(file);
-    if (type === "photo") {
-      setPhoto({ file, preview });
-    } else {
-      setPassportDoc({ file, preview });
-    }
+    if (type === "photo") setPhoto({ file, preview });
+    else setPassportDoc({ file, preview });
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -264,8 +261,8 @@ export default function VisaFormClient({
     if (step === 1 && !hasSpecificCountry && !clientCountry.trim()) {
       return alert(
         isAr
-          ? "يرجى إدخال بلد الوجهة المطلوب."
-          : "Veuillez saisir votre pays de destination."
+          ? "يرجى اختيار بلد الوجهة المطلوب."
+          : "Veuillez sélectionner votre pays de destination."
       );
     }
     if (step === 2 && (!occupation || !visaHistory)) {
@@ -280,6 +277,7 @@ export default function VisaFormClient({
     setIsSubmitting(true);
     try {
       const formData = new FormData(e.currentTarget);
+      formData.set("phone", phone);
       formData.set(
         "country",
         hasSpecificCountry ? rawOfferCountry : clientCountry.trim()
@@ -355,8 +353,8 @@ export default function VisaFormClient({
       </div>
 
       {/* CARTE FORMULAIRE */}
-      <div className="bg-white rounded-[1.75rem] sm:rounded-[3rem] p-5 sm:p-8 md:p-14 shadow-[0_20px_60px_rgba(0,0,0,0.05)] border border-slate-100 relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-cyan-400 to-indigo-600"></div>
+      <div className="bg-white rounded-[1.75rem] sm:rounded-[3rem] p-5 sm:p-8 md:p-14 shadow-[0_20px_60px_rgba(0,0,0,0.05)] border border-slate-100 relative overflow-visible">
+        <div className="absolute top-0 left-0 w-full h-2 rounded-t-[1.75rem] sm:rounded-t-[3rem] bg-gradient-to-r from-cyan-400 to-indigo-600"></div>
 
         {result?.success ? (
           <div className="text-center py-10 sm:py-16 animate-in zoom-in">
@@ -427,14 +425,15 @@ export default function VisaFormClient({
                   className="w-full bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 rounded-2xl p-4 sm:p-5 font-bold outline-none shadow-inner"
                   placeholder={t.lname}
                 />
-                <input
-                  required={step === 1}
+                <PhoneInput
                   name="phone"
-                  className={`w-full bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 rounded-2xl p-4 sm:p-5 font-bold outline-none shadow-inner ${
-                    isAr ? "text-right" : "text-left"
-                  }`}
+                  value={phone}
+                  onChange={setPhone}
+                  required={step === 1}
+                  lang={lang}
+                  variant="light"
                   placeholder={t.phone}
-                  dir="ltr"
+                  className="min-h-[58px] sm:min-h-[66px]"
                 />
                 <input
                   required={step === 1}
@@ -443,37 +442,20 @@ export default function VisaFormClient({
                   placeholder={t.pass}
                 />
 
-                {/* AFFICHÉ UNIQUEMENT SI L'AGENCE N'A PAS CHOISI DE PAYS SPÉCIFIQUE */}
+                {/* TOUS LES PAYS DU MONDE (AFFICHÉ UNIQUEMENT SI AUCUN PAYS FIXÉ PAR L'AGENCE) */}
                 {!hasSpecificCountry && (
                   <div className="md:col-span-2 space-y-1.5">
                     <label className="text-xs font-black uppercase text-slate-500 px-1 block">
                       {t.country} *
                     </label>
-                    <input
-                      required={step === 1 && !hasSpecificCountry}
+                    <CountrySelect
                       name="country"
-                      list="visa-countries-suggestions"
                       value={clientCountry}
-                      onChange={(e) => setClientCountry(e.target.value)}
-                      className={`w-full bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 rounded-2xl p-4 sm:p-5 font-bold outline-none shadow-inner ${
-                        isAr ? "text-right" : "text-left"
-                      }`}
-                      placeholder={t.countryPlaceholder}
+                      onChange={setClientCountry}
+                      required={step === 1 && !hasSpecificCountry}
+                      lang={lang}
+                      variant="light"
                     />
-                    <datalist id="visa-countries-suggestions">
-                      <option value="France (Schengen)" />
-                      <option value="Espagne (Schengen)" />
-                      <option value="Italie (Schengen)" />
-                      <option value="Allemagne (Schengen)" />
-                      <option value="Turquie" />
-                      <option value="Dubaï (Émirats)" />
-                      <option value="Canada" />
-                      <option value="Royaume-Uni" />
-                      <option value="États-Unis (USA)" />
-                      <option value="Qatar" />
-                      <option value="Égypte" />
-                      <option value="Chine" />
-                    </datalist>
                   </div>
                 )}
 

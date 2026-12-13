@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { INVENTRA_BRAND } from "@/lib/brand";
 import { useLanguage } from "@/components/language-provider";
+import { PhoneInput } from "@/components/phone-input";
 import { publishOfficialDocumentAction } from "./actions";
 
 type DocKind = "VOUCHER" | "ATTESTATION" | "CONTRAT";
@@ -502,7 +503,7 @@ export function DocumentsGeneratorClient({
     persistDocs(savedDocs.filter((d) => d.id !== id));
   };
 
-// Construit le message WhatsApp incluant toutes les infos + le lien direct vers le PDF officiel
+  // Construit le message WhatsApp incluant toutes les infos + le lien direct vers le PDF officiel
   const buildWhatsappMessageWithLink = (pdfLink: string, finalRef: string) => {
     const destTxt = destination.trim() || "—";
     const hotelTxt = hotelName.trim() || "—";
@@ -1418,13 +1419,13 @@ export function DocumentsGeneratorClient({
                 <label className="text-xs font-black uppercase text-slate-500">
                   {tr("Téléphone (pour WhatsApp)", "الهاتف (للواتساب)", "Phone (for WhatsApp)")}
                 </label>
-                <input
-                  type="text"
-                  dir="ltr"
+                <PhoneInput
                   value={clientPhone}
-                  onChange={(e) => setClientPhone(e.target.value)}
-                  placeholder="0550..."
-                  className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-sky-500"
+                  onChange={setClientPhone}
+                  lang={uiLang}
+                  variant="default"
+                  placeholder="550 12 34 56"
+                  className="mt-1 rounded-xl"
                 />
               </div>
 
