@@ -1,5 +1,5 @@
 "use client";
-
+import { PhoneInput } from "@/components/phone-input";
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -642,16 +642,17 @@ export function OwnerClient({
 
               <form onSubmit={handleCreateAgency} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
+              <div>
                     <label className="text-xs font-black uppercase text-slate-400">
-                      Nom de l&apos;Agence *
+                      Téléphone
                     </label>
-                    <input
-                      required
-                      value={agencyName}
-                      onChange={(e) => setAgencyName(e.target.value)}
-                      placeholder="Ex: El Waha Voyages"
-                      className="w-full mt-1 p-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm"
+                    <PhoneInput
+                      value={phone}
+                      onChange={setPhone}
+                      lang="fr"
+                      variant="dark"
+                      placeholder="550 00 00 00"
+                      className="mt-1 rounded-xl bg-slate-950 border-slate-800"
                     />
                   </div>
                   <div>

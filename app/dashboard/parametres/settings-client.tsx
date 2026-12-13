@@ -1,5 +1,5 @@
 "use client";
-
+import { PhoneInput } from "@/components/phone-input";
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import {
@@ -119,17 +119,17 @@ export default function SettingsClient({ agency }: { agency: any }) {
                     className="w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-5 py-4 text-slate-800 dark:text-white font-bold focus:ring-2 focus:ring-cyan-500 outline-none transition-all hover:bg-white dark:hover:bg-[#13213c]"
                   />
                 </div>
-                <div className="space-y-3">
+      <div className="space-y-3">
                   <label className="text-xs font-black text-slate-400 dark:text-slate-400 uppercase tracking-widest">
                     {t("phoneMain")}
                   </label>
-                  <input
+                  <PhoneInput
                     name="phone"
                     defaultValue={agency?.phone || ""}
-                    dir="ltr"
-                    className={`w-full bg-slate-50/50 dark:bg-[#0a1120] border border-slate-200 dark:border-[#172542] rounded-2xl px-5 py-4 text-slate-800 dark:text-white font-bold focus:ring-2 focus:ring-cyan-500 outline-none transition-all hover:bg-white dark:hover:bg-[#13213c] ${
-                      isAr ? "text-right" : "text-left"
-                    }`}
+                    lang={lang === "ar" ? "ar" : lang === "en" ? "en" : "fr"}
+                    variant="default"
+                    placeholder="550 12 34 56"
+                    className="min-h-[58px]"
                   />
                 </div>
               </div>

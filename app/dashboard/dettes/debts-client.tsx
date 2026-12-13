@@ -1,5 +1,5 @@
 "use client";
-
+import { PhoneInput } from "@/components/phone-input";
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -46,6 +46,7 @@ export function DebtsClient({
   const router = useRouter();
   const { lang, dir, tr } = useLanguage();
   const isAr = lang === "ar";
+const uiLang: "fr" | "ar" | "en" = lang === "ar" ? "ar" : lang === "en" ? "en" : "fr";
   const currency = isAr ? "دج" : "DA";
 
   const statusLabel = (s: string) => {
@@ -814,7 +815,7 @@ export function DebtsClient({
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-3">
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
                     {direction === "CLIENT_OWES"
@@ -833,12 +834,13 @@ export function DebtsClient({
                   <label className="text-xs font-black uppercase text-slate-500">
                     {tr("Téléphone", "رقم الهاتف", "Phone")}
                   </label>
-                  <input
-                    dir="ltr"
+                  <PhoneInput
                     value={partyPhone}
-                    onChange={(e) => setPartyPhone(e.target.value)}
-                    placeholder="0550..."
-                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                    onChange={setPartyPhone}
+                    lang={uiLang}
+                    variant="default"
+                    placeholder="550 12 34 56"
+                    className="mt-1 rounded-xl"
                   />
                 </div>
               </div>
@@ -979,7 +981,7 @@ export function DebtsClient({
                 </select>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+           <div className="space-y-3">
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
                     {tr("Nom *", "الاسم *", "Name *")}
@@ -997,13 +999,15 @@ export function DebtsClient({
                   <label className="text-xs font-black uppercase text-slate-500">
                     {tr("Téléphone", "الهاتف", "Phone")}
                   </label>
-                  <input
-                    dir="ltr"
+                  <PhoneInput
                     value={editForm.partyPhone}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, partyPhone: e.target.value })
+                    onChange={(val) =>
+                      setEditForm({ ...editForm, partyPhone: val })
                     }
-                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                    lang={uiLang}
+                    variant="default"
+                    placeholder="550 12 34 56"
+                    className="mt-1 rounded-xl"
                   />
                 </div>
               </div>

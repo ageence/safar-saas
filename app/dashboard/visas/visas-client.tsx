@@ -1,5 +1,5 @@
 "use client";
-
+import { CountrySelect } from "@/components/country-select";
 import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
@@ -49,7 +49,7 @@ export default function VisasClient({
   const currentLang = String(lang);
   const isAr = currentLang === "ar";
   const isEn = currentLang === "en";
-
+const uiLang: "fr" | "ar" | "en" = isAr ? "ar" : isEn ? "en" : "fr";
   // Synchronisation Scanner OCR -> Nouveau Dossier Visa
   const [addVisaOpen, setAddVisaOpen] = useState(false);
   const [preselectedClientId, setPreselectedClientId] = useState("");
@@ -562,17 +562,21 @@ export default function VisasClient({
             </div>
 
             <form onSubmit={handleSaveEdit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-3">
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
                     {lbl.country}
                   </label>
-                  <input
-                    required
-                    value={form.country}
-                    onChange={(e) => setForm({ ...form, country: e.target.value })}
-                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
-                  />
+                  <div className="mt-1">
+                    <CountrySelect
+                      name="country"
+                      value={form.country}
+                      onChange={(val) => setForm({ ...form, country: val })}
+                      required
+                      lang={uiLang}
+                      variant="default"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">

@@ -1,5 +1,5 @@
 "use client";
-
+import { PhoneInput } from "@/components/phone-input";
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -228,6 +228,7 @@ export function OmraDetailClient({
   const router = useRouter();
   const { lang, dir, tr } = useLanguage();
   const isAr = lang === "ar";
+  const uiLang: "fr" | "ar" | "en" = lang === "ar" ? "ar" : lang === "en" ? "en" : "fr";
   const dateLocale = lang === "en" ? "en-US" : "fr-FR";
   const currency = isAr ? "دج" : "DA";
 
@@ -2112,12 +2113,13 @@ export function OmraDetailClient({
                 onChange={(e) => setGuideName(e.target.value)}
                 className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
               />
-              <input
-                dir="ltr"
-                placeholder={tr("Téléphone (Optionnel)", "رقم الهاتف (اختياري)", "Phone (Optional)")}
+              <PhoneInput
                 value={guidePhone}
-                onChange={(e) => setGuidePhone(e.target.value)}
-                className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+                onChange={setGuidePhone}
+                lang={uiLang}
+                variant="default"
+                placeholder="550 12 34 56"
+                className="rounded-xl"
               />
               <label className="flex items-center gap-2 font-bold text-sm cursor-pointer">
                 <input
@@ -2373,7 +2375,7 @@ export function OmraDetailClient({
                     "1. Client & Passport Info"
                   )}
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
                       {tr("Prénom *", "الاسم *", "First Name *")}
@@ -2406,23 +2408,27 @@ export function OmraDetailClient({
                       className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
                     />
                   </div>
-                  <div>
-                    <label className="text-[11px] font-black uppercase text-slate-500">
-                      {tr("Téléphone *", "الهاتف *", "Phone *")}
-                    </label>
-                    <input
-                      required
-                      dir="ltr"
-                      value={editingBooking.phone}
-                      onChange={(e) =>
-                        setEditingBooking({
-                          ...editingBooking,
-                          phone: e.target.value,
-                        })
-                      }
-                      className="w-full mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
-                    />
-                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-black uppercase text-slate-500">
+                    {tr("Téléphone *", "الهاتف *", "Phone *")}
+                  </label>
+                  <PhoneInput
+                    required
+                    value={editingBooking.phone}
+                    onChange={(val) =>
+                      setEditingBooking({
+                        ...editingBooking,
+                        phone: val,
+                      })
+                    }
+                    lang={uiLang}
+                    variant="default"
+                    placeholder="550 12 34 56"
+                    className="mt-1 rounded-xl"
+                  />
+                </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">

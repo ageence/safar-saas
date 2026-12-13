@@ -1,5 +1,5 @@
 "use client";
-
+import { PhoneInput } from "@/components/phone-input";
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -105,6 +105,7 @@ export function BillingClient({
   const router = useRouter();
   const { lang, dir, tr } = useLanguage();
   const isAr = lang === "ar";
+const uiLang: "fr" | "ar" | "en" = lang === "ar" ? "ar" : lang === "en" ? "en" : "fr";
   const dateLocale = lang === "en" ? "en-US" : "fr-FR";
   const currency = isAr ? "دج" : "DA";
 
@@ -1190,7 +1191,7 @@ export function BillingClient({
                 </select>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-black uppercase text-slate-500">
                     {tr("Nom du Client *", "اسم العميل *", "Client Name *")}
@@ -1207,12 +1208,13 @@ export function BillingClient({
                   <label className="text-xs font-black uppercase text-slate-500">
                     {tr("Téléphone", "الهاتف", "Phone")}
                   </label>
-                  <input
-                    dir="ltr"
+                  <PhoneInput
                     value={clientPhone}
-                    onChange={(e) => setClientPhone(e.target.value)}
-                    placeholder="0550..."
-                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                    onChange={setClientPhone}
+                    lang={uiLang}
+                    variant="default"
+                    placeholder="550 12 34 56"
+                    className="mt-1 rounded-xl"
                   />
                 </div>
               </div>
