@@ -9,15 +9,28 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, UserPlus, Save, User, Loader2, PlaneTakeoff } from "lucide-react";
+import {
+  PlusCircle,
+  UserPlus,
+  Save,
+  User,
+  Loader2,
+  PlaneTakeoff,
+} from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
+import { PhoneInput } from "@/components/phone-input";
 import { createClientAction } from "./actions";
 
 export function AddClientDialog({
   offers = [],
   onCreated,
 }: {
-  offers?: { id: string; title: string; destination?: string | null; price?: number }[];
+  offers?: {
+    id: string;
+    title: string;
+    destination?: string | null;
+    price?: number;
+  }[];
   onCreated?: (hasBooking: boolean) => void;
 }) {
   const router = useRouter();
@@ -33,7 +46,12 @@ export function AddClientDialog({
   const [offerId, setOfferId] = useState("");
 
   const { t, lang } = useLanguage();
-  const isAr = lang === "ar";
+  const isAr = String(lang) === "ar";
+  const uiLang: "fr" | "ar" | "en" = isAr
+    ? "ar"
+    : String(lang) === "en"
+    ? "en"
+    : "fr";
 
   const resetForm = () => {
     setLastName("");
@@ -70,7 +88,9 @@ export function AddClientDialog({
     } else {
       setErrorMsg(
         res.error ||
-          (isAr ? "حدث خطأ أثناء إضافة الزبون." : "Erreur lors de l'ajout du client.")
+          (isAr
+            ? "حدث خطأ أثناء إضافة الزبون."
+            : "Erreur lors de l'ajout du client.")
       );
     }
   };
@@ -168,15 +188,14 @@ export function AddClientDialog({
             <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               {t("phone")}
             </label>
-            <input
+            <PhoneInput
               required
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              dir="ltr"
-              className={`w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-4 text-slate-800 dark:text-white font-bold focus:ring-2 focus:ring-emerald-500 outline-none transition-all ${
-                isAr ? "text-right" : "text-left"
-              }`}
-              placeholder="+213 555 55 55 55"
+              onChange={setPhone}
+              lang={uiLang}
+              variant="default"
+              placeholder="550 12 34 56"
+              className="min-h-[56px]"
             />
           </div>
 

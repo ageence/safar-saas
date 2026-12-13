@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
+import { PhoneInput } from "@/components/phone-input";
 import {
   Users,
   Eye,
@@ -47,6 +48,7 @@ export default function ClientsClient({
   const currentLang = String(lang);
   const isAr = currentLang === "ar";
   const isEn = currentLang === "en";
+  const uiLang: "fr" | "ar" | "en" = isAr ? "ar" : isEn ? "en" : "fr";
 
   const lbl = {
     tabClients: isAr ? "كل الزبائن" : isEn ? "All Clients" : "Tous les Clients",
@@ -966,33 +968,31 @@ export default function ClientsClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
-                    {lbl.phone}
-                  </label>
-                  <input
-                    required
-                    value={form.phone}
-                    onChange={(e) =>
-                      setForm({ ...form, phone: e.target.value })
-                    }
-                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
-                    {lbl.email}
-                  </label>
-                  <input
-                    type="email"
-                    value={form.email}
-                    onChange={(e) =>
-                      setForm({ ...form, email: e.target.value })
-                    }
-                    className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
-                  />
-                </div>
+              <div>
+                <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
+                  {lbl.phone}
+                </label>
+                <PhoneInput
+                  required
+                  value={form.phone}
+                  onChange={(val) => setForm({ ...form, phone: val })}
+                  lang={uiLang}
+                  variant="default"
+                  placeholder="550 12 34 56"
+                  className="mt-1 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-black uppercase text-slate-500 dark:text-slate-400">
+                  {lbl.email}
+                </label>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  className="w-full mt-1 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold text-sm"
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
