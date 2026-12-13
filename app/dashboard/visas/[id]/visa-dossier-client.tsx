@@ -1,6 +1,7 @@
 "use client";
-import { PhoneInput } from "@/components/phone-input";
+
 import { useLanguage } from "@/components/language-provider";
+import { PhoneInput } from "@/components/phone-input";
 import {
   ArrowLeft,
   User,
@@ -43,6 +44,8 @@ export function VisaDossierClient({
   deleteDocumentAction,
 }: any) {
   const { t, tr, lang, dir } = useLanguage();
+  const uiLang: "fr" | "ar" | "en" =
+    lang === "ar" ? "ar" : lang === "en" ? "en" : "fr";
   const currency = lang === "ar" ? "دج" : "DA";
 
   const rawDocs: any[] = Array.isArray(visa.documents) ? visa.documents : [];
@@ -133,19 +136,17 @@ export function VisaDossierClient({
               <input type="hidden" name="clientId" value={visa.clientId} />
               <input type="hidden" name="visaId" value={visa.id} />
 
-             <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">
-                  {t("phone")}
-                </label>
-                <PhoneInput
-                  name="phone"
-                  defaultValue={visa.client?.phone || ""}
-                  lang={lang === "ar" ? "ar" : lang === "en" ? "en" : "fr"}
-                  variant="light"
-                  placeholder="550 12 34 56"
-                  className="mt-1 bg-white rounded-xl"
-                />
-              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase">
+                    {t("lastName")}
+                  </label>
+                  <input
+                    name="lastName"
+                    defaultValue={visa.client?.lastName}
+                    className="w-full bg-white border border-indigo-200 rounded-xl px-4 py-2 font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none"
+                  />
+                </div>
                 <div>
                   <label className="text-xs font-bold text-slate-500 uppercase">
                     {t("firstName")}
@@ -162,11 +163,13 @@ export function VisaDossierClient({
                 <label className="text-xs font-bold text-slate-500 uppercase">
                   {t("phone")}
                 </label>
-                <input
+                <PhoneInput
                   name="phone"
-                  dir="ltr"
-                  defaultValue={visa.client?.phone}
-                  className="w-full bg-white border border-indigo-200 rounded-xl px-4 py-2 font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none"
+                  defaultValue={visa.client?.phone || ""}
+                  lang={uiLang}
+                  variant="light"
+                  placeholder="550 12 34 56"
+                  className="mt-1 bg-white rounded-xl"
                 />
               </div>
 

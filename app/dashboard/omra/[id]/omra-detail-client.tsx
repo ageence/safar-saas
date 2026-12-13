@@ -1,10 +1,11 @@
 "use client";
-import { PhoneInput } from "@/components/phone-input";
+
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { INVENTRA_BRAND } from "@/lib/brand";
 import { useLanguage } from "@/components/language-provider";
+import { PhoneInput } from "@/components/phone-input";
 import {
   Moon,
   Users,
@@ -228,7 +229,8 @@ export function OmraDetailClient({
   const router = useRouter();
   const { lang, dir, tr } = useLanguage();
   const isAr = lang === "ar";
-  const uiLang: "fr" | "ar" | "en" = lang === "ar" ? "ar" : lang === "en" ? "en" : "fr";
+  const uiLang: "fr" | "ar" | "en" =
+    lang === "ar" ? "ar" : lang === "en" ? "en" : "fr";
   const dateLocale = lang === "en" ? "en-US" : "fr-FR";
   const currency = isAr ? "دج" : "DA";
 
@@ -2375,7 +2377,8 @@ export function OmraDetailClient({
                     "1. Client & Passport Info"
                   )}
                 </p>
-             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-black uppercase text-slate-500">
                       {tr("Prénom *", "الاسم *", "First Name *")}
@@ -2428,7 +2431,6 @@ export function OmraDetailClient({
                     placeholder="550 12 34 56"
                     className="mt-1 rounded-xl"
                   />
-                </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
