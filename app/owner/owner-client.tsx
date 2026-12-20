@@ -1,7 +1,8 @@
 "use client";
-import { PhoneInput } from "@/components/phone-input";
+
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { PhoneInput } from "@/components/phone-input";
 import {
   Plus,
   Search,
@@ -184,13 +185,27 @@ export function OwnerClient({
 
   const handleCreateAgency = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const missing: string[] = [];
+    if (!agencyName.trim()) missing.push("Nom de l'Agence");
+    if (!adminName.trim()) missing.push("Nom du Gérant");
+    if (!adminEmail.trim()) missing.push("Identifiant / Email");
+    if (!adminPassword.trim()) missing.push("Mot de passe");
+    if (!startDate) missing.push("Date de début");
+    if (!endDate) missing.push("Date d'expiration");
+
+    if (missing.length > 0) {
+      alert(`Champ(s) obligatoire(s) manquant(s) : ${missing.join(", ")}`);
+      return;
+    }
+
     setSubmitting(true);
     const res = await createLicensedAgencyAction({
-      agencyName,
-      phone,
-      adminName,
-      adminEmail,
-      adminPassword,
+      agencyName: agencyName.trim(),
+      phone: phone.trim(),
+      adminName: adminName.trim(),
+      adminEmail: adminEmail.trim(),
+      adminPassword: adminPassword.trim(),
       startDate,
       endDate,
       planName,
@@ -633,6 +648,7 @@ export function OwnerClient({
                   Créer une Nouvelle Agence Cliente (Espace Vide)
                 </h3>
                 <button
+                  type="button"
                   onClick={() => setCreateOpen(false)}
                   className="p-2 rounded-full bg-slate-800 text-slate-400"
                 >
@@ -640,29 +656,33 @@ export function OwnerClient({
                 </button>
               </div>
 
-              <form onSubmit={handleCreateAgency} className="space-y-4">
+              <form
+                onSubmit={handleCreateAgency}
+                autoComplete="off"
+                className="space-y-4"
+              >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+                  <div>
                     <label className="text-xs font-black uppercase text-slate-400">
-                      Téléphone
+                      Nom de l&apos;Agence *
                     </label>
-                    <PhoneInput
-                      value={phone}
-                      onChange={setPhone}
-                      lang="fr"
-                      variant="dark"
-                      placeholder="550 00 00 00"
-                      className="mt-1 rounded-xl bg-slate-950 border-slate-800"
+                    <input
+                      required
+                      value={agencyName}
+                      onChange={(e) => setAgencyName(e.target.value)}
+                      placeholder="Ex: El Waha Voyages"
+                      className="w-full mt-1 p-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm"
                     />
                   </div>
                   <div>
                     <label className="text-xs font-black uppercase text-slate-400">
-                      Téléphone
+                      Nom du Gérant (Admin Agence) *
                     </label>
                     <input
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="0550 00 00 00"
+                      required
+                      value={adminName}
+                      onChange={(e) => setAdminName(e.target.value)}
+                      placeholder="Ex: Karim Bensalem"
                       className="w-full mt-1 p-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm"
                     />
                   </div>
@@ -670,14 +690,15 @@ export function OwnerClient({
 
                 <div>
                   <label className="text-xs font-black uppercase text-slate-400">
-                    Nom du Gérant (Admin Agence) *
+                    Téléphone
                   </label>
-                  <input
-                    required
-                    value={adminName}
-                    onChange={(e) => setAdminName(e.target.value)}
-                    placeholder="Ex: Karim Bensalem"
-                    className="w-full mt-1 p-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm"
+                  <PhoneInput
+                    value={phone}
+                    onChange={setPhone}
+                    lang="fr"
+                    variant="dark"
+                    placeholder="550 00 00 00"
+                    className="mt-1 rounded-xl bg-slate-950 border-slate-800"
                   />
                 </div>
 
@@ -688,6 +709,7 @@ export function OwnerClient({
                     </label>
                     <input
                       required
+                      autoComplete="off"
                       value={adminEmail}
                       onChange={(e) => setAdminEmail(e.target.value)}
                       placeholder="waha@agence.dz"
@@ -710,6 +732,7 @@ export function OwnerClient({
                     <input
                       required
                       type="text"
+                      autoComplete="new-password"
                       value={adminPassword}
                       onChange={(e) => setAdminPassword(e.target.value)}
                       placeholder="Mot de passe visible"
@@ -801,6 +824,7 @@ export function OwnerClient({
                   Abonnement — {renewTarget.name}
                 </h3>
                 <button
+                  type="button"
                   onClick={() => setRenewTarget(null)}
                   className="p-2 rounded-full bg-slate-800 text-slate-400"
                 >
@@ -929,6 +953,7 @@ export function OwnerClient({
                   Mot de Passe — {pwdTarget.adminEmail}
                 </h3>
                 <button
+                  type="button"
                   onClick={() => setPwdTarget(null)}
                   className="p-2 rounded-full bg-slate-800 text-slate-400"
                 >
@@ -972,6 +997,7 @@ export function OwnerClient({
                   Historique Abonnements — {historyTarget.name}
                 </h3>
                 <button
+                  type="button"
                   onClick={() => setHistoryTarget(null)}
                   className="p-2 rounded-full bg-slate-800 text-slate-400"
                 >
